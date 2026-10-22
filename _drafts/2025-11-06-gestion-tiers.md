@@ -1,4 +1,5 @@
---- layout: post
+--- 
+layout: post
 title: La gestion du risque de tiers
 permalink: blog/risquetiers
 date: '2025-12-01 21:15:55 -0500'
@@ -41,6 +42,3 @@ Si c'est pour modifier l'alimentation électrique, ou devra-t-elle arriver. De q
 8. Gestion des incidents et des crises si le fournisseur entraine une brèche. 
 
 9. Validation des travaux effectués.
-
-
-
