@@ -4,7 +4,7 @@ title: Compréhension de code à l'ère de l'IA et du vibe-coding
 permalink: blog/codecomprehensionIA
 date: '2026-10-22 21:15:55 -0500'
 categories: cyber IA code gouvernance
-comments_id: 12
+comments_id: 14
 draft: false
 ---
 
