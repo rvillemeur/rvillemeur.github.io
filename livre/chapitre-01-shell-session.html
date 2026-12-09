@@ -1,0 +1,994 @@
+---
+layout: livre
+title: "Chapitre 1 — Le shell et la session"
+permalink: /livre/chapitre-01-shell-session.html
+---
+{% raw %}<link rel="stylesheet" href="livre.css">
+<div class="livre tex2jax_ignore" lang="fr">
+<nav class="livre-nav"><a class="prec" href="partie-1.html">← Partie I — Le shell</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-02-redirections-tubes.html">Chapitre 2 — Redirections et tubes →</a></nav>
+<h1 class="titre-livre page-title">Chapitre 1 — Le shell et la session</h1>
+<p>Quand nous tapons <code>grep -i erreur ~/journaux/*.log</code>, bash a déjà travaillé : à l’ouverture du terminal, il a lu des fichiers de configuration et préparé un environnement. Après l’appui sur <kbd>Entrée</kbd>, il remplace <code>~</code> par notre répertoire personnel et <code>*.log</code> par la liste des fichiers, cherche quel programme <code>grep</code> lancer, et seulement ensuite l’exécute. Ce chapitre décrit ces étapes dans l’ordre : la session et son environnement, l’édition de la ligne, la recherche de la commande, puis les expansions.</p>
+<h2 id="quest-ce-quun-shell">1.1 Qu’est-ce qu’un shell ?</h2>
+<h3 id="un-interpréteur-et-un-langage">Un interpréteur et un langage</h3>
+<p>Le manuel de bash définit le shell comme un <strong>macroprocesseur qui exécute des commandes</strong>. Un macroprocesseur <em>étend</em> du texte : on écrit quelques symboles, il les remplace par un texte plus long, puis le shell exécute le résultat. Avec <code>ls *.txt</code>, bash ne transmet pas <code>*.txt</code> à <code>ls</code> : il remplace d’abord <code>*.txt</code> par la liste des fichiers correspondants, puis appelle <code>ls</code> avec cette liste. Cette expansion est au cœur du fonctionnement du shell.</p>
+<p>Un shell Unix est à la fois un <strong>interpréteur de commandes</strong> et un <strong>langage d’ordonnancement de commandes</strong>. Comme interpréteur, il donne accès aux utilitaires du système. Comme langage, il décide <em>quelles</em> commandes s’exécutent, <em>dans quel ordre</em>, <em>à quelle condition</em>, et <em>comment</em> leurs entrées et leurs sorties se raccordent : variables, tests, boucles, fonctions, codes de retour, tubes et redirections. La ligne tapée à l’invite et la ligne d’un script sont lues par le même programme, avec les mêmes règles : une boucle mise au point à l’invite peut être copiée telle quelle dans un script.</p>
+<h3 id="un-langage-dordonnancement-pas-un-langage-généraliste">Un langage d’ordonnancement, pas un langage généraliste</h3>
+<p>On présente souvent bash comme un langage de programmation, ce qui invite à le comparer à Python ou à Java, et la comparaison tourne vite à son désavantage.</p>
+<p>Bash calcule pourtant très peu lui-même. Son travail est d’<strong>ordonnancer</strong> : lancer des programmes, les enchaîner, brancher la sortie de l’un sur l’entrée du suivant, et décider de la suite d’après ce qu’ils renvoient. Le calcul est fait par les programmes lancés : <code>grep</code> cherche, <code>sort</code> trie, <code>awk</code> compte, <code>curl</code> transfère.</p>
+<p>Les possibilités du shell sont donc celles des outils installés sur la machine, plus que celles de son propre vocabulaire. La plupart des choses que bash fait mal, comme l’arithmétique, les données structurées ou la gestion des erreurs, sont des tâches qu’il confie à d’autres programmes. La section <em>Les limites de bash</em> indique à partir de quand il vaut mieux changer d’outil.</p>
+<h3 id="interactif-ou-non-interactif">Interactif ou non interactif</h3>
+<p>Un shell s’utilise de deux manières. En mode <strong>interactif</strong>, il lit les commandes au clavier, affiche une invite et rend la main après chaque commande. En mode <strong>non interactif</strong>, il lit les commandes dans un fichier, un script, et les exécute sans rien demander à personne.</p>
+<p>Les deux modes ne lisent pas les mêmes fichiers de configuration, n’activent pas les mêmes fonctionnalités (l’édition de ligne et le contrôle des tâches sont désactivés dans un script) et ne réagissent pas de la même façon aux erreurs. Beaucoup de surprises du type « ça marche dans mon terminal mais pas dans le cron » viennent de cette différence.</p>
+<h3 id="synchrone-ou-asynchrone">Synchrone ou asynchrone</h3>
+<p>Le shell exécute les commandes de façon <strong>synchrone</strong> par défaut : il attend qu’une commande se termine avant de lire la suivante. Avec l’opérateur <code>&amp;</code>, il les lance de façon <strong>asynchrone</strong> : la commande continue en parallèle pendant que le shell lit et exécute les suivantes. Par les redirections, le shell décide aussi d’où ces commandes lisent et où elles écrivent, et il fixe le contenu de leur environnement.</p>
+<h3 id="les-commandes-internes">Les commandes internes</h3>
+<p>Un shell fournit un petit ensemble de <strong>commandes internes</strong> (<em>builtins</em>) qui implémentent des fonctionnalités impossibles ou peu pratiques à obtenir avec des utilitaires séparés. <code>cd</code> est l’exemple classique : un programme externe ne peut pas changer le répertoire courant de son parent, donc <code>cd</code> <em>doit</em> être interne. Même raisonnement pour <code>export</code>, <code>read</code>, <code>exec</code>, <code>set</code> ou <code>trap</code>.</p>
+<h3 id="bash-dans-la-famille-des-shells">Bash dans la famille des shells</h3>
+<p><code>sh</code> désignait à l’origine le shell de Stephen Bourne (1977). Bash (<em>Bourne Again SHell</em>) en est la réécriture GNU, compatible et considérablement étendue. La famille s’est ramifiée :</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Shell</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>sh</code></td>
+<td>le standard POSIX ; aujourd’hui un lien vers <code>dash</code> ou <code>bash --posix</code></td>
+</tr>
+<tr class="even">
+<td><code>bash</code></td>
+<td>le shell interactif par défaut sur la quasi-totalité des Linux</td>
+</tr>
+<tr class="odd">
+<td><code>dash</code></td>
+<td>implémentation minimale et rapide de <code>sh</code>, utilisée pour les scripts de démarrage Debian</td>
+</tr>
+<tr class="even">
+<td><code>ksh</code></td>
+<td>le Korn shell, source de plusieurs extensions reprises par bash</td>
+</tr>
+<tr class="odd">
+<td><code>zsh</code>, <code>fish</code></td>
+<td>shells interactifs modernes, plus riches côté confort</td>
+</tr>
+</tbody>
+</table>
+<p>Cette généalogie a une conséquence pratique. Sur Debian et Ubuntu, <code>/bin/sh</code> est <code>dash</code> : un script commençant par <code>#!/bin/sh</code> mais utilisant des tableaux ou <code>[[ ]]</code> échouera, alors qu’il fonctionnait « chez moi », sur une machine où <code>sh</code> était bash.</p>
+<h3 id="pourquoi-le-texte">Pourquoi le texte</h3>
+<p>L’utilité du shell repose sur une convention plus ancienne que bash, qu’on résume souvent en trois points sous le nom de philosophie Unix :</p>
+<ol type="1">
+<li>Chaque programme ne fait qu’une chose, et la fait bien, plutôt que d’accumuler des fonctionnalités.</li>
+<li>Les programmes doivent pouvoir travailler ensemble : la sortie de l’un devient l’entrée de l’autre, en particulier à travers le tube <code>|</code>.</li>
+<li>Le format texte est privilégié, parce que c’est un format d’échange universel.</li>
+</ol>
+<p>Un outil peut donc être écrit dans n’importe quel langage : il lui suffit de lire son entrée standard et d’écrire sur sa sortie standard. Un programme <code>awk</code> peut traiter la sortie d’un programme en C, et passer son résultat à un programme en Rust, sans qu’aucun des trois ne connaisse les autres. C’est une forme minimale de communication entre processus, mais elle permet de combiner chaque nouvelle commande avec toutes celles qui existent déjà.</p>
+<p>D’autres systèmes ont cherché à faire collaborer des programmes écrits dans des langages différents : Microsoft COM, la JVM, .NET. Ils en demandaient beaucoup plus : des types cohérents d’un langage à l’autre, des règles communes d’allocation et de libération de la mémoire, l’enregistrement des composants dans la base de registre, plusieurs modèles de <em>threading</em>. Il fallait porter chaque langage sur la plate-forme (Jython, IronPython) ou écrire un module de liaison (PyWin32). DCOM, qui étendait COM au réseau, a été abandonné au profit des API web. La convention Unix tient en trois descripteurs de fichiers et un format, le texte, et elle sert depuis plus de cinquante ans.</p>
+<h2 id="les-huit-responsabilités-de-bash">1.2 Les huit responsabilités de bash</h2>
+<p>Les manuels présentent en général bash dans l’ordre de son implémentation : la syntaxe, puis les expansions, puis les redirections. On ne le découvre pas dans cet ordre.</p>
+<p>Nous suivons plutôt l’ordre dans lequel un utilisateur <em>rencontre</em> ses responsabilités : ce que bash prépare avant la première frappe, puis ce que nous lui demandons au clavier, enfin ce qu’il exécute seul dans un script.</p>
+<figure class="figure"><img src="figures/responsabilites-bash.svg" alt="Les responsabilités de bash, dans l'ordre où l'utilisateur les rencontre" style="width:697px"><figcaption>Les responsabilités de bash, dans l'ordre où l'utilisateur les rencontre</figcaption></figure>
+<p>Huit étapes, regroupées en cinq phases :</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Phase</th>
+<th>Étapes</th>
+<th>Interactif/batch</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1. Mise en place</td>
+<td>1. Environnement et session</td>
+<td>les deux, transparent</td>
+</tr>
+<tr class="even">
+<td>2. Interaction</td>
+<td>2. Ligne de commande interactive</td>
+<td>interactif</td>
+</tr>
+<tr class="odd">
+<td>3. Exécuter une ligne</td>
+<td>3. Lancement et résolution<br>4. Expansions<br>5. Redirections et tubes</td>
+<td>les deux</td>
+</tr>
+<tr class="even">
+<td>4. Gérer l’exécution</td>
+<td>6. Processus et contrôle des tâches</td>
+<td>interactif</td>
+</tr>
+<tr class="odd">
+<td>5. Automatiser</td>
+<td>7. Orchestration<br>8. Signaux et nettoyage</td>
+<td>batch</td>
+</tr>
+</tbody>
+</table>
+<p>Ce tableau appelle deux remarques.</p>
+<p><strong>La phase 3 forme un tout.</strong> Les étapes 3, 4 et 5 ne sont pas trois moments distincts : un seul appui sur <kbd>Entrée</kbd> les déclenche toutes, toujours dans le même ordre. Cet ordre explique la plupart des comportements de bash qui semblent inexplicables, comme une variable vide qui fait disparaître un argument, ou un <code>*</code> transmis tel quel à la commande.</p>
+<p><strong>Le mode d’exécution (interactif ou batch) change ce qui est accessible.</strong> En mode interactif, devant un clavier, bash offre l’historique, la complétion et le contrôle des tâches ; un script n’en dispose pas. À l’inverse, l’orchestration et les <code>trap</code> ne prennent leur sens que dans un script. Les étapes de la phase 3 servent dans les deux modes. Un script qui fonctionnait à l’invite et échoue en production a presque toujours buté sur l’une de ces différences : un alias ou une variable définis dans <code>.bashrc</code>, par exemple, que bash ne lit pas quand il exécute un script.</p>
+<h2 id="étape-1-lenvironnement-et-la-session">1.3 Étape 1 : l’environnement et la session</h2>
+<p>Avant notre première frappe, bash a déjà lu des fichiers de configuration, construit un environnement, fixé un répertoire courant, et activé ou désactivé une vingtaine d’options. Rien de cela n’apparaît à l’écran, et c’est pourquoi les problèmes qui en viennent sont difficiles à diagnostiquer : un alias absent, un <code>PATH</code> différent, une locale inattendue.</p>
+<h3 id="un-processus-hérite-de-son-parent">Un processus hérite de son parent</h3>
+<p>Tout programme hérite de son processus parent un certain nombre d’informations, de ressources, de privilèges et de restrictions. Parmi ces ressources : un jeu de variables appelées <strong>variables d’environnement</strong>.</p>
+<p>En bash, les variables d’environnement se manipulent presque exactement comme les variables ordinaires du shell. La seule vraie différence est qu’elles sont déjà définies au démarrage du script ; nous n’avons pas à les créer.</p>
+<p>L’héritage ne va que dans un sens : nos modifications de l’environnement ne passent qu’à nos <strong>descendants</strong>. Nous ne pouvons pas changer l’environnement d’un programme déjà lancé, ni celui d’un programme que nous ne lançons pas nous-mêmes.</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Variable de shell : visible ici, pas dans les enfants</span>
+<span class="va">nom</span><span class="sy">=</span><span class="st">&quot;Alice&quot;</span>
+bash -c <span class="st">'echo &quot;[$nom]&quot;'</span>        <span class="cm"># → []</span>
+
+<span class="cm"># Variable d'environnement : héritée</span>
+<span class="kw">export</span> nom
+bash -c <span class="st">'echo &quot;[$nom]&quot;'</span>        <span class="cm"># → [Alice]</span>
+
+<span class="cm"># Équivalent en une étape</span>
+<span class="kw">export</span> <span class="va">nom</span><span class="sy">=</span><span class="st">&quot;Alice&quot;</span>
+<span class="kw">declare</span> -x <span class="va">nom</span><span class="sy">=</span><span class="st">&quot;Alice&quot;</span>         <span class="cm"># même effet, syntaxe declare</span></code></pre>
+<p>Un environnement se modifie aussi <strong>pour une seule commande</strong>, en préfixant l’appel par des affectations :</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>ls /tpm
+<span class="sortie">ls: impossible d'accéder à '/tpm': Aucun fichier ou dossier de ce type</span>
+<span class="invite">$ </span><span class="va">LANG</span><span class="sy">=</span>C ls /tpm
+<span class="sortie">ls: cannot access '/tpm': No such file or directory</span></code></pre>
+<p>Le <code>LANG=C</code> ne change la locale que pour la durée de cette commande. Cette forme sert souvent : elle modifie le comportement d’une seule commande sans toucher à la session.</p>
+<p>Un script dont le travail principal consiste à modifier l’environnement puis à lancer un autre programme s’appelle un <em>wrapper</em>.</p>
+<blockquote>
+<p><strong>Note.</strong> Par convention, les noms tout en majuscules sont réservés à l’environnement (<code>PATH</code>, <code>HOME</code>) et aux variables spéciales de bash (<code>PIPESTATUS</code>, <code>IFS</code>). Une variable interne dont le nom contient au moins une minuscule ne risque pas d’écraser l’une d’elles par accident.</p>
+</blockquote>
+<h3 id="les-variables-préparées-par-bash">Les variables préparées par bash</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Variable</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>PATH</code></td>
+<td>liste de répertoires, séparés par <code>:</code>, où chercher les exécutables</td>
+</tr>
+<tr class="even">
+<td><code>HOME</code></td>
+<td>répertoire personnel ; c’est aussi la cible de <code>cd</code> sans argument</td>
+</tr>
+<tr class="odd">
+<td><code>PWD</code>, <code>OLDPWD</code></td>
+<td>répertoire courant, et le précédent (cible de <code>cd -</code>)</td>
+</tr>
+<tr class="even">
+<td><code>SHELL</code></td>
+<td>le shell de connexion déclaré dans <code>/etc/passwd</code></td>
+</tr>
+<tr class="odd">
+<td><code>USER</code>, <code>UID</code>, <code>EUID</code></td>
+<td>identité de l’utilisateur</td>
+</tr>
+<tr class="even">
+<td><code>HOSTNAME</code></td>
+<td>nom de la machine</td>
+</tr>
+<tr class="odd">
+<td><code>TERM</code></td>
+<td>type de terminal ; sert à retrouver ses capacités (partie <em>Le terminal</em>)</td>
+</tr>
+<tr class="even">
+<td><code>LANG</code>, <code>LC_*</code></td>
+<td>locale : encodage, tri, format des dates et des nombres</td>
+</tr>
+<tr class="odd">
+<td><code>IFS</code></td>
+<td><em>Internal Field Separator</em> ; gouverne le découpage en mots</td>
+</tr>
+<tr class="even">
+<td><code>PS1</code>, <code>PS2</code></td>
+<td>invite principale et invite de continuation</td>
+</tr>
+<tr class="odd">
+<td><code>BASH_VERSION</code></td>
+<td>version de bash, utile pour les tests de compatibilité</td>
+</tr>
+<tr class="even">
+<td><code>$$</code>, <code>$!</code>, <code>$?</code></td>
+<td>PID du shell, PID du dernier arrière-plan, code de retour</td>
+</tr>
+<tr class="odd">
+<td><code>RANDOM</code>, <code>SECONDS</code></td>
+<td>entier pseudo-aléatoire, secondes depuis le démarrage du shell</td>
+</tr>
+</tbody>
+</table>
+<h3 id="la-recherche-des-commandes-dans-path">La recherche des commandes dans <code>PATH</code></h3>
+<p><code>PATH</code> est une liste ordonnée de répertoires. Quand nous tapons <code>ls</code>, bash parcourt cette liste de gauche à droite et exécute le premier <code>ls</code> exécutable qu’il trouve.</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>echo <span class="st">&quot;$PATH&quot;</span>
+<span class="sortie">/home/moi/.local/bin:/usr/local/bin:/usr/bin:/bin</span>
+<span class="sortie"></span>
+<span class="invite">$ </span><span class="kw">type</span> ls
+<span class="sortie">ls is aliased to `ls --color=auto'</span>
+<span class="invite">$ </span><span class="kw">type</span> -a ls          <span class="cm"># toutes les résolutions, dans l'ordre</span>
+<span class="sortie">ls is aliased to `ls --color=auto'</span>
+<span class="sortie">ls is /usr/bin/ls</span>
+<span class="sortie"></span>
+<span class="invite">$ </span><span class="kw">command</span> -v python3
+<span class="sortie">/usr/bin/python3</span></code></pre>
+<p>Trois pièges classiques :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># 1. Ajouter en préservant l'existant, jamais PATH=&quot;/mon/bin&quot; seul</span>
+<span class="kw">export</span> <span class="va">PATH</span><span class="sy">=</span><span class="st">&quot;$HOME/.local/bin:$PATH&quot;</span>
+
+<span class="cm"># 2. Un composant vide équivaut au répertoire courant : faille de sécurité</span>
+<span class="kw">export</span> <span class="va">PATH</span><span class="sy">=</span><span class="st">&quot;$PATH:&quot;</span>       <span class="cm"># à ne pas faire ; idem pour &quot;.&quot; dans PATH</span>
+
+<span class="cm"># 3. bash mémorise les chemins trouvés dans une table de hachage</span>
+<span class="kw">hash</span>              <span class="cm"># affiche la table</span>
+<span class="kw">hash</span> -r           <span class="cm"># la vide, après avoir déplacé ou installé un exécutable</span></code></pre>
+<p>Le troisième point explique un comportement déroutant : on installe une nouvelle version d’un outil dans un répertoire placé plus tôt dans <code>PATH</code>, et bash continue d’exécuter l’ancienne. Il n’a pas refait la recherche : il a gardé l’ancien chemin en mémoire. <code>hash -r</code> vide cette mémoire.</p>
+<h3 id="le-répertoire-courant">Le répertoire courant</h3>
+<p>Le répertoire courant est un attribut du <strong>processus</strong>, pas une variable. C’est pour cette raison que <code>cd</code> est obligatoirement une commande interne : un programme externe ne peut changer que son propre répertoire courant, et il meurt aussitôt après.</p>
+<pre class="code"><code class="langage-bash">cd /etc           <span class="cm"># chemin absolu</span>
+cd <span class="sy">..</span>             <span class="cm"># relatif</span>
+cd                <span class="cm"># retour à $HOME</span>
+cd -              <span class="cm"># retour au répertoire précédent ($OLDPWD)</span>
+
+<span class="cm"># Une pile de répertoires, pour les allers-retours</span>
+<span class="kw">pushd</span> /var/log    <span class="cm"># empile et se déplace</span>
+<span class="kw">dirs</span> -v           <span class="cm"># affiche la pile</span>
+<span class="kw">popd</span>              <span class="cm"># dépile et revient</span></code></pre>
+<h3 id="les-fichiers-de-démarrage">Les fichiers de démarrage</h3>
+<p>Les fichiers lus au démarrage dépendent du <strong>type</strong> de shell, et il en existe trois.</p>
+<p><strong>Shell de connexion</strong> (<em>login shell</em>), lancé après une authentification ou avec <code>bash -l</code> :</p>
+<ol type="1">
+<li><code>/etc/profile</code>, qui sur la plupart des distributions lit à son tour <code>/etc/profile.d/*.sh</code></li>
+<li>puis le <strong>premier</strong> trouvé parmi <code>~/.bash_profile</code>, <code>~/.bash_login</code>, <code>~/.profile</code></li>
+<li>à la déconnexion, <code>~/.bash_logout</code></li>
+</ol>
+<p><strong>Shell interactif sans connexion</strong>, par exemple dans un nouvel onglet de terminal :</p>
+<ol type="1">
+<li><code>/etc/bash.bashrc</code> (Debian) ou <code>/etc/bashrc</code> (Fedora)</li>
+<li>puis <code>~/.bashrc</code></li>
+</ol>
+<p><strong>Shell non interactif</strong>, qui exécute un script :</p>
+<p>Aucun des fichiers ci-dessus. Bash lit seulement le fichier désigné par <code>BASH_ENV</code>, si cette variable est définie, ce qui est rare.</p>
+<p>D’où ces deux lignes, présentes dans presque tous les <code>~/.bash_profile</code> :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Un shell de connexion ne lit pas ~/.bashrc : on l'appelle explicitement</span>
+<span class="sy">[[</span> -f <span class="sy">~/.</span>bashrc <span class="sy">]]</span> <span class="sy">&amp;&amp;</span> <span class="sy">.</span> <span class="sy">~/.</span>bashrc</code></pre>
+<p>Le partage entre les deux fichiers suit alors cette règle :</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Dans <code>~/.bash_profile</code></th>
+<th>Dans <code>~/.bashrc</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>export</code> de variables d’environnement</td>
+<td>alias</td>
+</tr>
+<tr class="even">
+<td>ajouts à <code>PATH</code></td>
+<td>fonctions</td>
+</tr>
+<tr class="odd">
+<td>réglages à faire une seule fois par session</td>
+<td>invite <code>PS1</code>, options <code>shopt</code></td>
+</tr>
+<tr class="even">
+<td></td>
+<td>réglages de l’historique et de la complétion</td>
+</tr>
+</tbody>
+</table>
+<p>Un <code>export PATH=…</code> placé dans <code>~/.bashrc</code> fonctionne, mais il s’exécute à chaque sous-shell et allonge <code>PATH</code> un peu plus à chaque fois. Un alias placé dans <code>~/.bash_profile</code> ne fonctionne que dans le premier terminal.</p>
+<blockquote>
+<p><strong>Note.</strong> Un cas particulier : quand bash est lancé par <code>sshd</code> pour exécuter une commande distante (<code>ssh machine 'commande'</code>), il n’est pas interactif, et il lit pourtant <code>~/.bashrc</code>. Il le fait quand <code>SSH_CLIENT</code> ou <code>SSH2_CLIENT</code> figure dans son environnement, et seulement s’il a été compilé avec <code>SSH_SOURCE_BASHRC</code>, ce qui est le cas des paquets de la plupart des distributions, mais pas de toutes. C’est pourquoi beaucoup de <code>~/.bashrc</code> fournis par les distributions commencent par sortir immédiatement si le shell n’est pas interactif :</p>
+</blockquote>
+<h3 id="les-options-de-comportement-set-et-shopt">Les options de comportement : <code>set</code> et <code>shopt</code></h3>
+<p>Bash expose deux jeux d’options. <code>set</code> gère celles héritées de <code>sh</code> ; <code>shopt</code> celles propres à bash.</p>
+<pre class="code"><code class="langage-bash"><span class="kw">set</span> -o                 <span class="cm"># lister les options set, avec leur état</span>
+<span class="kw">shopt</span>                  <span class="cm"># lister les options shopt</span>
+
+<span class="kw">set</span> -u                 <span class="cm"># activer (forme courte)</span>
+<span class="kw">set</span> -o nounset         <span class="cm"># activer (forme longue, même option)</span>
+<span class="kw">set</span> <span class="sy">+</span>u                 <span class="cm"># désactiver : le signe est contre-intuitif</span>
+
+<span class="kw">shopt</span> -s extglob       <span class="cm"># set : activer</span>
+<span class="kw">shopt</span> -u extglob       <span class="cm"># unset : désactiver</span></code></pre>
+<p>Les options les plus utiles :</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Option</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>set -e</code></td>
+<td>arrêter à la première commande qui échoue</td>
+</tr>
+<tr class="even">
+<td><code>set -u</code></td>
+<td>erreur si une variable non définie est utilisée</td>
+</tr>
+<tr class="odd">
+<td><code>set -o pipefail</code></td>
+<td>un tube échoue si <em>n’importe quelle</em> étape échoue</td>
+</tr>
+<tr class="even">
+<td><code>set -x</code></td>
+<td>tracer chaque commande avant exécution</td>
+</tr>
+<tr class="odd">
+<td><code>set -C</code> (<code>noclobber</code>)</td>
+<td>refuser d’écraser un fichier existant avec <code>&gt;</code></td>
+</tr>
+<tr class="even">
+<td><code>set -f</code> (<code>noglob</code>)</td>
+<td>désactiver l’expansion des noms de fichiers</td>
+</tr>
+<tr class="odd">
+<td><code>shopt -s nullglob</code></td>
+<td>un motif sans correspondance disparaît au lieu de rester littéral</td>
+</tr>
+<tr class="even">
+<td><code>shopt -s extglob</code></td>
+<td>motifs étendus <code>?()</code>, <code>*()</code>, <code>+()</code>, <code>@()</code>, <code>!()</code></td>
+</tr>
+<tr class="odd">
+<td><code>shopt -s globstar</code></td>
+<td><code>**</code> traverse les sous-répertoires</td>
+</tr>
+<tr class="even">
+<td><code>shopt -s histappend</code></td>
+<td>ajouter à l’historique au lieu de l’écraser</td>
+</tr>
+</tbody>
+</table>
+<h3 id="la-locale">La locale</h3>
+<p>La locale fait partie de l’environnement, mais ses effets se voient dans les expansions, les tris, les comparaisons et l’affichage. Mieux vaut donc la fixer explicitement.</p>
+<p>Bash stocke toutes les variables comme des <strong>séquences d’octets</strong>. Il n’existe aucun type « chaîne Unicode » en interne. C’est la locale du processus (<code>LC_CTYPE</code>, hérité de <code>LC_ALL</code> ou de <code>LANG</code>) qui détermine comment ces octets sont interprétés comme des caractères.</p>
+<pre class="code"><code class="langage-bash"><span class="kw">export</span> <span class="va">LANG</span><span class="sy">=</span>fr_FR<span class="sy">.</span>UTF-<span class="nb">8</span>
+<span class="va">mot</span><span class="sy">=</span><span class="st">&quot;café&quot;</span>
+echo <span class="va">${#mot}</span>    <span class="cm"># → 4  (points de code)</span>
+
+<span class="kw">export</span> <span class="va">LANG</span><span class="sy">=</span>C
+echo <span class="va">${#mot}</span>    <span class="cm"># → 5  (octets : « é » occupe 2 octets en UTF-8)</span></code></pre>
+<p>Le même basculement affecte l’extraction de sous-chaînes, le changement de casse et les classes de caractères :</p>
+<table>
+<thead>
+<tr class="header">
+<th>Fonctionnalité</th>
+<th><code>LANG=C</code></th>
+<th><code>LANG=…UTF-8</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>${#var}</code></td>
+<td>octets</td>
+<td>caractères</td>
+</tr>
+<tr class="even">
+<td><code>${var:n:m}</code></td>
+<td>octets</td>
+<td>caractères</td>
+</tr>
+<tr class="odd">
+<td><code>${var^^}</code>, <code>${var,,}</code></td>
+<td>ASCII seulement</td>
+<td>tient compte des accents</td>
+</tr>
+<tr class="even">
+<td><code>[[:alpha:]]</code></td>
+<td>ASCII seulement</td>
+<td>inclut les accents</td>
+</tr>
+<tr class="odd">
+<td><code>read</code>, <code>IFS</code></td>
+<td>octets</td>
+<td>caractères</td>
+</tr>
+</tbody>
+</table>
+<pre class="code"><code class="langage-bash"><span class="kw">export</span> <span class="va">LANG</span><span class="sy">=</span>fr_FR<span class="sy">.</span>UTF-<span class="nb">8</span>
+<span class="va">s</span><span class="sy">=</span><span class="st">&quot;éléphant&quot;</span>
+echo <span class="st">&quot;${s:0:3}&quot;</span>   <span class="cm"># → élé</span>
+
+<span class="kw">export</span> <span class="va">LANG</span><span class="sy">=</span>C
+echo <span class="st">&quot;${s:0:3}&quot;</span>   <span class="cm"># → él  (3 octets : « é » est coupé en deux, résultat invalide)</span></code></pre>
+<p>Le piège principal est le script qui ne fixe pas sa locale. Il hérite de celle de son appelant : lancé par <code>cron</code> ou par un service <code>systemd</code> avec <code>LANG=C</code>, il calcule toutes ses longueurs et toutes ses extractions en octets, et donne des résultats faux, sans aucune erreur, dès que le texte contient autre chose que de l’ASCII. D’où la déclaration explicite en tête de script :</p>
+<pre class="code"><code class="langage-bash"><span class="cm">#!/usr/bin/env bash</span>
+<span class="kw">export</span> <span class="va">LC_ALL</span><span class="sy">=</span>fr_FR<span class="sy">.</span>UTF-<span class="nb">8</span>        <span class="cm"># ou C.UTF-8, neutre et toujours disponible</span></code></pre>
+<h2 id="étape-2-la-ligne-de-commande-interactive">1.4 Étape 2 : la ligne de commande interactive</h2>
+<p>Cette section ne concerne que le mode interactif : dans un script, bash n’offre ni édition de ligne, ni historique, ni complétion.</p>
+<h3 id="readline">Readline</h3>
+<p>L’édition de la ligne de commande n’est pas assurée par bash lui-même mais par la bibliothèque <strong>GNU Readline</strong>, qu’il partage avec <code>gdb</code>, <code>python</code>, <code>psql</code> et beaucoup d’autres. Ses raccourcis servent donc aussi dans une dizaine d’autres outils.</p>
+<p>Par défaut, Readline est en mode <em>emacs</em> :</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Raccourci</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><kbd>Ctrl-A</kbd> / <kbd>Ctrl-E</kbd></td>
+<td>début / fin de ligne</td>
+</tr>
+<tr class="even">
+<td><kbd>Ctrl-W</kbd></td>
+<td>effacer le mot précédent</td>
+</tr>
+<tr class="odd">
+<td><kbd>Ctrl-U</kbd> / <kbd>Ctrl-K</kbd></td>
+<td>effacer avant / après le curseur</td>
+</tr>
+<tr class="even">
+<td><kbd>Ctrl-Y</kbd></td>
+<td>recoller ce qui vient d’être effacé</td>
+</tr>
+<tr class="odd">
+<td><kbd>Alt-B</kbd> / <kbd>Alt-F</kbd></td>
+<td>mot précédent / suivant</td>
+</tr>
+<tr class="even">
+<td><kbd>Ctrl-R</kbd></td>
+<td>recherche incrémentale dans l’historique</td>
+</tr>
+<tr class="odd">
+<td><kbd>Alt-.</kbd></td>
+<td>insérer le dernier argument de la commande précédente</td>
+</tr>
+<tr class="even">
+<td><kbd>Ctrl-L</kbd></td>
+<td>effacer l’écran</td>
+</tr>
+<tr class="odd">
+<td><kbd>Ctrl-X</kbd> <kbd>Ctrl-E</kbd></td>
+<td>ouvrir la ligne courante dans <code>$EDITOR</code></td>
+</tr>
+</tbody>
+</table>
+<p>Pour les habitués de <code>vi</code> :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">set</span> -o vi          <span class="cm"># bascule Readline en mode vi</span>
+<span class="kw">bind</span> -P            <span class="cm"># lister toutes les liaisons de touches</span>
+<span class="kw">bind</span> -p            <span class="cm"># les lister au format ~/.inputrc</span></code></pre>
+<p>La configuration de Readline vit dans <code>~/.inputrc</code>, indépendamment de bash :</p>
+<pre class="code"><code># ~/.inputrc
+set completion-ignore-case on
+set show-all-if-ambiguous on
+# flèches haut et bas : chercher dans l'historique par préfixe
+&quot;\e[A&quot;: history-search-backward
+&quot;\e[B&quot;: history-search-forward</code></pre>
+<blockquote>
+<p>Attention à ne pas confondre deux niveaux. Readline gère l’édition <em>d’une ligne</em> ; les modes du terminal lui-même (écho des caractères, mode canonique, interception de <kbd>Ctrl-C</kbd>) sont assurés par le pilote tty, en dessous. La partie <em>Le terminal</em> décrit cette pile.</p>
+</blockquote>
+<h3 id="lhistorique">L’historique</h3>
+<pre class="code"><code class="langage-bash"><span class="kw">history</span>              <span class="cm"># lister</span>
+<span class="kw">history</span> <span class="nb">20</span>           <span class="cm"># les 20 dernières</span>
+<span class="sy">!!</span>                   <span class="cm"># relancer la commande précédente</span>
+<span class="sy">!</span><span class="nb">42</span>                  <span class="cm"># relancer la commande numéro 42</span>
+<span class="sy">!</span>$                   <span class="cm"># dernier argument de la commande précédente</span>
+<span class="sy">!^</span>                   <span class="cm"># premier argument</span>
+<span class="sy">^</span>ancien<span class="sy">^</span>nouveau      <span class="cm"># relancer la précédente en substituant une chaîne</span>
+sudo <span class="sy">!!</span>              <span class="cm"># idiome : relancer en root ce qui vient d'échouer</span></code></pre>
+<p>Quelques réglages utiles :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># ~/.bashrc</span>
+<span class="va">HISTSIZE</span><span class="sy">=</span><span class="nb">10000</span>            <span class="cm"># lignes gardées en mémoire</span>
+<span class="va">HISTFILESIZE</span><span class="sy">=</span><span class="nb">20000</span>        <span class="cm"># lignes gardées dans ~/.bash_history</span>
+<span class="va">HISTCONTROL</span><span class="sy">=</span>ignoreboth    <span class="cm"># ignorer doublons consécutifs et lignes commençant par un espace</span>
+<span class="va">HISTIGNORE</span><span class="sy">=</span><span class="st">'ls:cd:pwd:exit:history'</span>
+<span class="va">HISTTIMEFORMAT</span><span class="sy">=</span><span class="st">'%F %T '</span>   <span class="cm"># horodater chaque entrée</span>
+<span class="kw">shopt</span> -s histappend       <span class="cm"># ajouter, ne pas écraser : indispensable avec plusieurs terminaux</span>
+<span class="kw">shopt</span> -s cmdhist          <span class="cm"># une commande multiligne tient sur une entrée</span></code></pre>
+<p><code>HISTCONTROL=ignorespace</code> permet de ne pas garder une commande dans l’historique : il suffit de la faire précéder d’une espace. Cela sert pour une commande qui contient un mot de passe.</p>
+<h3 id="la-complétion">La complétion</h3>
+<p><kbd>Tab</kbd> complète, et cette complétion est <strong>programmable</strong> : chaque commande peut déclarer comment compléter ses propres arguments.</p>
+<pre class="code"><code class="langage-bash"><span class="kw">complete</span> -p              <span class="cm"># lister les règles de complétion actives</span>
+<span class="kw">compgen</span> -c mot           <span class="cm"># tous les noms de commandes commençant par « mot »</span>
+<span class="kw">compgen</span> -W <span class="st">&quot;start stop restart&quot;</span> -- re    <span class="cm"># → restart</span></code></pre>
+<p>Le paquet <code>bash-completion</code> fournit des milliers de ces règles. C’est lui qui permet à <kbd>Tab</kbd> de proposer les branches après <code>git checkout</code>, les unités après <code>systemctl start</code>, ou les paquets après <code>dnf install</code>.</p>
+<h3 id="linvite">L’invite</h3>
+<p><code>PS1</code> est l’invite principale, et <code>PS2</code> l’invite de continuation, celle que bash affiche quand il attend la suite d’une commande incomplète, par exemple le corps d’un <em>here-document</em>.</p>
+<pre class="code"><code class="langage-bash"><span class="va">PS1</span><span class="sy">=</span><span class="st">'</span><span class="sp">\u</span><span class="st">@</span><span class="sp">\h</span><span class="st">:</span><span class="sp">\w\$</span><span class="st"> '</span></code></pre>
+<table>
+<thead>
+<tr class="header">
+<th>Séquence</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>\u</code>, <code>\h</code>, <code>\H</code></td>
+<td>utilisateur, nom d’hôte court, nom d’hôte complet</td>
+</tr>
+<tr class="even">
+<td><code>\w</code>, <code>\W</code></td>
+<td>répertoire courant complet, nom de base seulement</td>
+</tr>
+<tr class="odd">
+<td><code>\$</code></td>
+<td><code>#</code> si root, <code>$</code> sinon</td>
+</tr>
+<tr class="even">
+<td><code>\t</code>, <code>\d</code></td>
+<td>heure, date</td>
+</tr>
+<tr class="odd">
+<td><code>\!</code>, <code>\#</code></td>
+<td>numéro dans l’historique, numéro de commande</td>
+</tr>
+<tr class="even">
+<td><code>\[</code> … <code>\]</code></td>
+<td>encadre des caractères non imprimables (couleurs)</td>
+</tr>
+</tbody>
+</table>
+<p>Les séquences <code>\[</code> et <code>\]</code> indiquent à Readline que ce qu’elles encadrent n’occupe aucune colonne. Si on les oublie autour d’un code couleur, Readline calcule mal la longueur de l’invite, et la ligne s’affiche de travers dès qu’elle dépasse la largeur du terminal.</p>
+<p><code>PROMPT_COMMAND</code> contient une commande exécutée avant chaque affichage de l’invite ; c’est le point d’accroche des invites dynamiques (branche git, code de retour de la commande précédente, durée d’exécution).</p>
+<h2 id="étape-3-le-lancement-et-la-résolution">1.5 Étape 3 : le lancement et la résolution</h2>
+<p>Nous appuyons sur <kbd>Entrée</kbd>. Bash enchaîne alors la recherche de la commande, les expansions et les redirections, toujours dans le même ordre.</p>
+<p>La première question est de savoir <em>ce qui va être exécuté</em>.</p>
+<h3 id="lordre-de-résolution">L’ordre de résolution</h3>
+<p>Quand le premier mot d’une commande ne contient pas de <code>/</code>, bash le cherche dans un ordre strict :</p>
+<ol type="1">
+<li><strong>mot réservé</strong> : <code>if</code>, <code>for</code>, <code>while</code>, <code>function</code>, <code>[[</code>, <code>{</code>…, reconnus dès l’analyse syntaxique ;</li>
+<li><strong>alias</strong> : développé au moment de l’analyse, en mode interactif ;</li>
+<li><strong>fonction du shell</strong> ;</li>
+<li><strong>commande interne</strong> (<em>builtin</em>) ;</li>
+<li><strong>fichier exécutable</strong>, cherché dans <code>PATH</code> (via la table de hachage).</li>
+</ol>
+<p><code>type</code> donne la réponse, et <code>type -a</code> donne toutes les réponses :</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span><span class="kw">type</span> -a echo
+<span class="sortie">echo is a shell builtin</span>
+<span class="sortie">echo is /usr/bin/echo</span>
+<span class="sortie"></span>
+<span class="invite">$ </span><span class="kw">type</span> -a cd
+<span class="sortie">cd is a shell builtin</span>
+<span class="sortie"></span>
+<span class="invite">$ </span><span class="kw">type</span> <span class="kw">if</span>
+<span class="sortie">if is a shell keyword</span></code></pre>
+<p>Il existe pour chaque niveau un moyen de court-circuiter les précédents :</p>
+<pre class="code"><code class="langage-bash">ls            <span class="cm"># passe par l'alias, s'il existe</span>
+<span class="sy">\</span>ls           <span class="cm"># échappe le premier caractère : ignore l'alias</span>
+<span class="st">'ls'</span>          <span class="cm"># idem, par le quoting</span>
+<span class="kw">command</span> ls    <span class="cm"># ignore alias et fonctions ; garde builtins et PATH</span>
+<span class="kw">builtin</span> echo  <span class="cm"># force la commande interne</span>
+<span class="kw">enable</span> -n echo  <span class="cm"># désactive le builtin : /usr/bin/echo reprend la main</span>
+/usr/bin/ls   <span class="cm"># chemin absolu : aucune résolution</span></code></pre>
+<p>On s’en sert pour <em>envelopper</em> une commande dans une fonction du même nom, sans que la fonction s’appelle elle-même indéfiniment :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Une fonction qui enrichit ls sans s'appeler elle-même</span>
+<span class="fn">ls()</span> { <span class="kw">command</span> ls --color<span class="sy">=</span>auto --group-directories-first <span class="st">&quot;$@&quot;</span><span class="sy">;</span> }</code></pre>
+<h3 id="fork-puis-exec"><code>fork()</code> puis <code>exec()</code></h3>
+<p>Pour exécuter un programme externe, bash procède en deux temps, qui sont deux appels système :</p>
+<ol type="1">
+<li><strong><code>fork()</code></strong> duplique le processus bash. L’enfant est une copie : mêmes descripteurs de fichiers ouverts, même environnement, même répertoire courant.</li>
+<li>L’enfant applique les redirections demandées, puis <strong><code>execve()</code></strong> remplace son propre code par celui du programme. Le processus garde son PID et ses descripteurs, mais ce n’est plus bash.</li>
+<li>Le parent attend (<code>wait()</code>) la fin de l’enfant et récupère son code de sortie.</li>
+</ol>
+<p>Cette séquence explique plusieurs comportements. Les redirections sont appliquées <em>avant</em> le lancement de la commande, par le shell et non par elle. L’enfant n’hérite que de l’environnement exporté. <code>cd</code> ne peut pas être une commande externe. Enfin, chaque commande externe coûte un <code>fork()</code>, ce qui rend le shell lent pour le calcul intensif.</p>
+<p><code>exec</code> sans <code>fork</code> remplace le shell lui-même. Les scripts d’enveloppe l’utilisent souvent, pour ne pas laisser un processus bash inutile dans l’arbre des processus :</p>
+<pre class="code"><code class="langage-bash"><span class="cm">#!/usr/bin/env bash</span>
+<span class="kw">export</span> <span class="va">JAVA_OPTS</span><span class="sy">=</span><span class="st">&quot;-Xmx2g&quot;</span>
+<span class="kw">exec</span> /usr/bin/java -jar /opt/app<span class="sy">.</span>jar <span class="st">&quot;$@&quot;</span>   <span class="cm"># bash disparaît, java prend sa place</span></code></pre>
+<h3 id="sous-shells-et-groupes-de-commandes">Sous-shells et groupes de commandes</h3>
+<p>Un <strong>sous-shell</strong> est un <code>fork()</code> de bash sans <code>exec()</code> : une copie du shell, avec ses variables, qui exécute des commandes puis meurt. Tout ce qu’il modifie est perdu à sa mort.</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># ( ) : sous-shell — les changements sont locaux</span>
+<span class="sy">(</span> cd /tmp<span class="sy">;</span> pwd <span class="sy">)</span>     <span class="cm"># → /tmp</span>
+pwd                  <span class="cm"># → inchangé</span>
+
+<span class="cm"># { } : groupe de commandes dans le shell courant — les changements persistent</span>
+{ cd /tmp<span class="sy">;</span> pwd<span class="sy">;</span> }    <span class="cm"># → /tmp</span>
+pwd                  <span class="cm"># → /tmp  (attention !)</span></code></pre>
+<p>La syntaxe de <code>{ }</code> est exigeante : une espace après <code>{</code>, et un <code>;</code> ou un retour à la ligne avant <code>}</code>. Pour bash, <code>{</code> et <code>}</code> sont des mots réservés, qu’il ne reconnaît que s’ils sont séparés du reste comme des mots.</p>
+<p>Créent également un sous-shell : chaque étape d’un tube, une substitution de commande <code>$(…)</code>, une substitution de processus <code>&lt;(…)</code>, et toute commande lancée en arrière-plan avec <code>&amp;</code>.</p>
+<h3 id="le-code-de-retour">Le code de retour</h3>
+<p>Chaque commande renvoie un entier entre 0 et 255. <strong>Zéro signifie succès</strong>, tout le reste un échec. C’est la seule information qu’un programme externe transmet au shell sur son déroulement.</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>grep motif fichier
+<span class="invite">$ </span>echo <span class="va">$?</span>
+<span class="sortie">0</span>
+<span class="sortie"></span>
+<span class="invite">$ </span>grep motif_absent fichier
+<span class="invite">$ </span>echo <span class="va">$?</span>
+<span class="sortie">1</span></code></pre>
+<p>Les valeurs suivent des conventions :</p>
+<table>
+<thead>
+<tr class="header">
+<th>Code</th>
+<th>Signification</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td>succès</td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td>erreur générale</td>
+</tr>
+<tr class="odd">
+<td>2</td>
+<td>mauvaise utilisation (option inconnue, arguments manquants)</td>
+</tr>
+<tr class="even">
+<td>126</td>
+<td>fichier trouvé mais non exécutable</td>
+</tr>
+<tr class="odd">
+<td>127</td>
+<td>commande introuvable</td>
+</tr>
+<tr class="even">
+<td>128 + N</td>
+<td>processus tué par le signal N (130 = 128 + SIGINT)</td>
+</tr>
+<tr class="odd">
+<td>255</td>
+<td>code de sortie hors limites</td>
+</tr>
+</tbody>
+</table>
+<p><code>$?</code> ne vaut que pour la <em>dernière</em> commande exécutée, y compris le <code>echo</code> qui vient de l’afficher. Pour l’utiliser deux fois, il faut d’abord le sauvegarder dans une variable.</p>
+<pre class="code"><code class="langage-bash">commande
+<span class="va">code</span><span class="sy">=</span><span class="va">$?</span>          <span class="cm"># capturer tout de suite</span>
+<span class="kw">if</span> <span class="sy">((</span> code <span class="sy">!=</span> <span class="nb">0</span> <span class="sy">));</span> <span class="kw">then</span>
+    echo <span class="st">&quot;échec : $code&quot;</span> <span class="sy">&gt;&amp;</span><span class="nb">2</span>
+<span class="kw">fi</span></code></pre>
+<h2 id="étape-4-les-expansions">1.6 Étape 4 : les expansions</h2>
+<p>Bash ne transmet presque jamais à une commande le texte tapé : il le transforme d’abord, par une série d’expansions. La plupart des pièges du shell se trouvent dans cette étape.</p>
+<h3 id="lordre-des-expansions">L’ordre des expansions</h3>
+<p>Après avoir découpé la ligne en mots, bash applique les expansions dans cet ordre :</p>
+<ol type="1">
+<li><strong>expansion des accolades</strong> : <code>{a,b}</code>, <code>{1..10}</code></li>
+<li><strong>expansion du tilde</strong> : <code>~</code>, <code>~utilisateur</code></li>
+<li><strong>expansion des paramètres et des variables</strong> : <code>$var</code>, <code>${var:-défaut}</code></li>
+<li><strong>expansion arithmétique</strong> : <code>$(( ))</code></li>
+<li><strong>substitution de commande</strong> : <code>$( )</code></li>
+<li><strong>substitution de processus</strong> : <code>&lt;( )</code>, <code>&gt;( )</code></li>
+<li><strong>découpage en mots</strong> (<em>word splitting</em>), sur les caractères d’<code>IFS</code></li>
+<li><strong>expansion des noms de fichiers</strong> (<em>globbing</em>) : <code>*</code>, <code>?</code>, <code>[…]</code></li>
+</ol>
+<p>puis la <strong>suppression des guillemets</strong> (<em>quote removal</em>).</p>
+<p>Les étapes 3, 4 et 5 se font en une seule passe, de gauche à droite. Les étapes <strong>7 et 8 causent la plupart des bugs de shell</strong>, et les guillemets doubles les désactivent toutes les deux. La règle « mettez vos variables entre guillemets » vient directement de cet ordre : <code>"$fichier"</code> reste un seul mot, même si le nom contient une espace ou un <code>*</code>.</p>
+<p>Deux conséquences surprennent souvent :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Le résultat d'une expansion n'est pas re-développé comme du code</span>
+<span class="va">cmd</span><span class="sy">=</span><span class="st">'ls -l'</span>
+<span class="va">$cmd</span>                 <span class="cm"># fonctionne : découpage en mots → ls, -l</span>
+<span class="va">motif</span><span class="sy">=</span><span class="st">'*.txt'</span>
+echo <span class="va">$motif</span>          <span class="cm"># développe le glob (étape 8 vient après l'étape 3)</span>
+echo <span class="st">&quot;$motif&quot;</span>        <span class="cm"># → *.txt littéral</span>
+
+<span class="cm"># Mais une expansion ne produit jamais un opérateur</span>
+<span class="va">redir</span><span class="sy">=</span><span class="st">'&gt; fichier'</span>
+echo bonjour <span class="va">$redir</span>  <span class="cm"># → bonjour &gt; fichier    (affiché, pas redirigé)</span></code></pre>
+<p>Les redirections, les tubes et les opérateurs sont reconnus à l’analyse syntaxique, <strong>avant</strong> les expansions. Aucune variable ne peut en produire. C’est une limite, mais aussi une protection : une valeur venue de l’extérieur ne peut pas ajouter une redirection à la commande.</p>
+<h3 id="les-accolades">Les accolades</h3>
+<p>L’expansion des accolades vient en premier, et elle est purement textuelle : elle ne consulte pas le système de fichiers.</p>
+<pre class="code"><code class="langage-bash">echo fichier{<span class="nb">1</span><span class="sy">,</span><span class="nb">2</span><span class="sy">,</span><span class="nb">3</span>}<span class="sy">.</span>txt          <span class="cm"># → fichier1.txt fichier2.txt fichier3.txt</span>
+echo {a<span class="sy">..</span>e}                      <span class="cm"># → a b c d e</span>
+echo {<span class="nb">01</span><span class="sy">..</span><span class="nb">10</span>}                    <span class="cm"># → 01 02 … 10  (zéros conservés)</span>
+echo {<span class="nb">0</span><span class="sy">..</span><span class="nb">20</span><span class="sy">..</span><span class="nb">5</span>}                  <span class="cm"># → 0 5 10 15 20  (pas de 5 en 5)</span>
+mkdir -p projet<span class="sy">/</span>{src<span class="sy">,</span><span class="kw">test</span><span class="sy">,</span>doc}<span class="sy">/</span>{a<span class="sy">,</span>b}
+
+<span class="cm"># L'idiome de sauvegarde</span>
+cp config<span class="sy">.</span>ini{<span class="sy">,.</span>bak}             <span class="cm"># → cp config.ini config.ini.bak</span>
+mv rapport<span class="sy">.</span>{txt<span class="sy">,</span>md}              <span class="cm"># → mv rapport.txt rapport.md</span></code></pre>
+<p>La différence avec le <em>globbing</em> est importante : <code>*.txt</code> ne produit que des fichiers qui existent, <code>{a,b}.txt</code> produit des noms, qu’ils existent ou non. C’est pourquoi on l’utilise avec <code>mkdir</code> ou <code>cp</code>, pour fabriquer des noms qui n’existent pas encore.</p>
+<h3 id="le-tilde">Le tilde</h3>
+<pre class="code"><code class="langage-bash">echo <span class="sy">~</span>                  <span class="cm"># → /home/moi</span>
+echo <span class="sy">~</span>root              <span class="cm"># → /root</span>
+echo <span class="sy">~+</span>                 <span class="cm"># → $PWD</span>
+echo <span class="sy">~</span>-                 <span class="cm"># → $OLDPWD</span>
+echo <span class="st">&quot;~&quot;</span>                <span class="cm"># → ~  : les guillemets inhibent l'expansion</span></code></pre>
+<h3 id="les-paramètres-et-les-variables">Les paramètres et les variables</h3>
+<p>La forme simple est <code>$var</code> ou <code>${var}</code>. Les accolades sont obligatoires dès qu’il y a ambiguïté, et indispensables pour tous les opérateurs.</p>
+<pre class="code"><code class="langage-bash"><span class="va">nom</span><span class="sy">=</span><span class="st">&quot;Alice&quot;</span>
+echo <span class="st">&quot;$nom&quot;</span>              <span class="cm"># Alice</span>
+echo <span class="st">&quot;${nom}ville&quot;</span>       <span class="cm"># Aliceville  — sans accolades, bash chercherait $nomville</span></code></pre>
+<p><strong>Longueur et valeurs par défaut</strong> :</p>
+<pre class="code"><code class="langage-bash">echo <span class="va">${#nom}</span>                   <span class="cm"># 5 — longueur</span>
+<span class="va">port</span><span class="sy">=</span><span class="st">&quot;${PORT:-8080}&quot;</span>           <span class="cm"># valeur par défaut si vide ou non défini</span>
+<span class="va">port</span><span class="sy">=</span><span class="st">&quot;${PORT-8080}&quot;</span>            <span class="cm"># défaut seulement si non défini (vide accepté)</span>
+<span class="sy">:</span> <span class="st">&quot;${TIMEOUT:=30}&quot;</span>             <span class="cm"># assigner le défaut à la variable elle-même</span>
+<span class="sy">:</span> <span class="st">&quot;${API_KEY:?variable requise}&quot;</span>  <span class="cm"># sortir avec un message si vide ou non définie</span>
+echo <span class="st">&quot;${DEBUG:+--verbose}&quot;</span>     <span class="cm"># produire du texte seulement si DEBUG est défini</span></code></pre>
+<p>La forme <code>:?</code> est la plus utile des quatre pour un script : elle transforme un oubli de configuration en message clair, au début, au lieu d’une erreur obscure dix lignes plus loin. Le <code>:</code> initial est la commande nulle, qui ne fait rien d’autre qu’évaluer ses arguments.</p>
+<p><strong>Découpe de chaînes</strong> :</p>
+<pre class="code"><code class="langage-bash"><span class="va">chemin</span><span class="sy">=</span><span class="st">&quot;/usr/local/bin/outil.tar.gz&quot;</span>
+
+echo <span class="st">&quot;${chemin##*/}&quot;</span>     <span class="cm"># outil.tar.gz   — plus longue correspondance au début</span>
+echo <span class="st">&quot;${chemin#*/}&quot;</span>      <span class="cm"># usr/local/…    — plus courte</span>
+echo <span class="st">&quot;${chemin%/*}&quot;</span>      <span class="cm"># /usr/local/bin — plus courte à la fin</span>
+echo <span class="st">&quot;${chemin%%.*}&quot;</span>     <span class="cm"># /usr/local/bin/outil — plus longue à la fin</span>
+
+<span class="cm"># Mnémotechnique : sur un clavier, # est à gauche de $, % est à droite.</span>
+<span class="cm"># # coupe au début, % coupe à la fin. Doublé = glouton.</span>
+
+echo <span class="st">&quot;${chemin:0:4}&quot;</span>     <span class="cm"># /usr — sous-chaîne (position, longueur)</span>
+echo <span class="st">&quot;${chemin: -2}&quot;</span>     <span class="cm"># gz   — l'espace avant -2 est obligatoire</span></code></pre>
+<p><strong>Substitution</strong> :</p>
+<pre class="code"><code class="langage-bash"><span class="va">texte</span><span class="sy">=</span><span class="st">&quot;un deux trois deux&quot;</span>
+echo <span class="st">&quot;${texte/deux/DEUX}&quot;</span>     <span class="cm"># un DEUX trois deux   — première occurrence</span>
+echo <span class="st">&quot;${texte//deux/DEUX}&quot;</span>    <span class="cm"># un DEUX trois DEUX   — toutes</span>
+echo <span class="st">&quot;${texte/#un/UN}&quot;</span>        <span class="cm"># UN deux trois deux   — ancré au début</span>
+echo <span class="st">&quot;${texte/%deux/DEUX}&quot;</span>    <span class="cm"># un deux trois DEUX   — ancré à la fin</span>
+echo <span class="st">&quot;${texte//deux/}&quot;</span>        <span class="cm"># suppression</span></code></pre>
+<p><strong>Casse</strong> (bash 4+) et <strong>transformations</strong> (bash 4.4+) :</p>
+<pre class="code"><code class="langage-bash"><span class="va">s</span><span class="sy">=</span><span class="st">&quot;école normale&quot;</span>
+echo <span class="st">&quot;${s^}&quot;</span>       <span class="cm"># École normale  — seule la première lettre change</span>
+echo <span class="st">&quot;${s^^}&quot;</span>      <span class="cm"># ÉCOLE NORMALE</span>
+echo <span class="st">&quot;${s,,}&quot;</span>      <span class="cm"># tout en minuscules</span>
+echo <span class="st">&quot;${s@Q}&quot;</span>      <span class="cm"># 'école normale'  — citée, réutilisable telle quelle par le shell</span>
+echo <span class="st">&quot;${s@E}&quot;</span>      <span class="cm"># interprète les échappements type $'…'</span>
+<span class="kw">declare</span> -p s       <span class="cm"># équivalent de ${s@A} : la déclaration qui recrée la variable</span></code></pre>
+<p><code>${var@Q}</code> produit un texte protégé que le shell peut relire tel quel, ce qui sert pour journaliser une commande ou la transmettre à <code>ssh</code>.</p>
+<p><strong>Indirection et listes de noms</strong> :</p>
+<pre class="code"><code class="langage-bash"><span class="va">nom_var</span><span class="sy">=</span><span class="st">&quot;HOME&quot;</span>
+echo <span class="st">&quot;${!nom_var}&quot;</span>       <span class="cm"># /home/moi — la valeur de la variable *nommée* par nom_var</span>
+echo <span class="st">&quot;${!BASH_@}&quot;</span>        <span class="cm"># tous les noms de variables commençant par BASH_</span></code></pre>
+<h3 id="tout-est-chaîne-de-caractères">Tout est chaîne de caractères</h3>
+<p>Une variable bash n’a pas de type : elle contient toujours une chaîne d’octets. Le type est décidé par le <em>contexte</em> d’utilisation.</p>
+<pre class="code"><code class="langage-bash"><span class="va">x</span><span class="sy">=</span><span class="nb">42</span>
+echo <span class="va">$(</span><span class="sy">(</span>x <span class="sy">+</span> <span class="nb">1</span><span class="sy">))</span>   <span class="cm"># 43 — ici, bash interprète la chaîne comme un entier</span>
+echo <span class="va">${#x}</span>        <span class="cm"># 2  — ici, c'est la longueur de la chaîne « 42 »</span></code></pre>
+<p><code>declare -i x</code> force l’interprétation entière à chaque affectation, mais c’est rare en pratique ; l’arithmétique explicite est plus lisible.</p>
+<h3 id="les-guillemets-quatre-mécanismes">Les guillemets : quatre mécanismes</h3>
+<p>Les guillemets servent à choisir quelles étapes d’expansion s’appliquent.</p>
+<p><strong>Sans guillemets</strong> (toutes les expansions) :</p>
+<pre class="code"><code class="langage-bash">echo <span class="va">$HOME</span>          <span class="cm"># expansion de variable</span>
+echo <span class="sy">*.</span>txt          <span class="cm"># glob : liste les fichiers</span>
+echo <span class="va">$(</span><span class="sy">(</span><span class="nb">2</span> <span class="sy">+</span> <span class="nb">2</span><span class="sy">))</span>     <span class="cm"># arithmétique</span>
+<span class="va">msg</span><span class="sy">=</span><span class="st">&quot;bonjour monde&quot;</span>
+<span class="kw">for</span> w <span class="kw">in</span> <span class="va">$msg</span><span class="sy">;</span> <span class="kw">do</span> echo <span class="st">&quot;$w&quot;</span><span class="sy">;</span> <span class="kw">done</span>   <span class="cm"># découpage → « bonjour », puis « monde »</span></code></pre>
+<p><strong>Guillemets doubles <code>"…"</code></strong> (expansion sans découpage) :</p>
+<pre class="code"><code class="langage-bash">echo <span class="st">&quot;$HOME&quot;</span>        <span class="cm"># expansion, mais pas de découpage en mots</span>
+echo <span class="st">&quot;$(date)&quot;</span>      <span class="cm"># substitution de commande préservée</span>
+echo <span class="st">&quot;*.txt&quot;</span>        <span class="cm"># glob désactivé : affiche littéralement *.txt</span>
+<span class="va">fichier</span><span class="sy">=</span><span class="st">&quot;mon fichier.txt&quot;</span>
+rm <span class="st">&quot;$fichier&quot;</span>       <span class="cm"># un seul argument, malgré l'espace</span></code></pre>
+<p>À l’intérieur, <code>$</code>, <code>`</code>, <code>\</code> et <code>!</code> gardent leur sens spécial ; tout le reste est littéral. Découpage en mots et <em>globbing</em> sont désactivés. <strong>C’est la forme à employer par défaut.</strong></p>
+<p><strong>Guillemets simples <code>'…'</code></strong> (tout est littéral) :</p>
+<pre class="code"><code class="langage-bash">echo <span class="st">'$HOME'</span>        <span class="cm"># affiche : $HOME</span>
+echo <span class="st">'*.txt'</span>        <span class="cm"># affiche : *.txt</span>
+echo <span class="st">'it'</span>\'<span class="st">'s ok'</span>   <span class="cm"># un guillemet simple dans la chaîne : fermer, échapper, rouvrir</span></code></pre>
+<p>Rien n’est interprété, ni <code>$</code>, ni <code>\</code>, ni l’accent grave. Aucun caractère ne peut être échappé à l’intérieur, pas même <code>\'</code>. Cette forme sert à transmettre une valeur telle quelle à une commande externe : expression régulière pour <code>grep</code>, programme <code>awk</code>, requête SQL.</p>
+<p><strong>ANSI-C <code>$'…'</code></strong> (séquences d’échappement) :</p>
+<pre class="code"><code class="langage-bash">echo $<span class="st">'bonjour</span><span class="sp">\n</span><span class="st">monde'</span>        <span class="cm"># retour à la ligne réel</span>
+echo $<span class="st">'</span><span class="sp">\t</span><span class="st">→</span><span class="sp">\t</span><span class="st">tabulé'</span>           <span class="cm"># tabulation</span>
+<span class="kw">printf</span> <span class="st">'%s</span><span class="sp">\n</span><span class="st">'</span> $<span class="st">'</span><span class="sp">\x</span><span class="st">41'</span>         <span class="cm"># → A</span>
+<span class="kw">printf</span> <span class="st">'%s</span><span class="sp">\n</span><span class="st">'</span> $<span class="st">'</span><span class="sp">\U</span><span class="st">0001F600'</span>   <span class="cm"># → 😀 (bash 4.2+)</span>
+<span class="va">IFS</span><span class="sy">=</span>$<span class="st">'</span><span class="sp">\n</span><span class="st">'</span>                     <span class="cm"># idiome courant : IFS sur le seul retour à la ligne</span></code></pre>
+<p><code>$'…'</code> interprète <code>\n</code>, <code>\t</code>, <code>\r</code>, <code>\\</code>, <code>\'</code>, <code>\xNN</code>, <code>\uNNNN</code>, <code>\UNNNNNNNN</code>. C’est le seul moyen propre d’insérer un point de code Unicode par sa valeur numérique dans un script.</p>
+<p><strong>La contre-oblique <code>\</code></strong> neutralise le caractère suivant, hors guillemets et dans les guillemets doubles. Pratique sur un caractère, à éviter sur une chaîne longue.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Mécanisme</th>
+<th>Variables</th>
+<th><code>$()</code></th>
+<th>Glob</th>
+<th>Découpage</th>
+<th><code>\n</code></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>sans guillemets</td>
+<td>oui</td>
+<td>oui</td>
+<td>oui</td>
+<td>oui</td>
+<td>non</td>
+</tr>
+<tr class="even">
+<td><code>"…"</code></td>
+<td>oui</td>
+<td>oui</td>
+<td>non</td>
+<td>non</td>
+<td>non</td>
+</tr>
+<tr class="odd">
+<td><code>'…'</code></td>
+<td>non</td>
+<td>non</td>
+<td>non</td>
+<td>non</td>
+<td>non</td>
+</tr>
+<tr class="even">
+<td><code>$'…'</code></td>
+<td>non</td>
+<td>non</td>
+<td>non</td>
+<td>non</td>
+<td><strong>oui</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Règle pratique</strong> : <code>"$var"</code> par défaut, <code>'…'</code> pour les valeurs brutes, <code>$'…'</code> pour les caractères de contrôle.</p>
+<h3 id="le-découpage-en-mots-et-ifs">Le découpage en mots et <code>IFS</code></h3>
+<p><code>IFS</code> ne change pas ce qu’une variable <em>contient</em>. Il contrôle la façon dont bash <em>découpe</em> sa valeur lors d’une expansion <strong>sans guillemets</strong>. Par défaut, <code>IFS</code> vaut espace, tabulation et retour à la ligne.</p>
+<pre class="code"><code class="langage-bash"><span class="va">var</span><span class="sy">=</span><span class="st">&quot;a:b:c&quot;</span>
+<span class="va">IFS</span><span class="sy">=</span><span class="st">&quot;:&quot;</span>
+
+<span class="kw">for</span> item <span class="kw">in</span> <span class="va">$var</span><span class="sy">;</span> <span class="kw">do</span>     <span class="cm"># découpage → « a », « b », « c »</span>
+    echo <span class="st">&quot;$item&quot;</span>
+<span class="kw">done</span>
+
+<span class="kw">for</span> item <span class="kw">in</span> <span class="st">&quot;$var&quot;</span><span class="sy">;</span> <span class="kw">do</span>   <span class="cm"># guillemets → un seul mot « a:b:c »</span>
+    echo <span class="st">&quot;$item&quot;</span>
+<span class="kw">done</span></code></pre>
+<p>L’oubli des guillemets est la cause d’erreur la plus courante :</p>
+<pre class="code"><code class="langage-bash"><span class="va">fichier</span><span class="sy">=</span><span class="st">&quot;mon fichier.txt&quot;</span>
+rm <span class="va">$fichier</span>      <span class="cm"># BUG : rm reçoit deux arguments, « mon » et « fichier.txt »</span>
+rm <span class="st">&quot;$fichier&quot;</span>    <span class="cm"># correct : un seul argument</span></code></pre>
+<h3 id="les-tableaux">Les tableaux</h3>
+<p>Pour stocker plusieurs valeurs, un tableau vaut mieux qu’une chaîne découpée avec <code>IFS</code>.</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Tableau indexé</span>
+<span class="va">fruits</span><span class="sy">=(</span>pomme poire cerise<span class="sy">)</span>
+echo <span class="st">&quot;${fruits[1]}&quot;</span>        <span class="cm"># poire — indices à partir de 0</span>
+echo <span class="st">&quot;${fruits[@]}&quot;</span>        <span class="cm"># tous les éléments</span>
+echo <span class="st">&quot;${#fruits[@]}&quot;</span>       <span class="cm"># 3 — nombre d'éléments</span>
+fruits<span class="sy">+=(</span>fraise<span class="sy">)</span>           <span class="cm"># ajouter</span>
+echo <span class="st">&quot;${fruits[@]: -1}&quot;</span>    <span class="cm"># dernier élément</span>
+
+<span class="cm"># Tableau associatif (bash 4+)</span>
+<span class="kw">declare</span> -A capitales
+capitales<span class="sy">[</span>france<span class="sy">]=</span><span class="st">&quot;Paris&quot;</span>
+capitales<span class="sy">[</span>espagne<span class="sy">]=</span><span class="st">&quot;Madrid&quot;</span>
+echo <span class="st">&quot;${capitales[france]}&quot;</span>
+echo <span class="st">&quot;${!capitales[@]}&quot;</span>    <span class="cm"># les clés</span>
+
+<span class="cm"># Remplir depuis une commande, une ligne par élément</span>
+mapfile -t lignes <span class="sy">&lt;</span> fichier<span class="sy">.</span>txt
+echo <span class="st">&quot;${#lignes[@]}&quot;</span></code></pre>
+<p><code>"${tableau[@]}"</code>, avec les guillemets <strong>et</strong> <code>@</code>, préserve chaque élément comme un mot distinct. <code>"${tableau[*]}"</code> fusionne tout en une seule chaîne, séparée par le premier caractère d’<code>IFS</code>, ce qui est rarement le résultat voulu.</p>
+<p>Même distinction pour les arguments d’un script ou d’une fonction :</p>
+<pre class="code"><code class="langage-bash"><span class="fn">ma_fonction()</span> {
+    cp <span class="st">&quot;$@&quot;</span> /dest<span class="sy">/</span>     <span class="cm"># correct : chaque argument préservé</span>
+    cp <span class="va">$*</span> /dest<span class="sy">/</span>       <span class="cm"># BUG : découpage sur les espaces</span>
+}</code></pre>
+<pre class="code"><code class="langage-bash"><span class="cm"># Mauvais : des chemins dans une chaîne</span>
+<span class="va">fichiers</span><span class="sy">=</span><span class="st">&quot;/etc/hosts /etc/passwd&quot;</span>
+<span class="kw">for</span> f <span class="kw">in</span> <span class="va">$fichiers</span><span class="sy">;</span> <span class="kw">do</span> … <span class="kw">done</span>       <span class="cm"># cassé si un chemin contient un espace</span>
+
+<span class="cm"># Bon : un tableau</span>
+<span class="va">fichiers</span><span class="sy">=(</span><span class="st">&quot;/etc/hosts&quot;</span> <span class="st">&quot;/etc/passwd&quot;</span><span class="sy">)</span>
+<span class="kw">for</span> f <span class="kw">in</span> <span class="st">&quot;${fichiers[@]}&quot;</span><span class="sy">;</span> <span class="kw">do</span> … <span class="kw">done</span></code></pre>
+<table>
+<thead>
+<tr class="header">
+<th>Situation</th>
+<th>À éviter</th>
+<th>À faire</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>variable simple</td>
+<td><code>$var</code></td>
+<td><code>"$var"</code></td>
+</tr>
+<tr class="even">
+<td>liste de valeurs</td>
+<td>chaîne + <code>IFS</code></td>
+<td>tableau <code>()</code></td>
+</tr>
+<tr class="odd">
+<td>parcourir un tableau</td>
+<td><code>${arr[*]}</code></td>
+<td><code>"${arr[@]}"</code></td>
+</tr>
+<tr class="even">
+<td>passer des arguments</td>
+<td><code>$*</code></td>
+<td><code>"$@"</code></td>
+</tr>
+<tr class="odd">
+<td>fichiers avec espaces</td>
+<td><code>find \| xargs</code></td>
+<td><code>find -print0 \| xargs -0</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="larithmétique">L’arithmétique</h3>
+<pre class="code"><code class="langage-bash">echo <span class="va">$(</span><span class="sy">(</span><span class="nb">2</span> <span class="sy">+</span> <span class="nb">3</span> <span class="sy">*</span> <span class="nb">4</span><span class="sy">))</span>        <span class="cm"># 14 — expansion arithmétique, produit du texte</span>
+<span class="sy">((</span> compteur<span class="sy">++</span> <span class="sy">))</span>           <span class="cm"># commande arithmétique, pas de sortie</span>
+<span class="sy">((</span> x <span class="sy">=</span> <span class="nb">5</span><span class="sy">,</span> y <span class="sy">=</span> x <span class="sy">*</span> <span class="nb">2</span> <span class="sy">))</span>
+<span class="kw">if</span> <span class="sy">((</span> x <span class="sy">&gt;</span> <span class="nb">3</span> <span class="sy">));</span> <span class="kw">then</span> … <span class="kw">fi</span>   <span class="cm"># pas de $ devant les variables ici</span>
+
+echo <span class="va">$((2#1010))</span>           <span class="cm"># 10 — binaire</span>
+echo <span class="va">$((16#ff))</span>            <span class="cm"># 255 — hexadécimal</span>
+echo <span class="va">$((10#08))</span>            <span class="cm"># 8 — forcer la base 10</span></code></pre>
+<p>Deux limites à connaître. D’abord, <strong>bash ne fait que de l’arithmétique entière</strong> : <code>$((7 / 2))</code> vaut 3, et il n’y a pas de virgule flottante. Il faut sortir du shell :</p>
+<pre class="code"><code class="langage-bash">echo <span class="st">&quot;scale=4; 7/2&quot;</span> <span class="sy">|</span> bc          <span class="cm"># 3.5000</span>
+awk <span class="st">'BEGIN { printf &quot;%.4f</span><span class="sp">\n</span><span class="st">&quot;, 7/2 }'</span>
+<span class="kw">printf</span> <span class="st">'%.2f</span><span class="sp">\n</span><span class="st">'</span> <span class="st">&quot;$(bc -l &lt;&lt;&lt; '7/2')&quot;</span></code></pre>
+<p>Ensuite, <strong>un nombre commençant par zéro est lu en octal</strong> :</p>
+<pre class="code"><code class="langage-bash">echo <span class="va">$((010))</span>     <span class="cm"># 8, et non 10</span>
+echo <span class="va">$((08))</span>      <span class="cm"># erreur : « valeur trop grande pour la base »</span></code></pre>
+<p>Ce piège apparaît surtout dans le traitement des dates et des heures : <code>$((08))</code> provoque une erreur pour le mois d’août, ou pour la minute 8.</p>
+<p>Attention enfin à <code>(( ))</code> avec <code>set -e</code> : la commande arithmétique renvoie 1 quand son résultat vaut zéro. <code>(( i = 0 ))</code> est donc un « échec » aux yeux du shell, et arrête le script.</p>
+<h3 id="substitution-de-commande">Substitution de commande</h3>
+<pre class="code"><code class="langage-bash"><span class="va">date_courante</span><span class="sy">=</span><span class="va">$(</span>date <span class="sy">+%</span>Y-<span class="sy">%</span>m-<span class="sy">%</span>d<span class="sy">)</span>
+<span class="va">nb</span><span class="sy">=</span><span class="va">$(</span>wc -l <span class="sy">&lt;</span> fichier<span class="sy">.</span>txt<span class="sy">)</span>        <span class="cm"># redirection, pas « cat fichier | wc -l »</span>
+echo <span class="st">&quot;Il y a $(( $(ls | wc -l) )) entrées&quot;</span>    <span class="cm"># imbrication possible</span></code></pre>
+<p>La forme <code>`commande`</code> est l’ancienne syntaxe. <code>$( )</code> lui est préférable : elle s’imbrique sans échappement et se lit mieux.</p>
+<p>Deux comportements sont à connaître. <strong>Tous les retours à la ligne finaux sont supprimés</strong>, ce qui est en général souhaitable, mais empêche de capturer un fichier à l’identique. Et la substitution s’exécute dans un <strong>sous-shell</strong> : ce qu’elle modifie est perdu.</p>
+<pre class="code"><code class="langage-bash"><span class="va">contenu</span><span class="sy">=</span><span class="va">$(</span>cat fichier<span class="sy">)</span>         <span class="cm"># les lignes vides finales disparaissent</span>
+<span class="va">contenu</span><span class="sy">=</span><span class="va">$(</span>cat fichier<span class="sy">;</span> echo x<span class="sy">)</span> <span class="cm"># idiome de préservation</span>
+<span class="va">contenu</span><span class="sy">=</span><span class="st">&quot;${contenu%x}&quot;</span></code></pre>
+<h3 id="le-globbing">Le globbing</h3>
+<p>L’expansion des noms de fichiers est la dernière étape, et la seule qui consulte le disque.</p>
+<pre class="code"><code class="langage-bash">echo <span class="sy">*.</span>txt           <span class="cm"># tous les .txt du répertoire courant</span>
+echo rapport<span class="sy">?.</span>md     <span class="cm"># un seul caractère quelconque</span>
+echo <span class="sy">[</span>abc<span class="sy">]*</span>          <span class="cm"># commence par a, b ou c</span>
+echo <span class="sy">[!</span><span class="nb">0</span>-<span class="nb">9</span><span class="sy">]*</span>         <span class="cm"># ne commence pas par un chiffre</span>
+echo <span class="sy">[[:</span>upper<span class="sy">:]]*</span>    <span class="cm"># commence par une majuscule (sensible à la locale)</span></code></pre>
+<p>Par défaut, <strong>un motif sans correspondance reste littéral</strong> :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Dans un répertoire sans aucun .log</span>
+<span class="kw">for</span> f <span class="kw">in</span> <span class="sy">*.</span>log<span class="sy">;</span> <span class="kw">do</span>
+    echo <span class="st">&quot;traitement de $f&quot;</span>      <span class="cm"># affiche « traitement de *.log » !</span>
+<span class="kw">done</span>
+
+<span class="cm"># Parade 1 : vérifier l'existence</span>
+<span class="kw">for</span> f <span class="kw">in</span> <span class="sy">*.</span>log<span class="sy">;</span> <span class="kw">do</span>
+    <span class="sy">[[</span> -e <span class="va">$f</span> <span class="sy">]]</span> <span class="sy">||</span> <span class="kw">continue</span>
+    echo <span class="st">&quot;traitement de $f&quot;</span>
+<span class="kw">done</span>
+
+<span class="cm"># Parade 2 : changer le comportement</span>
+<span class="kw">shopt</span> -s nullglob     <span class="cm"># un motif sans correspondance disparaît</span>
+<span class="kw">shopt</span> -s failglob     <span class="cm"># un motif sans correspondance est une erreur</span></code></pre>
+<p>Les motifs étendus et récursifs demandent une activation explicite :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">shopt</span> -s extglob
+echo <span class="sy">!(*.</span>txt<span class="sy">)</span>              <span class="cm"># tout sauf les .txt</span>
+echo <span class="sy">*.</span>@<span class="sy">(</span>jpg<span class="sy">|</span>png<span class="sy">)</span>          <span class="cm"># un des deux</span>
+echo <span class="sy">+([</span><span class="nb">0</span>-<span class="nb">9</span><span class="sy">]).</span>log          <span class="cm"># un ou plusieurs chiffres</span>
+
+<span class="kw">shopt</span> -s globstar
+echo <span class="sy">**/*.</span>md               <span class="cm"># récursif, tous les sous-répertoires</span>
+
+<span class="kw">shopt</span> -s dotglob           <span class="cm"># inclure les fichiers cachés</span>
+<span class="kw">shopt</span> -s nocaseglob        <span class="cm"># insensible à la casse</span></code></pre>
+<p><strong>C’est toujours le shell qui développe le motif</strong>, jamais la commande : <code>ls *.txt</code> ne transmet pas <code>*.txt</code> à <code>ls</code>. Quand c’est la commande qui doit interpréter le motif, il faut donc le protéger :</p>
+<pre class="code"><code class="langage-bash">find <span class="sy">.</span> -name <span class="st">&quot;*.log&quot;</span>       <span class="cm"># guillemets obligatoires : find doit voir le motif</span>
+find <span class="sy">.</span> -name <span class="sy">*.</span>log         <span class="cm"># BUG : le shell développe avant find</span></code></pre>
+<h3 id="détecter-les-bugs-shellcheck">Détecter les bugs : <code>shellcheck</code></h3>
+<p>Un outil détecte automatiquement la plupart des pièges décrits dans cette section :</p>
+<pre class="code"><code class="langage-bash">shellcheck monscript<span class="sy">.</span>sh</code></pre>
+<p><code>shellcheck</code> repère les variables non protégées, les <code>$*</code> dangereux, les comparaisons incorrectes, les redirections suspectes et quelques dizaines d’autres pièges. On peut le lancer à chaque modification d’un script, comme un compilateur, ou l’intégrer à l’éditeur.</p>
+
+<nav class="livre-nav"><a class="prec" href="partie-1.html">← Partie I — Le shell</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-02-redirections-tubes.html">Chapitre 2 — Redirections et tubes →</a></nav>
+</div>{% endraw %}

@@ -1,0 +1,336 @@
+---
+layout: livre
+title: "Chapitre 13 — L'environnement texte aujourd'hui"
+permalink: /livre/chapitre-13-texte-aujourdhui.html
+---
+{% raw %}<link rel="stylesheet" href="livre.css">
+<div class="livre tex2jax_ignore" lang="fr">
+<nav class="livre-nav"><a class="prec" href="partie-5.html">← Partie V — Un environnement qui évolue</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-14-concevoir-outils.html">Chapitre 14 — Concevoir des outils pour l'environnement texte →</a></nav>
+<h1 class="titre-livre page-title">Chapitre 13 — L'environnement texte aujourd'hui</h1>
+<p>Les quatre premières parties décrivent un environnement : un shell qui enchaîne des commandes sans savoir ce qu’elles font, des outils qui échangent des octets sans se connaître, un terminal fait de couches interchangeables, un système de composition de 1973 qui produit encore des livres. Cet environnement fonctionne aujourd’hui à côté d’outils qui suivent une autre logique, et des modèles de langage le pilotent par la ligne de commande.</p>
+<h2 id="les-limites-des-outils-textuels">13.1 Les limites des outils textuels</h2>
+<p>Certains travaux se font mal avec des filtres de texte. Les outils qui s’en chargent ne remplacent pas pour autant le tube : la plupart s’y branchent.</p>
+<h3 id="les-gros-volumes-de-données">Les gros volumes de données</h3>
+<p><code>awk</code> traite un enregistrement à la fois : il lit une ligne, l’analyse, puis l’oublie. Il peut ainsi lire un fichier plus grand que la mémoire, mais trois choses le ralentissent quand le volume grandit.</p>
+<p><strong>L’analyse est refaite à chaque lecture.</strong> Un fichier CSV de cent gigaoctets lu par dix pipelines est analysé dix fois. Un format colonnaire typé, comme Parquet ou ORC, est analysé une fois, à l’écriture.</p>
+<p><strong>Les colonnes inutiles sont lues quand même.</strong> Pour extraire le troisième champ, un pipeline lit chaque ligne en entier. Un format colonnaire ne lit que la colonne demandée : sur une table de quarante colonnes dont on utilise trois, les entrées-sorties sont divisées par dix.</p>
+<p><strong>Le traitement est scalaire.</strong> <code>awk</code> traite une valeur à la fois et convertit sans cesse du texte en nombre, puis le nombre en texte. Un moteur vectorisé (DuckDB, ClickHouse, Polars) traite des blocs de quelques milliers de valeurs déjà typées, sur plusieurs cœurs.</p>
+<figure class="figure"><img src="figures/analyse-repetee.svg" alt="Le coût de l'analyse répétée : trois lectures d'un CSV, une requête sur un fichier colonnaire" style="width:743px"><figcaption>Le coût de l'analyse répétée : trois lectures d'un CSV, une requête sur un fichier colonnaire</figcaption></figure>
+<p>L’écart se compte en un ou deux ordres de grandeur. L’agrégation par catégorie de la section consacrée à <code>awk</code> devient alors :</p>
+<pre class="code"><code class="langage-sql"><span class="kw">SELECT</span> ville<span class="sy">,</span> count<span class="sy">(*),</span> avg<span class="sy">(</span>salaire<span class="sy">)</span>
+<span class="kw">FROM</span> <span class="st">'employes.parquet'</span>
+<span class="kw">GROUP</span> <span class="kw">BY</span> ville<span class="sy">;</span></code></pre>
+<p>Sur un fichier que <code>awk</code> mettrait un quart d’heure à lire, cette requête répond en quelques secondes. En dessous de quelques gigaoctets, en revanche, <code>awk</code> reste le bon outil : il est déjà installé, il ne demande ni schéma ni import, et il a répondu avant qu’on ait fini d’écrire le <code>CREATE TABLE</code>.</p>
+<blockquote>
+<p><strong>Note.</strong> Ces chiffres sont des ordres de grandeur, pas des mesures. Ils dépendent des données, du nombre de colonnes, de la compression et du matériel. Pour une mesure, il faut la faire sur ses propres données, avec <code>hyperfine</code>.</p>
+</blockquote>
+<h3 id="le-travail-visuel">Le travail visuel</h3>
+<p>Pour la retouche photo, le montage vidéo ou le dessin, la ligne de commande n’a rien à proposer. Ces travaux consistent à juger un résultat à l’œil et à l’ajuster par petites corrections, ce qui suppose de voir l’effet de chaque geste.</p>
+<p>Le partage passe pourtant moins entre l’image et le texte qu’entre <strong>décider</strong> et <strong>appliquer</strong> :</p>
+<pre class="code"><code class="langage-bash">mogrify -resize 1200x -quality <span class="nb">85</span> -strip <span class="sy">*.</span>jpg
+ffmpeg -i entree<span class="sy">.</span>mkv -ss <span class="nb">00</span><span class="sy">:</span><span class="nb">01</span><span class="sy">:</span><span class="nb">30</span> -t <span class="nb">45</span> -c copy extrait<span class="sy">.</span>mkv
+<span class="kw">for</span> f <span class="kw">in</span> <span class="sy">*.</span>png<span class="sy">;</span> <span class="kw">do</span> magick <span class="st">&quot;$f&quot;</span> -trim <span class="st">&quot;recadre/$f&quot;</span><span class="sy">;</span> <span class="kw">done</span>
+exiftool -all<span class="sy">=</span> -overwrite_original <span class="sy">*.</span>jpg</code></pre>
+<p>Pour décider du recadrage d’une photo, il faut un écran. Pour appliquer le même recadrage à quatre mille photos, il faut une boucle. C’est pourquoi ImageMagick et <code>ffmpeg</code> sont installés chez la plupart des professionnels de l’image, à côté de leurs logiciels graphiques.</p>
+<h3 id="les-traitements-avec-état">Les traitements avec état</h3>
+<p>Un pipeline est lancé une fois, lit son entrée jusqu’au bout et s’arrête. Il convient à une transformation, pas à un traitement qui doit garder un état. Un pipeline ne sait pas :</p>
+<ul>
+<li>reprendre après un échec partiel : si le troisième étage échoue au bout de deux heures, il n’y a pas de point de reprise ;</li>
+<li>atteindre un état cible : il exécute des actions sans vérifier que le résultat est celui qu’on voulait, et le relancer peut avoir des effets de bord ;</li>
+<li>coordonner plusieurs flux dépendants : un tube relie une sortie à une entrée, pas quatre sorties à trois entrées ;</li>
+<li>réagir à un événement.</li>
+</ul>
+<p>Les unités <code>systemd</code>, Ansible, Terraform, les ordonnanceurs et les files de messages répondent à ces besoins avec d’autres modèles : déclaratif, idempotent, fondé sur l’état. Un déploiement de 1998 était souvent un script shell de trois mille lignes ; en 2026, c’est un fichier YAML ou un programme Python.</p>
+<p>Ces modèles cohabitent avec le shell plutôt qu’ils ne le remplacent. Une unité <code>systemd</code> lance très souvent un script ; une tâche Ansible exécute des commandes et renvoie leur sortie ; <code>systemctl</code> et <code>journalctl</code> s’utilisent dans un pipeline comme n’importe quel filtre.</p>
+<h3 id="brancher-ces-outils-sur-le-tube">Brancher ces outils sur le tube</h3>
+<p>Les outils qui se sont imposés dans ces domaines acceptent du texte en entrée et en écrivent en sortie, ce qui suffit pour qu’ils se combinent avec le reste :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># DuckDB lit un CSV sur stdin et écrit du CSV sur stdout</span>
+duckdb -c <span class="st">&quot;COPY (SELECT ville, avg(salaire) FROM read_csv('/dev/stdin')</span>
+<span class="st">           GROUP BY ville) TO '/dev/stdout' (FORMAT csv)&quot;</span> <span class="sy">&lt;</span> employes<span class="sy">.</span>csv <span class="sy">\</span>
+  <span class="sy">|</span> column -t -s<span class="sy">,</span>
+
+<span class="cm"># ffprobe écrit du JSON : la durée totale d'une bibliothèque en heures</span>
+find <span class="sy">.</span> -name <span class="st">'*.mp3'</span> -print<span class="nb">0</span> <span class="sy">\</span>
+  <span class="sy">|</span> xargs -<span class="nb">0</span> -P<span class="nb">8</span> -I{} ffprobe -v quiet -print_format json -show_format {} <span class="sy">\</span>
+  <span class="sy">|</span> jq -s <span class="st">'map(.format.duration|tonumber) | add / 3600'</span></code></pre>
+<p>Le journal de <code>systemd</code> va plus loin dans la même direction. Il n’est plus stocké en texte : c’est un fichier binaire, qui commence par la signature <code>LPKSHHRH</code> et dont les champs volumineux sont comprimés. <code>less</code> n’en tire rien d’utile. Il suffit pourtant d’un programme, <code>journalctl</code>, pour le retraduire en texte, et les outils habituels reprennent la main :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># les adresses qui échouent le plus souvent à se connecter par ssh</span>
+journalctl -u sshd --since today <span class="sy">\</span>
+  <span class="sy">|</span> grep <span class="st">'Failed password'</span> <span class="sy">\</span>
+  <span class="sy">|</span> awk <span class="st">'{print $(NF-3)}'</span> <span class="sy">|</span> sort <span class="sy">|</span> uniq -c <span class="sy">|</span> sort -rn <span class="sy">|</span> head
+
+<span class="cm"># la même source en JSON, une entrée par ligne, pour jq</span>
+journalctl -u sshd --since today -o json <span class="sy">\</span>
+  <span class="sy">|</span> jq -r <span class="st">'select(.MESSAGE | test(&quot;^Failed password&quot;))</span>
+<span class="st">           | [._PID, .MESSAGE] | @tsv'</span></code></pre>
+<figure class="figure"><img src="figures/journal-systemd.svg" alt="Le journal de `systemd` : un fichier binaire, un traducteur, les filtres habituels" style="width:809px"><figcaption>Le journal de `systemd` : un fichier binaire, un traducteur, les filtres habituels</figcaption></figure>
+<p>Le format de stockage a changé, pas la convention entre les programmes : le texte sert de format d’échange, et chaque programme garde à l’intérieur la représentation qui lui convient.</p>
+<h2 id="le-poids-de-lexistant">13.2 Le poids de l’existant</h2>
+<p>Les outils Unix ont cinquante ans. Ils durent d’abord parce qu’une interface qui ne promet presque rien casse rarement, ensuite parce qu’ils coûtent cher à remplacer. Des millions de scripts dépendent du comportement exact de <code>sort</code> et de <code>grep</code> : on ne peut plus modifier ces outils, et un remplaçant doit d’abord être compatible, donc reprendre les défauts qu’il voulait corriger. Le clavier QWERTY en est l’exemple classique : conçu pour des machines à écrire mécaniques, il a survécu à la contrainte qui l’avait fait naître.</p>
+<p>Les failles de conception apparues avec le temps restent pour la même raison. Le comportement de <code>cut</code> face aux séparateurs répétés en est une : le modifier casserait des scripts. L’absence de <code>pipefail</code> par défaut en est une autre. La grille du terminal aussi : conçue pour l’alphabet latin, elle n’affiche toujours pas correctement le devanagari ou l’arabe, et la changer romprait la compatibilité avec des décennies de programmes (voir la section <em>Les contraintes et ce qu’elles donnent</em>).</p>
+<p>Pour qui apprend ces outils, la conséquence pratique est qu’ils ne disparaîtront pas. Un script écrit avec <code>sort</code>, <code>awk</code> et <code>sed</code> en 1995 fonctionne encore, et celui qu’on écrit aujourd’hui fonctionnera dans vingt ans.</p>
+<h2 id="texte-ou-objets-typés-bash-et-powershell">13.3 Texte ou objets typés : bash et PowerShell</h2>
+<p>Les objets typés, comme ceux de PowerShell, transportent plus d’information qu’un flux de texte. Voyons ce que coûte le texte, et ce que chaque approche apporte.</p>
+<h3 id="ce-que-coûte-le-texte">Ce que coûte le texte</h3>
+<p>Reprenons un pipeline du chapitre <em>Le texte, les filtres et les motifs</em> :</p>
+<pre class="code"><code class="langage-bash">awk <span class="st">'{print $1}'</span> access<span class="sy">.</span>log <span class="sy">|</span> sort <span class="sy">|</span> uniq -c <span class="sy">|</span> sort -rn <span class="sy">|</span> head -<span class="nb">10</span></code></pre>
+<p>Combien de fois ces données sont-elles analysées ? <code>awk</code> découpe chaque ligne en champs, puis produit du texte. <code>sort</code> relit ce texte et le découpe à nouveau pour comparer. <code>uniq -c</code> le relit. <code>sort -rn</code> le relit et le convertit en nombres. <code>head</code> le relit. Cinq analyses, pour des données qui n’ont pas changé de nature.</p>
+<p>Le temps perdu n’est pas le seul problème. Quatre autres en découlent.</p>
+<p><strong>Les types sont perdus à chaque étage.</strong> <code>sort</code> ne sait pas que la troisième colonne est un nombre : il faut le lui dire avec <code>-n</code>. Si on l’oublie, le tri est faux et rien ne le signale. Le <code>10</code> placé avant <code>9</code> de la section <em>Trier : <code>sort</code></em> n’est pas une bizarrerie de <code>sort</code> : un flux de texte ne porte simplement pas de type.</p>
+<p><strong>La structure est une convention, sans garantie.</strong> « Le champ 11 est l’adresse IP » reste vrai jusqu’au jour où le format du journal change, où une ligne contient un espace de plus, où un nom d’utilisateur contient un espace. Rien ne vérifie cette hypothèse, et le pipeline donne simplement un résultat faux. Le CSV à guillemets de la section <em>Ce qu’une expression régulière ne peut pas faire</em> en est l’exemple classique : le texte <em>ressemble</em> à une table, mais n’en est pas une.</p>
+<p><strong>Les caractères spéciaux cassent les pipelines.</strong> Un nom de fichier contenant un espace, un saut de ligne ou un guillemet suffit à casser un pipeline écrit sans précaution. C’est pour cela que <code>find -print0</code> et <code>xargs -0</code> existent, et que <code>IFS</code> est la variable la plus dangereuse de bash : le séparateur peut apparaître dans les données, et rien ne le protège.</p>
+<p><strong>L’encodage n’est pas dans le flux.</strong> Un fichier n’indique pas s’il est en UTF-8 ou en Latin-1 ; <code>file</code> devine et <code>iconv</code> convertit, mais aucun des deux ne le <em>sait</em>.</p>
+<h3 id="ce-quapporte-powershell">Ce qu’apporte PowerShell</h3>
+<p>Windows PowerShell, sorti en 2006, a pris le problème à l’inverse : son pipeline transporte des <strong>objets .NET</strong>, et non du texte.</p>
+<pre class="code"><code class="langage-powershell">Get-Process | Where-Object { $_.CPU -gt 100 } | Sort-Object WorkingSet -Descending</code></pre>
+<p>Il n’y a ici aucune analyse de texte. <code>CPU</code> est un nombre, <code>WorkingSet</code> se trie numériquement sans qu’on le demande, et le nom du champ ne dépend pas de sa position à l’affichage. Cela apporte quatre avantages concrets :</p>
+<ol type="1">
+<li><strong>pas de réanalyse</strong> : les données traversent le pipeline sous leur forme native ;</li>
+<li><strong>les types sont préservés</strong> : un entier reste un entier, une date reste une date, donc le tri et la comparaison sont corrects par défaut ;</li>
+<li><strong>les champs ont des noms</strong> : <code>$_.CPU</code> ne se décale pas si l’affichage change, là où <code>$11</code> se décale ;</li>
+<li><strong>l’interface est découvrable</strong> : <code>Get-Member</code> énumère les propriétés d’un objet, ce qui remplace la lecture d’une page de manuel pour savoir que l’adresse est en colonne 11.</li>
+</ol>
+<p>Ce dernier point est sans doute le plus important, et le moins souvent cité. Sous Unix, pour savoir quel champ contient quoi, il faut lire la documentation de la commande, ou plus souvent regarder sa sortie et compter les colonnes. Un objet typé se décrit lui-même.</p>
+<h3 id="ce-quapporte-le-texte">Ce qu’apporte le texte</h3>
+<p>Les avantages du texte sont d’une autre nature : ils se voient moins sur un exemple que sur la durée.</p>
+<p><strong>Aucun accord préalable n’est nécessaire.</strong> Pour s’intégrer pleinement à un pipeline PowerShell, un outil doit produire des objets .NET, donc être écrit pour cet environnement. Pour entrer dans un pipeline Unix, il suffit d’écrire sur la sortie standard. C’est pourquoi <code>jq</code>, écrit en 2012, se branche derrière <code>curl</code>, publié sous ce nom en 1998, sans que l’un ou l’autre ait été modifié.</p>
+<p><strong>La compatibilité se compte en décennies.</strong> Un script <code>awk</code> de 1985 fonctionne aujourd’hui. Le format <code>diff</code> unifié de 1990 est celui de <code>git</code>. <code>grep</code> accepte les mêmes options qu’il y a quarante ans. Comme il n’y a pas d’interface typée à faire évoluer, il n’y a rien à casser. Un format d’objets a des versions, et les versions ont des incompatibilités.</p>
+<p><strong>Le débogage est simple.</strong> On peut toujours insérer <code>| tee /tmp/etape3 |</code> au milieu d’un pipeline et regarder ce qui passe avec un éditeur de texte. Un pipeline d’objets demande un outil d’inspection.</p>
+<p><strong>N’importe quel langage convient.</strong> Un programme de dix lignes en Python, en Rust, en Go ou en bash qui lit l’entrée standard et écrit sur la sortie standard s’insère dans un pipeline comme n’importe quelle commande, sans SDK, sans déclaration, sans enregistrement.</p>
+<h3 id="les-deux-approches">Les deux approches</h3>
+<p>Aucune des deux approches n’a raison contre l’autre : chacune privilégie une propriété au détriment d’une autre.</p>
+<figure class="figure"><img src="figures/texte-objets.svg" alt="Pipeline de texte et pipeline d'objets" style="width:773px"><figcaption>Pipeline de texte et pipeline d'objets</figcaption></figure>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th></th>
+<th>Pipeline de texte</th>
+<th>Pipeline d’objets</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Entrée d’un nouvel outil</td>
+<td>gratuite</td>
+<td>demande d’implémenter l’interface</td>
+</tr>
+<tr class="even">
+<td>Analyse</td>
+<td>répétée à chaque étage</td>
+<td>faite une fois</td>
+</tr>
+<tr class="odd">
+<td>Types</td>
+<td>perdus, à redéclarer</td>
+<td>conservés</td>
+</tr>
+<tr class="even">
+<td>Noms de champs</td>
+<td>positionnels, fragiles</td>
+<td>nommés, stables</td>
+</tr>
+<tr class="odd">
+<td>Découvrabilité</td>
+<td>documentation à lire</td>
+<td>introspection</td>
+</tr>
+<tr class="even">
+<td>Compatibilité dans le temps</td>
+<td>des décennies</td>
+<td>liée à une plateforme</td>
+</tr>
+<tr class="odd">
+<td>Débogage</td>
+<td>lecture directe</td>
+<td>outil dédié</td>
+</tr>
+</tbody>
+</table>
+<p>Un pipeline typé est plus sûr pour le travail en vue duquel il a été conçu. Un pipeline de texte accepte un travail que personne n’avait prévu, avec un outil que personne n’avait écrit.</p>
+<p>Pendant quarante ans, chaque programme a inventé son format de sortie, et chaque utilisateur a écrit son propre analyseur à coups d’expressions régulières. Des options comme <code>--format json</code>, <code>ip -j</code> ou <code>journalctl -o json</code> sont venues tard corriger ce défaut, connu depuis le début.</p>
+<p>Le tube n’a pas changé : <code>jq</code>, écrit en 2012, et Miller se sont ajoutés aux extrémités, et des outils anciens ont reçu une option de plus. On a pu compléter le modèle sans le remplacer. La section <em>Lire les formats structurés</em> donne des exemples de ces outils.</p>
+<h2 id="les-agents-logiciels-en-ligne-de-commande">13.4 Les agents logiciels en ligne de commande</h2>
+<p>Depuis 2024, des modèles de langage pilotent des machines, et ils le font surtout par la ligne de commande.</p>
+<h3 id="trois-opérations-de-base">Trois opérations de base</h3>
+<p>Un agent logiciel qui travaille sur une machine dispose, dans toutes les implémentations actuelles, des trois mêmes capacités :</p>
+<ol type="1">
+<li>lire un fichier ;</li>
+<li>écrire un fichier ;</li>
+<li>lancer une commande, et lire ce qu’elle écrit.</li>
+</ol>
+<p>C’est la convention du filtre décrite dans la section <em>Le texte comme interface commune</em>. La troisième capacité correspond littéralement à un <code>fork</code>, un <code>exec</code> et la lecture de deux descripteurs.</p>
+<p>Le protocole qui normalise l’accès d’un modèle à des outils extérieurs, le Model Context Protocol, transporte du JSON sur l’entrée et la sortie standard, ou sur une socket. Son transport local par défaut est <strong>un processus enfant qui communique par des tubes</strong>, le mécanisme décrit dans la première partie.</p>
+<h3 id="pourquoi-le-shell-plutôt-quune-api-objet">Pourquoi le shell plutôt qu’une API objet</h3>
+<p><strong>La documentation existe, et elle fait partie des données d’entraînement.</strong> Un modèle a lu les pages de manuel, quarante ans de questions-réponses et des millions de scripts. Il connaît <code>awk</code> et <code>sed</code> mieux que n’importe quelle bibliothèque publiée en 2023.</p>
+<p><strong>Le résultat est lisible.</strong> Une commande renvoie du texte, et ce texte contient à la fois le résultat et son explication. Quand <code>rm: cannot remove 'x': Permission denied</code> s’affiche, le diagnostic est dans la réponse ; un code d’erreur numérique renvoyé par une API oblige à consulter une table.</p>
+<p><strong>La composition se fait à l’exécution.</strong> Un agent peut écrire un pipeline qu’aucun auteur d’outil n’avait prévu, sans compiler ni redémarrer quoi que ce soit.</p>
+<p><strong>L’état peut être inspecté et restauré.</strong> Les fichiers sont là, <code>git diff</code> montre ce qui a changé, et un commit permet de revenir en arrière.</p>
+<h3 id="un-écosystème-renforcé-par-les-modèles">Un écosystème renforcé par les modèles</h3>
+<p>Les modèles sont entraînés sur ce qui existe déjà. Ils sont donc à l’aise avec <code>sed</code>, <code>awk</code> et <code>make</code>, et moins avec un outil sorti l’an dernier. Une part croissante du code est écrite avec leur aide et ressemble donc au code existant : l’IA renforce l’écosystème texte. Comme le poids de l’existant, cela garantit la durée de ces outils, pas leur qualité.</p>
+<p>Le revers est un renouvellement plus lent : <code>nushell</code> a de bonnes idées, mais un modèle écrira du <code>bash</code> par défaut. Un outil nouveau n’a qu’un moyen de compenser : être très bien documenté, en texte et publiquement.</p>
+<h3 id="des-outils-anciens-redevenus-abordables">Des outils anciens redevenus abordables</h3>
+<p>Le même effet joue dans l’autre sens. Un outil ancien a derrière lui des décennies de documentation, que les modèles ont lue, et ils peuvent s’en servir à la place de quelqu’un qui n’a pas le temps de l’apprendre. groff est dans ce cas : son langage de macros est austère, ses messages d’erreur laconiques, et peu de gens prennent aujourd’hui le temps de l’étudier pour mettre en page un document.</p>
+<p>La composition de ce livre en est un exemple. Le texte est écrit en Markdown, avec vi, dans un terminal. Une suite de programmes le transforme ensuite en PDF : un script Perl d’environ 550 lignes, <code>md2mom.pl</code>, traduit le Markdown en macros <code>-mom</code>, <code>pic</code> dessine les figures, <code>tbl</code> compose les tableaux et groff met en page. L’auteur a fixé les choix typographiques en regardant les pages composées : paragraphes sans retrait séparés d’une demi-ligne, titres de chapitre soulignés, code en DejaVu Sans Mono de 8 points, tableaux courts qui ne se coupent pas d’une page à l’autre. Un modèle de langage a écrit les macros et le script qui les appliquent, et a trouvé les pièges en lisant le journal de groff : <code>tbl</code> qui rétablit les réglages de césure sans unité, <code>-mom</code> qui ignore un espacement demandé en haut de page. Chaque réglage a pris quelques minutes, là où quelqu’un qui découvre <code>-mom</code> aurait passé des heures dans sa documentation.</p>
+<p>On retrouve le partage décrit dans la section <em>Le travail visuel</em> : l’humain décide en regardant le résultat, le programme applique. Ici, le programme lui-même est écrit par le modèle.</p>
+<p>Le résultat ne demande que groff, présent sur la plupart des systèmes, et Perl. Il n’a fallu ni installer TeX Live et ses quelque sept gigaoctets (voir la section <em>groff et TeX</em>), ni apprendre le langage d’un outil récent comme Typst. Le serveur d’intégration continue qui compose le PDF à chaque modification n’installe que groff, fontforge et deux paquets de polices.</p>
+<p>Le modèle ne dispense pas de connaître l’outil. Pour comprendre pourquoi un titre reste seul en bas de page, et juger la correction proposée, il faut savoir ce que sont une trappe et une diversion (voir la section <em>Sous le capot : la machine à mettre en page</em>).</p>
+<h2 id="vérifier-plutôt-que-mémoriser">13.5 Vérifier plutôt que mémoriser</h2>
+<h3 id="ce-qui-a-perdu-de-sa-valeur">Ce qui a perdu de sa valeur</h3>
+<p>Il y a trois ans, savoir par cœur que <code>sed -n '1!G;h;$p'</code> inverse les lignes d’un fichier était un atout professionnel. N’importe quel modèle écrit aujourd’hui cette commande à la demande, comme l’option de <code>find</code> qu’on cherchait dans la page de manuel ou le <code>--queryformat</code> de <code>rpm</code>.</p>
+<h3 id="ce-qui-a-pris-de-la-valeur">Ce qui a pris de la valeur</h3>
+<p>Savoir juger qu’une commande est <strong>juste</strong> a pris beaucoup de valeur. Le modèle écrit la commande en deux secondes, mais c’est l’utilisateur qui la lance sur ses données. Les connaissances utiles sont celles qui permettent de repérer une erreur à la lecture, et elles tiennent en une page.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Piège</th>
+<th>Le signe à repérer</th>
+<th>La vérification</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Tri numérique</td>
+<td><code>sort</code> sans <code>-n</code> sur des nombres</td>
+<td><code>printf '9\n10\n' \| sort</code></td>
+</tr>
+<tr class="even">
+<td>Tri sur une clé</td>
+<td><code>-k2</code> au lieu de <code>-k2,2</code></td>
+<td>essayer sur trois lignes</td>
+</tr>
+<tr class="odd">
+<td>Ordre de tri</td>
+<td>tri censé être stable sans <code>LC_ALL=C</code></td>
+<td><code>locale</code> puis réessayer</td>
+</tr>
+<tr class="even">
+<td>Séparateurs</td>
+<td><code>cut -d' '</code> sur une sortie alignée</td>
+<td><code>cat -A</code> sur l’entrée</td>
+</tr>
+<tr class="odd">
+<td>Majuscules accentuées</td>
+<td><code>tr a-z A-Z</code> sur du français</td>
+<td><code>echo café \| tr a-z A-Z</code></td>
+</tr>
+<tr class="even">
+<td>Comptage</td>
+<td><code>wc -c</code> quand on voulait <code>-m</code></td>
+<td><code>printf 'café' \| wc -c -m</code></td>
+</tr>
+<tr class="odd">
+<td>Dernière ligne</td>
+<td><code>wc -l</code> sur un fichier sans <code>\n</code> final</td>
+<td><code>printf 'a\nb' \| wc -l</code></td>
+</tr>
+<tr class="even">
+<td>Doublons</td>
+<td><code>uniq</code> sans <code>sort</code> avant</td>
+<td>vérifier l’ordre d’entrée</td>
+</tr>
+<tr class="odd">
+<td>Échecs masqués</td>
+<td>pipeline sans <code>set -o pipefail</code></td>
+<td><code>false \| true; echo $?</code></td>
+</tr>
+<tr class="even">
+<td>Écrasement</td>
+<td><code>cmd f &gt; f</code></td>
+<td>utiliser <code>-o</code> ou un fichier temporaire</td>
+</tr>
+<tr class="odd">
+<td>Édition en place</td>
+<td><code>sed -i</code> sans <code>.bak</code></td>
+<td>essayer sans <code>-i</code> d’abord</td>
+</tr>
+<tr class="even">
+<td>Noms de fichiers</td>
+<td><code>for f in $(ls)</code></td>
+<td>tester avec un nom à espace</td>
+</tr>
+<tr class="odd">
+<td>Formats structurés</td>
+<td><code>grep</code> ou <code>cut</code> sur du JSON ou du CSV</td>
+<td>utiliser <code>jq</code> ou <code>mlr</code></td>
+</tr>
+<tr class="even">
+<td>Quantificateur gourmand</td>
+<td><code>.*</code> là où il faut <code>[^&gt;]*</code></td>
+<td>tester sur deux balises</td>
+</tr>
+<tr class="odd">
+<td>Dialecte</td>
+<td><code>\d</code> ou <code>\w</code> passés à <code>grep</code> sans <code>-P</code></td>
+<td><code>grep -P</code> ou classe POSIX</td>
+</tr>
+</tbody>
+</table>
+<p>Aucune de ces quinze lignes n’est nouvelle : on les trouve toutes dans les chapitres sur le traitement du texte. Elles servent désormais surtout à décider si l’on lance la commande.</p>
+<h3 id="ce-que-le-modèle-ne-peut-pas-savoir">Ce que le modèle ne peut pas savoir</h3>
+<p>Certaines erreurs tiennent à l’état d’une machine particulière, pas à la connaissance générale. Sauf si on le lui fait vérifier, un modèle ne sait pas :</p>
+<ul>
+<li>quelle implémentation est installée (GNU, BSD ou busybox) : <code>sed -i</code> n’a pas la même syntaxe sur macOS ;</li>
+<li>quelles locales existent : <code>LC_ALL=fr_FR.UTF-8</code> échoue sans message si la locale n’est pas générée, et le tri redevient celui de <code>C</code> ;</li>
+<li>quelle version de l’outil répond : <code>gensub</code> n’existe pas dans <code>mawk</code>, et <code>grep -P</code> peut manquer ;</li>
+<li>si le <code>grep</code> du <code>PATH</code> est bien GNU grep : sur certaines machines, c’est <code>ugrep</code> qui porte ce nom, avec des options et des messages différents ;</li>
+<li>ce que contiennent réellement les données, et si le fichier est en UTF-8, en Latin-1 ou un mélange des deux.</li>
+</ul>
+<p>D’où une règle de travail : <strong>faire vérifier l’environnement avant de faire écrire la commande.</strong></p>
+<pre class="code"><code class="langage-bash">sed --version <span class="sy">|</span> head -<span class="nb">1</span>
+awk --version <span class="nb">2</span><span class="sy">&gt;</span>/dev/null <span class="sy">|</span> head -<span class="nb">1</span> <span class="sy">||</span> awk -W version <span class="nb">2</span><span class="sy">&gt;&amp;</span><span class="nb">1</span> <span class="sy">|</span> head -<span class="nb">1</span>
+grep --version <span class="sy">|</span> head -<span class="nb">1</span>
+<span class="kw">command</span> -v grep
+locale -a <span class="sy">|</span> grep -i <span class="st">'fr_FR'</span> <span class="sy">||</span> echo <span class="st">'pas de locale fr_FR'</span>
+file -i donnees<span class="sy">.</span>csv</code></pre>
+<h2 id="la-traçabilité">13.6 La traçabilité</h2>
+<p>Quand une machine agit à notre place, il faut pouvoir dire ensuite ce qu’elle a fait. Un agent qui travaille avec des commandes et des fichiers laisse l’historique de ce qu’il a lancé, la sortie de chaque commande, le contenu de chaque fichier avant et après, et un <code>git diff</code> complet. <code>less</code>, <code>diff</code> et <code>git log</code> suffisent pour les relire.</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># avant de laisser un agent travailler</span>
+git status --short              <span class="cm"># partir d'un état propre</span>
+git stash list                  <span class="cm"># savoir ce qui dort</span>
+
+<span class="cm"># pendant</span>
+tee -a /tmp/trace<span class="sy">.</span>log           <span class="cm"># garder la trace d'un étage douteux</span>
+
+<span class="cm"># après</span>
+git diff --stat                 <span class="cm"># l'ampleur</span>
+git diff                        <span class="cm"># le détail, ligne par ligne</span>
+git diff --word-diff            <span class="cm"># pour un texte rédigé</span></code></pre>
+<p>En <strong>cliquant</strong> dans une interface graphique, un agent ne laisserait qu’une suite de coordonnées et de captures d’écran. Par <strong>appels d’API</strong>, il laisserait des requêtes dont on ne vérifie l’effet que par d’autres requêtes, sur un service dont on ne maîtrise pas l’état. Par <strong>commandes et fichiers</strong>, il laisse un résultat qu’on peut lire et comparer, sur un support dont on possède une copie.</p>
+<figure class="figure"><img src="figures/tracabilite-agents.svg" alt="Ce que laissent trois façons d'agir d'un agent" style="width:755px"><figcaption>Ce que laissent trois façons d'agir d'un agent</figcaption></figure>
+<ul>
+<li>partir d’un dépôt propre, pour que <code>git diff</code> montre tout ce qui a changé ;</li>
+<li>préférer les commandes idempotentes, qu’on peut relancer sans dégât ;</li>
+<li>demander une simulation quand l’outil le permet : <code>--dry-run</code>, <code>-n</code>, ou la commande sans <code>-i</code> ;</li>
+<li>refuser <code>sed -i</code> sans <code>.bak</code>, et toute opération irréversible non confirmée ;</li>
+<li>lire le diff avant de valider ;</li>
+<li>confirmer soi-même les actions destructrices : un agent peut proposer un <code>rm -rf</code>, c’est l’humain qui décide.</li>
+</ul>
+<p>Ces règles valaient déjà pour les scripts.</p>
+<h2 id="ce-que-lia-napporte-pas">13.7 Ce que l’IA n’apporte pas</h2>
+<p>Un modèle se trompe avec assurance. Il invente des options, produit une expression régulière presque juste, confond la syntaxe de GNU sed et celle de BSD, et ses erreurs ressemblent aux bonnes réponses.</p>
+<p>Un <code>rm -rf</code> lancé sur la suggestion d’un modèle est lancé par la personne qui a appuyé sur Entrée, et c’est elle qui en répond.</p>
+<p>Un pipeline obtenu sans comprendre ce qu’il fait devient un problème le jour où il donne un résultat faux sans message d’erreur : personne ne sait où chercher.</p>
+<h2 id="une-expertise-qui-se-déplace">13.8 Une expertise qui se déplace</h2>
+<p>On attendait d’un utilisateur expérimenté de la ligne de commande qu’il connaisse les options par cœur. On attend aujourd’hui de lui qu’il sache lire une commande qu’il n’a pas écrite, qu’il connaisse la machine sur laquelle elle va tourner, et qu’il relise ce qui a changé après coup.</p>
+<p>Ces trois savoirs sont ceux des chapitres précédents : ce que le shell fait d’une ligne avant de l’exécuter, pourquoi <code>sort</code> trie <code>10</code> avant <code>9</code>, ce que vaut le code de retour d’un pipeline, comment un terminal interprète les octets qu’on lui envoie. Avec les agents, on s’en sert surtout avant d’appuyer sur Entrée, plutôt qu’en tapant la commande.</p>
+<p>Les outils changent aussi. Ceux qu’un agent utilise bien sont ceux qu’on utilisait déjà bien dans un script : sortie structurée sur demande, codes de retour fiables, messages d’erreur explicites, mode simulation. Ces conventions sont rassemblées, pour qui écrit des outils, dans le chapitre <em>Concevoir des outils pour l’environnement texte</em>.</p>
+<h2 id="pour-aller-plus-loin">Pour aller plus loin</h2>
+<p><strong>Sur les limites du modèle texte.</strong> <em>The Unix-Haters Handbook</em>, de Garfinkel, Weise et Strassmann (1994), disponible librement en PDF : une critique argumentée sous des dehors humoristiques. Les archives des listes de diffusion POSIX, pour le détail des défauts jamais corrigés et des raisons de les garder.</p>
+<p><strong>Sur les moteurs analytiques.</strong> La documentation de DuckDB (<code>duckdb.org/docs</code>), qui explique bien le modèle colonnaire ; la spécification Parquet pour le format ; et <code>hyperfine</code> pour mesurer soi-même.</p>
+<p><strong>Sur l’automatisation déclarative.</strong> La documentation d’Ansible et celle des unités <code>systemd</code>, pour voir ce que le modèle du flux ne couvrait pas.</p>
+<p><strong>Sur le journal de <code>systemd</code>.</strong> La page <code>journalctl(1)</code>, pour les formats de sortie (<code>-o short</code>, <code>-o json</code>, <code>-o cat</code>), et la description du format de fichier dans la documentation de <code>systemd</code> (<em>Journal File Format</em>).</p>
+<p><strong>Sur les agents et les outils.</strong> La spécification du Model Context Protocol, sur <code>modelcontextprotocol.io</code>, pour le transport par tubes et le format des messages. Les journaux de session d’un agent de développement, qui montrent ce que l’environnement texte permet réellement, et qui sont eux aussi du texte.</p>
+<p><strong>Sur le verrouillage technologique.</strong> Les travaux de Paul David et de Brian Arthur sur les standards et les rendements croissants d’adoption ; la disposition QWERTY pour l’exemple classique.</p>
+
+<nav class="livre-nav"><a class="prec" href="partie-5.html">← Partie V — Un environnement qui évolue</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-14-concevoir-outils.html">Chapitre 14 — Concevoir des outils pour l'environnement texte →</a></nav>
+</div>{% endraw %}

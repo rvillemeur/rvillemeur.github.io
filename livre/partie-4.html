@@ -1,0 +1,16 @@
+---
+layout: livre
+title: "Partie IV — groff"
+permalink: /livre/partie-4.html
+---
+{% raw %}<link rel="stylesheet" href="livre.css">
+<div class="livre tex2jax_ignore" lang="fr">
+<nav class="livre-nav"><a class="prec" href="chapitre-10-emacs.html">← Chapitre 10 — Emacs : tout faire dans un seul programme</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-11-composer-groff.html">Chapitre 11 — Composer avec groff →</a></nav>
+<h1 class="titre-livre page-title">Partie IV — groff</h1>
+<p>Les trois premières parties décrivaient des outils qui manipulent des lignes de texte : bash enchaîne les commandes, les utilitaires filtrent et recomposent les lignes, le terminal les affiche sur une grille. Avec ce seul matériau, on peut aussi produire un livre, avec une table des matières, des notes de bas de page, des figures numérotées, des formules mathématiques et un PDF prêt à imprimer.</p>
+<p>L’outil existe depuis le début des années soixante-dix. <em>troff</em> est né aux Bell Labs ; sa réimplémentation libre, <em>groff</em>, est installée sur presque toutes les machines Linux, puisque c’est elle qui met en forme les pages de manuel. Ce livre est composé avec groff, et cette partie décrit donc aussi sa propre fabrication.</p>
+<p>groff atteint la qualité d’un livre imprimé. Il règle les blancs, la césure, les veuves et les orphelines, les flottants, les colonnes et les polices, avec un contrôle qu’un traitement de texte graphique n’offre pas toujours. Plusieurs idées qu’on croit récentes y figuraient dès 1976 : la séparation entre le contenu et son rendu, l’indépendance vis-à-vis du périphérique de sortie, la composition par petits langages enchaînés en tube, une source en texte brut qu’on peut versionner. groff fonctionne enfin comme une petite machine, avec des registres, un flux, des tampons nommés, des trappes de position et des procédures, et son fonctionnement montre pourquoi la mise en page automatique est difficile.</p>
+<p>Le chapitre <em>Composer avec groff</em> montre ce que groff produit aujourd’hui, retrace sa généalogie de RUNOFF à groff 1.23, puis présente les commandes de base, les trois niveaux de syntaxe, les paquets de macros et l’écriture de ses propres macros. Le chapitre <em>La machine à mettre en page</em> décrit la machinerie interne, les préprocesseurs, qui appliquent à la typographie l’idée des tubes, le dessin, la chaîne d’outils autour de groff (<code>make</code>, <code>m4</code>, <code>git</code>, les convertisseurs d’images), et sa place à côté de TeX, Typst et Quarkdown.</p>
+
+<nav class="livre-nav"><a class="prec" href="chapitre-10-emacs.html">← Chapitre 10 — Emacs : tout faire dans un seul programme</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-11-composer-groff.html">Chapitre 11 — Composer avec groff →</a></nav>
+</div>{% endraw %}

@@ -1,0 +1,364 @@
+---
+layout: livre
+title: "Chapitre 8 — Du télétype au pseudo-terminal"
+permalink: /livre/chapitre-08-tty.html
+---
+{% raw %}<link rel="stylesheet" href="livre.css">
+<div class="livre tex2jax_ignore" lang="fr">
+<nav class="livre-nav"><a class="prec" href="partie-3.html">← Partie III — Le terminal</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-09-codes-tui.html">Chapitre 9 — Codes de contrôle et interfaces texte →</a></nav>
+<h1 class="titre-livre page-title">Chapitre 8 — Du télétype au pseudo-terminal</h1>
+<p>Ce chapitre commence par l’histoire, qui seule explique la forme actuelle du terminal. Il décrit ensuite la pile du noyau, faite de trois couches sous un seul nom, les trois façons d’obtenir un tty sous Linux, et ce que cette pile ajoute aux octets : les sessions, les groupes de processus, les signaux.</p>
+<h2 id="le-télétype-et-lorigine-du-terminal">8.1 Le télétype et l’origine du terminal</h2>
+<h3 id="le-ticker-de-bourse-de-1869">Le <em>ticker</em> de bourse de 1869</h3>
+<p>L’ancêtre du terminal n’est pas un ordinateur, mais le <em>ticker</em> de bourse de 1869 : une machine électromécanique faite d’une machine à écrire, d’une longue paire de fils et d’une imprimante à bande de papier. Il servait à distribuer les cours de la bourse à distance, en temps réel.</p>
+<p>Le <em>ticker</em> a évolué vers une machine plus rapide, qui travaillait sur un code à cinq bits (le Baudot, puis sa variante normalisée ITA2) : le <em>téléimprimeur</em>, en anglais <strong>teletype</strong>, abrégé en <strong>TTY</strong>. L’ASCII, codé sur sept bits, n’arrive qu’en 1963, bien après ces machines. Les téléimprimeurs ont formé un réseau mondial, le Telex, utilisé pour les télégrammes commerciaux. À ce stade, il n’y a toujours pas d’ordinateur : seulement des machines à écrire qui se parlent par paires de fils.</p>
+<p>Un téléimprimeur fonctionne par symétrie. D’un côté, il lit les touches, encode chaque caractère et l’envoie sur le fil. De l’autre, il reçoit des caractères sur le fil, les décode et les <strong>imprime sur du papier</strong>. Deux canaux indépendants, un dans chaque sens, et aucune mémoire de ce qui est passé. On retrouve cette structure, intacte, dans la fenêtre de terminal d’un bureau actuel.</p>
+<blockquote>
+<p><strong>Note.</strong> Dans ce chapitre, le mot <em>terminal</em> désigne l’appareil (ou le programme) qui affiche les caractères et transmet les frappes. Le mot <em>tty</em> désigne le périphérique du côté du système, c’est-à-dire ce que le noyau présente aux processus. Les deux mots sont souvent employés l’un pour l’autre ; ils sont distingués ici, parce que la suite repose sur cette séparation.</p>
+</blockquote>
+<h3 id="un-choix-dopportunité">Un choix d’opportunité</h3>
+<p>Dans les années 1960, les ordinateurs deviennent capables de multitâche et d’interaction en temps réel. La ligne de commande remplace le traitement par lots, et il faut un périphérique pour taper des commandes et lire des réponses. On utilise les téléimprimeurs parce qu’ils sont <strong>disponibles sur le marché</strong>, et non parce qu’ils sont le bon outil.</p>
+<p>Ce choix explique la suite. Les modèles de téléimprimeurs étaient nombreux et incompatibles : longueur de mot, débit, contrôle de flux, parité. Il a donc fallu une couche logicielle de compatibilité. Unix l’a placée <strong>dans le noyau</strong>, et y a mis précisément ceci :</p>
+<ul>
+<li>la longueur de mot, le débit, le contrôle de flux et la parité ;</li>
+<li>quelques codes de contrôle élémentaires pour l’édition de la ligne en cours.</li>
+</ul>
+<p>Et d’y laisser <em>dehors</em> tout le reste : les déplacements fins du curseur, les couleurs, les attributs d’affichage. Ceux-là sont l’affaire des applications.</p>
+<p>Ce partage, fait pour des raisons pratiques il y a plus de cinquante ans, organise encore l’environnement texte sous Linux : le noyau gère la <em>ligne</em>, l’application gère l’<em>écran</em>.</p>
+<h3 id="lécran-puis-le-vt100">L’écran, puis le VT100</h3>
+<p>À la fin des années 1970 arrivent les terminaux vidéo, dont le plus célèbre est le <strong>VT100</strong> de Digital Equipment Corporation. L’écran remplace le papier, et apporte une possibilité nouvelle : <em>réécrire</em> un caractère déjà affiché. Le curseur cesse d’être une position mécanique irréversible pour devenir une adresse.</p>
+<p>Le VT100 n’a pas inventé les séquences d’échappement, mais il les a imposées. Son jeu de commandes, normalisé plus tard sous le nom ANSI, puis ECMA-48, est devenu le dialecte commun. Près de cinquante ans plus tard, les émulateurs de terminal l’interprètent encore, et c’est pourquoi la variable d’environnement <code>TERM</code> vaut souvent <code>xterm-256color</code> : un descendant revendiqué du VT100.</p>
+<p>Les téléimprimeurs et les terminaux vidéo ont pratiquement disparu, mais ce qui reste porte leur nom et leur forme. Dans « The TTY demystified », l’article qui a inspiré ce chapitre, Linus Åkesson écrit que l’héritage de ces « vieilles bêtes en métal » continue de rôder sous la surface. Il prévient aussi que le sous-système tty n’est pas particulièrement élégant (« un petit fouillis tortueux de cas particuliers »), tout en rappelant qu’il est central dans la conception de Linux et d’Unix en général.</p>
+<h2 id="anatomie-dun-tty-trois-couches-un-seul-nom">8.2 Anatomie d’un tty : trois couches, un seul nom</h2>
+<p>Un tty sous Linux est un empilement de trois éléments, que le noyau assemble. Il faut les nommer séparément pour comprendre les différences entre familles de terminaux : chacune modifie une couche et laisse les deux autres intactes.</p>
+<figure class="figure"><img src="figures/pile-tty-flux-octets.svg" alt="Pile tty, bash et application TUI : le flux d'octets dans les deux sens" style="width:731px"><figcaption>Pile tty, bash et application TUI : le flux d'octets dans les deux sens</figcaption></figure>
+<h3 id="le-pilote-matériel">Le pilote matériel</h3>
+<p>En bas, le pilote du périphérique physique. Pour un terminal au bout d’un câble série, c’est le pilote <strong>UART</strong> : il gère la transmission effective des octets, les vérifications de parité, le contrôle de flux matériel. Il ne sait rien du texte ; il transporte des octets.</p>
+<p>Cette couche est la seule des trois qui change vraiment selon la famille de terminal, et dans deux cas sur trois, elle n’existe pas.</p>
+<h3 id="la-discipline-de-ligne">La discipline de ligne</h3>
+<p>Au milieu, la <strong>discipline de ligne</strong>. C’est le module le plus méconnu de la pile, et c’est celui qui fait le plus de travail visible. Son implémentation par défaut s’appelle <strong>N_TTY</strong> (fichier <code>drivers/tty/n_tty.c</code> dans les noyaux actuels, historiquement <code>drivers/char/n_tty.c</code>).</p>
+<p>La discipline de ligne assure :</p>
+<ul>
+<li>l’<strong>édition de la ligne en cours</strong> : effacement du caractère précédent, effacement du mot, effacement de la ligne, réaffichage de la ligne ;</li>
+<li>l’<strong>écho</strong> des caractères reçus, c’est-à-dire leur renvoi vers l’affichage ;</li>
+<li>la <strong>conversion des fins de ligne</strong>, notamment <code>\n</code> en <code>\r\n</code> en sortie ;</li>
+<li>la reconnaissance des <strong>caractères de contrôle</strong> qui déclenchent des signaux, <code>Ctrl-C</code> et <code>Ctrl-Z</code> au premier chef.</li>
+</ul>
+<p>On peut la voir comme « un <code>sed(1)</code> primitif au niveau du noyau » : c’est un filtre, placé entre le périphérique et le processus, qui transforme le flux dans les deux sens.</p>
+<p>Il en découle un fait surprenant : <strong>l’éditeur de ligne du terminal est dans le noyau</strong>. Quand on corrige une faute avec la touche de retour arrière, deux choses très différentes peuvent se passer, selon le régime de la ligne.</p>
+<h4 id="mode-canonique-et-mode-brut">Mode canonique et mode brut</h4>
+<p>La discipline de ligne a deux régimes principaux.</p>
+<p>En <strong>mode canonique</strong> (on dit aussi <em>cooked</em>, « cuit »), la discipline accumule les caractères dans un tampon et ne les livre au processus qu’au retour chariot. Tant que la ligne n’est pas terminée, le processus ne voit <em>rien</em>. Pendant ce temps, c’est le noyau qui fait l’écho des caractères et qui applique les corrections. C’est le régime par défaut.</p>
+<p>En <strong>mode brut</strong> (<em>raw</em>), la discipline ne retient rien : chaque octet est livré au processus dès son arrivée, sans écho, sans édition, sans interprétation. C’est le régime dont a besoin tout programme qui veut réagir à une touche isolée.</p>
+<p>Deux commandes suffisent pour le constater, avec un programme qui ne configure rien lui-même :</p>
+<pre class="code"><code class="langage-bash">stty -icanon      <span class="cm"># on coupe le mode canonique</span>
+cat               <span class="cm"># tapez du texte ; chaque caractère part immédiatement</span></code></pre>
+<p>Chaque caractère tapé est transmis à <code>cat</code> et réaffiché aussitôt. Supprimons maintenant l’écho :</p>
+<pre class="code"><code class="langage-bash">stty -echo
+cat               <span class="cm"># tapez : plus rien ne s'affiche à la frappe</span></code></pre>
+<p>Ce qui s’affiche encore est la sortie de <code>cat</code>, et non plus l’écho de la frappe. Pour revenir à un état sain :</p>
+<pre class="code"><code class="langage-bash">stty sane</code></pre>
+<blockquote>
+<p><strong>Note.</strong> L’expérience ne fonctionne ni avec bash ni avec <code>vim</code> : ces programmes configurent eux-mêmes, chaque fois qu’ils prennent la main, le régime dont ils ont besoin, et le réglage est aussitôt écrasé. Il faut un programme simple comme <code>cat</code> pour observer la discipline de ligne seule.</p>
+</blockquote>
+<p>On comprend alors le fonctionnement de bash. Quand il permet de naviguer dans l’historique avec les flèches, de compléter un nom de fichier avec la tabulation ou de revenir au début de la ligne avec <code>Ctrl-A</code>, ce n’est pas la discipline de ligne qui travaille : bash est passé en mode brut, et c’est <strong>readline</strong>, dans l’espace utilisateur, qui réimplémente l’édition, en beaucoup plus riche. L’éditeur du noyau ne sert qu’aux programmes qui ne font pas mieux.</p>
+<h3 id="le-pilote-tty">Le pilote tty</h3>
+<p>En haut, le <strong>pilote tty</strong> (<code>drivers/tty/tty_io.c</code>). Il ne transforme pas les octets. Il tient ce qui n’est pas de l’octet : la gestion de <strong>session</strong>, le <strong>contrôle des tâches</strong> et la <strong>génération des signaux</strong>. La section <em>Session, groupes de processus, terminal de contrôle</em> décrit cette couche.</p>
+<p>Un point est à relever : le pilote tty est un objet <strong>passif</strong>, tout comme la discipline de ligne. Aucun des deux ne décide quoi que ce soit : ils tiennent un état que quelqu’un d’autre, en pratique le shell, doit mettre à jour explicitement. Le noyau ne devine pas quel programme est au premier plan ; on le lui dit.</p>
+<h3 id="le-périphérique-tty">Le périphérique tty</h3>
+<p>Les trois couches ensemble forment un <strong>périphérique tty</strong>, que l’on appelle simplement « un tty ». Les processus y accèdent par un fichier spécial sous <code>/dev</code>, et il faut le droit d’écriture pour s’en servir. C’est la raison pour laquelle <code>login(1)</code>, qui tourne sous l’identité de root, donne la propriété du fichier de périphérique à l’utilisateur qui vient de se connecter.</p>
+<p>Trois commandes pour s’orienter :</p>
+<pre class="code"><code class="langage-bash">tty                 <span class="cm"># quel est mon terminal de contrôle ?</span>
+stty -a             <span class="cm"># tout l'état de la discipline de ligne</span>
+cat /proc/tty/ldiscs   <span class="cm"># quelles disciplines de ligne sont disponibles</span></code></pre>
+<h3 id="la-configuration-termios">La configuration : <code>termios</code></h3>
+<p>Toute cette configuration passe par l’appel système <code>ioctl(2)</code>, dont l’API spécifique aux tty est documentée dans <code>tty_ioctl(4)</code>. Cette API n’est pas portable, et mieux vaut passer par les enveloppes POSIX décrites dans <code>termios(3)</code> (<code>tcgetattr()</code>, <code>tcsetattr()</code>). En ligne de commande, l’équivalent est <code>stty(1)</code>, qui est une interface directe à <code>termios</code>.</p>
+<p>La sortie de <code>stty -a</code> vaut d’être lue une fois en entier. Quelques champs importants :</p>
+<pre class="code"><code>speed 38400 baud; rows 73; columns 238; line = 0;
+intr = ^C; quit = ^\; erase = ^?; kill = ^U; eof = ^D; ... susp = ^Z ...</code></pre>
+<ul>
+<li><strong><code>speed</code></strong> : le débit. <strong>Ignoré pour un pseudo-terminal</strong>, puisqu’il n’y a plus de fil ; le champ survit par héritage.</li>
+<li><strong><code>rows</code>, <code>columns</code></strong> : la taille du terminal. Ce sont « juste une paire de variables dans l’espace noyau ». Personne ne les mesure : l’émulateur les écrit, et les modifier envoie <code>SIGWINCH</code> au premier plan. Rien n’empêche d’y mettre des valeurs fausses.</li>
+<li><strong><code>line</code></strong> : le numéro de discipline de ligne. <code>0</code> est N_TTY ; la liste des valeurs valides est dans <code>/proc/tty/ldiscs</code>.</li>
+<li><strong><code>intr</code>, <code>quit</code>, <code>erase</code>, <code>kill</code>, <code>eof</code>, <code>susp</code></strong> : les caractères qui déclenchent une action au lieu d’être transmis. Ils sont <strong>reconfigurables</strong>, un par un.</li>
+</ul>
+<p>L’ensemble tient du fourre-tout, et quelques expériences le montrent :</p>
+<pre class="code"><code class="langage-bash">stty -F /dev/pts<span class="sy">/</span><span class="nb">3</span> rows <span class="nb">20</span>      <span class="cm"># redimensionne un AUTRE terminal</span>
+stty intr o                     <span class="cm"># désormais la touche « o » envoie SIGINT</span>
+stty tostop<span class="sy">;</span> <span class="sy">(</span>sleep <span class="nb">5</span><span class="sy">;</span> echo bonjour<span class="sy">)</span> <span class="sy">&amp;</span>   <span class="cm"># le job s'arrêtera sur SIGTTOU</span>
+stty sane                       <span class="cm"># remet tout d'aplomb</span></code></pre>
+<p>La troisième ligne s’explique par ce que décrit la section <em>Session, groupes de processus, terminal de contrôle</em> : par défaut, un processus d’arrière-plan peut écrire sur le terminal, et <code>tostop</code> supprime cette tolérance.</p>
+<p>Enfin, le cas pratique le plus connu. Si la touche de retour arrière affiche <code>^?</code> ou <code>^H</code> au lieu d’effacer, c’est que le terminal et la discipline de ligne ne sont pas d’accord sur l’octet qu’elle envoie :</p>
+<pre class="code"><code class="langage-bash">stty erase <span class="sy">^</span>H      <span class="cm"># ou</span>
+stty erase <span class="sy">^?</span></code></pre>
+<p>Les applications qui utilisent readline ne sont pas concernées : elles sont en mode brut, et gèrent elles-mêmes la touche.</p>
+<h2 id="les-trois-familles-de-terminaux">8.3 Les trois familles de terminaux</h2>
+<p>Il y a exactement trois façons d’obtenir un tty sous Linux. Elles diffèrent par le bas de la pile, c’est-à-dire par ce qui fournit les octets, et elles sont <strong>rigoureusement identiques</strong> par le haut : même <code>termios</code>, même discipline N_TTY, même session, même terminal de contrôle, même <code>/dev/tty</code>.</p>
+<p>Grâce à cette identité, un programme écrit pour un terminal fonctionne sur les trois, sans une ligne de code spécifique.</p>
+<figure class="figure"><img src="figures/trois-familles-tty.svg" alt="Les trois familles de terminaux sous Linux" style="width:713px"><figcaption>Les trois familles de terminaux sous Linux</figcaption></figure>
+<h3 id="le-terminal-réel-au-bout-dun-câble">Le terminal réel, au bout d’un câble</h3>
+<p>C’est le cas d’origine, et aujourd’hui le plus rare. Un appareil physique est relié par une paire de fils à un UART de la machine. Le pilote UART remplit la pile par le bas, et le fichier de périphérique s’appelle <code>/dev/ttyS0</code>, <code>/dev/ttyS1</code>, et ainsi de suite.</p>
+<p>Ce cas n’a pas tout à fait disparu. Il reste la console de secours des serveurs, des routeurs et des cartes embarquées : avec un câble série et <code>minicom</code> ou <code>screen /dev/ttyS0 115200</code> à l’autre bout, on parle à une machine qui n’a plus de réseau. La commande <code>ldattach(8)</code> sert à attacher une discipline de ligne particulière à une telle ligne.</p>
+<p>La variante par modem ajoute une chose qui n’existe que là : la <strong>détection de raccrochage</strong>. Quand la ligne tombe, le pilote UART envoie <code>SIGHUP</code> à la session entière. C’est l’origine du nom de la commande <code>nohup(1)</code>, rencontrée dans la première partie : « no hangup », immunité contre un raccrochage de modem téléphonique.</p>
+<h3 id="la-console-linux">La console Linux</h3>
+<p>Dans la deuxième famille, il n’y a ni UART ni appareil. Le noyau lui-même émule un terminal vidéo : il tient un tampon de caractères et d’attributs, et le rend sur l’écran par le pilote graphique. Les périphériques s’appellent <code>/dev/tty1</code>, <code>/dev/tty2</code>, … <code>/dev/tty6</code> selon la distribution, et on passe de l’un à l’autre par <code>Ctrl+Alt+F1</code> à <code>Ctrl+Alt+F6</code>, ou en ligne de commande par <code>chvt N</code>.</p>
+<p>Ces consoles sont de vrais terminaux, indépendants, chacun avec sa session. Écrire dans <code>/dev/tty2</code> affiche sur la deuxième console ; lire depuis <code>/dev/tty2</code> consomme les frappes de son clavier.</p>
+<p>Deux noms voisins prêtent à confusion :</p>
+<ul>
+<li><code>/dev/tty0</code> désigne la console <strong>active</strong>, celle qui est affichée ;</li>
+<li><code>/dev/tty</code> désigne, pour n’importe quel processus, <strong>son propre</strong> terminal de contrôle, quel qu’il soit. C’est un alias dynamique, pas un périphérique.</li>
+</ul>
+<p>La différence est pratique : un script qui veut parler à l’utilisateur même quand sa sortie standard est redirigée écrit dans <code>/dev/tty</code>.</p>
+<pre class="code"><code class="langage-bash">echo <span class="st">&quot;ceci va dans le fichier&quot;</span> <span class="sy">&gt;</span> journal<span class="sy">.</span>txt
+echo <span class="st">&quot;ceci va à l'écran&quot;</span> <span class="sy">&gt;</span> /dev/tty</code></pre>
+<p>Ce sous-système est plutôt rigide. Le nombre de consoles est fixé, leur émulation est figée dans le noyau, leurs capacités sont celles que le noyau implémente. D’où la troisième famille.</p>
+<p>Cette description vaut depuis trente ans, et elle est en train de cesser d’être exacte. Fedora est la première distribution majeure à faire passer ses consoles à un émulateur en espace utilisateur, <code>kmscon</code>. Le mécanisme est celui de la troisième famille, appliqué à la deuxième (voir la section <em><code>kmscon</code> : la console Linux rejoint les pseudo-terminaux</em>).</p>
+<h3 id="le-pseudo-terminal">Le pseudo-terminal</h3>
+<p>La troisième famille, de très loin la plus courante aujourd’hui, fait <strong>remonter l’émulation du terminal dans l’espace utilisateur</strong>. Le noyau garde tout le sous-système tty (sessions, contrôle des tâches, discipline de ligne), et un programme ordinaire fournit les octets.</p>
+<p>C’est pour cela que le <strong>pseudo-terminal</strong>, ou <strong>pty</strong>, a été inventé : pour pouvoir déplacer l’émulation sans rien démonter de ce qui est au-dessus.</p>
+<p>Un pseudo-terminal a deux extrémités, créées ensemble :</p>
+<ul>
+<li>l’extrémité tenue par l’émulateur, obtenue en ouvrant <code>/dev/ptmx</code> (le <em>pseudo-teletype multiplexor</em>), que le noyau appelle le <strong>maître</strong> ;</li>
+<li>l’extrémité côté processus, qui apparaît comme un fichier <code>/dev/pts/N</code> et que le noyau appelle l’<strong>esclave</strong>. C’est elle qui devient <code>stdin</code>, <code>stdout</code> et <code>stderr</code> du shell.</li>
+</ul>
+<p>Les deux noms désignent une <strong>position</strong>, pas une hiérarchie. Le maître n’a aucune autorité sur l’esclave : il est simplement du côté de l’écran, et l’esclave du côté du programme. La fonction <code>ptsname(3)</code> donne, depuis le descripteur du maître, le nom du fichier esclave correspondant. Les fonctions <code>openpty(3)</code> et <code>forkpty(3)</code> font l’ensemble de la cérémonie en un appel.</p>
+<blockquote>
+<p><strong>Note.</strong> <code>man 4 pts</code> décrit ces fichiers : <code>/dev/ptmx</code> est de type caractère, majeur 5, mineur 2, en mode 0666, et les esclaves apparaissent dans un système de fichiers <code>devpts</code> monté sur <code>/dev/pts</code>. Le numéro <code>N</code> dans <code>/dev/pts/N</code> est attribué à la création et réutilisé après fermeture.</p>
+</blockquote>
+<p>Ce que fait un émulateur de terminal, concrètement, tient en cinq étapes :</p>
+<ol type="1">
+<li>il dessine sa fenêtre, ses polices, sa barre de défilement : un travail purement graphique, qui ne concerne pas le tty ;</li>
+<li>il demande au noyau un pseudo-terminal, et garde l’extrémité maître ;</li>
+<li>il lance un shell ;</li>
+<li>il raccorde les descripteurs 0, 1 et 2 du shell à l’extrémité esclave <code>/dev/pts/N</code> ;</li>
+<li>il entre dans une boucle : lire les frappes de la fenêtre et les écrire sur le maître ; lire les octets qui ressortent du maître, les interpréter, et redessiner.</li>
+</ol>
+<figure class="figure"><img src="figures/pile-tty-bash-tui.svg" alt="Pile et flux de communication : tty, bash et application TUI" style="width:731px"><figcaption>Pile et flux de communication : tty, bash et application TUI</figcaption></figure>
+<p>Le trajet complet d’une frappe comporte un détour surprenant. Appuyons sur <code>a</code> dans la fenêtre :</p>
+<ol type="1">
+<li>l’émulateur encode l’octet <code>0x61</code> et l’écrit sur le maître ;</li>
+<li>la discipline de ligne le reçoit. En mode canonique, elle le <strong>range dans son tampon</strong> et en fait l’écho, c’est-à-dire qu’elle le renvoie vers le maître, donc vers l’écran ;</li>
+<li>l’émulateur lit cet écho et affiche <code>a</code>. <strong>Le programme, lui, n’a encore rien vu</strong> ;</li>
+<li>on appuie sur <code>Entrée</code>. La discipline de ligne livre alors la ligne entière à qui lit sur <code>/dev/pts/N</code> ;</li>
+<li>le programme travaille, et écrit sa réponse sur son descripteur 1 ;</li>
+<li>la discipline de ligne traite la sortie : <code>\n</code> devient <code>\r\n</code> ;</li>
+<li>les octets ressortent par le maître ;</li>
+<li>l’émulateur les interprète et dessine.</li>
+</ol>
+<p>En mode canonique, le caractère affiché pendant la frappe n’a donc jamais atteint le programme : il a fait un aller-retour dans le noyau. En mode brut, sous bash, <code>vim</code> ou <code>tmux</code>, l’écho du noyau est coupé, et c’est l’application qui réaffiche la frappe par la voie de sortie normale, étapes 5 à 8.</p>
+<p>Cela explique deux observations familières. D’abord, un mot de passe n’apparaît pas à l’écran parce que le programme a simplement <strong>désactivé l’écho</strong> le temps de la saisie. Ensuite, quand un programme plante en laissant le terminal muet, il a été tué avant d’avoir rétabli le régime qu’il avait changé. D’où <code>stty sane</code>, ou <code>reset</code>, qui en est la version complète.</p>
+<h3 id="le-terminal-ssh-deux-pseudo-terminaux-en-série">Le terminal ssh : deux pseudo-terminaux en série</h3>
+<p>Les terminaux <code>ssh</code> sont souvent présentés comme une quatrième famille. Il s’agit en fait de <strong>deux pseudo-terminaux chaînés</strong>.</p>
+<figure class="figure"><img src="figures/ssh-chaine-pty.svg" alt="Chaîne des terminaux dans une session ssh" style="width:731px"><figcaption>Chaîne des terminaux dans une session ssh</figcaption></figure>
+<p>Sur le poste client, rien de nouveau : l’émulateur de terminal détient le maître d’un pty local, et le client <code>ssh</code> tourne dedans comme n’importe quel programme. Le client <code>ssh</code> met ce pty local en <strong>mode brut, sans écho</strong> : il ne veut rien interpréter, il veut seulement transporter des octets.</p>
+<p>Sur le serveur, <code>sshd</code> fait exactement le travail d’un émulateur de terminal : il demande un second pseudo-terminal, garde le maître, et lance le shell distant sur l’esclave <code>/dev/pts/M</code>. Ce pty distant est, lui, en <strong>mode canonique, avec écho et signaux</strong>. C’est le shell distant qui a un terminal de contrôle, une session, des groupes de processus.</p>
+<p>Entre les deux, le canal SSH chiffré ne fait que relayer des octets.</p>
+<p>Trois conséquences se lisent directement sur ce schéma.</p>
+<ul>
+<li>L’écho visible en session distante est produit par la machine <strong>distante</strong>. C’est pourquoi on « sent » la latence du réseau à la frappe : chaque caractère fait l’aller-retour.</li>
+<li><code>Ctrl-C</code> est transmis comme l’octet <code>0x03</code> ; c’est la discipline de ligne du pty <strong>distant</strong> qui le transforme en <code>SIGINT</code>. Le signal n’a pas traversé le réseau, seulement l’octet.</li>
+<li>Si <code>ssh</code> n’a pas de terminal sur son entrée standard, il n’en demande pas sur le serveur. C’est le message rencontré au chapitre <em>Redirections et tubes</em> avec les documents en place :</li>
+</ul>
+<pre class="code"><code>Pseudo-terminal will not be allocated because stdin is not a terminal</code></pre>
+<p>Ce message n’indique pas une erreur : <code>ssh</code> constate qu’il n’y a pas de terminal à relayer, et n’en alloue donc pas à l’autre bout.</p>
+<p>Enfin, le même mécanisme s’empile. Un multiplexeur comme <code>tmux</code> ou <code>screen</code> tient lui-même les maîtres de plusieurs pseudo-terminaux, et tourne dans un pseudo-terminal. Les choses se compliquent encore quand on fait tourner des pseudo-terminaux dans des pseudo-terminaux, à la manière de <code>screen(1)</code> ou de <code>ssh(1)</code>. C’est pourtant ce qui fait l’intérêt de <code>tmux</code> : la session distante survit à la déconnexion, parce que le pty qui porte le shell n’est pas celui que <code>ssh</code> a fermé.</p>
+<pre class="code"><code class="langage-bash">tmux new -s travail      <span class="cm"># créer une session nommée</span>
+<span class="cm"># déconnexion sauvage, panne de réseau, fermeture du portable…</span>
+tmux attach -t travail   <span class="cm"># tout est là, inchangé</span></code></pre>
+<h3 id="kmscon-la-console-linux-rejoint-les-pseudo-terminaux"><code>kmscon</code> : la console Linux rejoint les pseudo-terminaux</h3>
+<p>La deuxième famille est la seule des trois où l’émulation du terminal se fait dans le noyau. Cette exception est reconnue depuis longtemps, et elle est en train de disparaître. En 2026, Fedora 45 est la première distribution majeure à remplacer la console du noyau par un programme ordinaire : <strong><code>kmscon</code></strong>.</p>
+<h4 id="ce-qui-est-remplacé-exactement">Ce qui est remplacé, exactement</h4>
+<p>Dire que « le noyau n’émule plus de terminal » est presque exact, et la nuance compte pour comprendre l’architecture.</p>
+<p>Du côté du noyau, deux morceaux distincts se cachent derrière le mot « console ». Le sous-système <strong>VT</strong> (<code>drivers/tty/vt/</code>) tient les terminaux virtuels : il interprète les séquences d’échappement, maintient le tampon de caractères et d’attributs, et gère la commutation entre consoles. Le pilote <strong><code>fbcon</code></strong> est le dessinateur : il prend ce tampon et le rend en pixels sur le tampon vidéo.</p>
+<p>La proposition de changement de Fedora vise <code>fbcon</code> nommément (« replace the kernel console fbcon with the userspace console kmscon ») et annonce comme objectif de plus long terme de déprécier l’émulation <code>fbcon</code>/<code>fbdev</code> dans le noyau, dont elle est « la première étape ». Le projet <code>kmscon</code>, lui, se décrit depuis ses débuts comme une tentative de remplacer l’implémentation VT du noyau par une console en espace utilisateur.</p>
+<p>En pratique, aujourd’hui :</p>
+<ul>
+<li><code>kmscon</code> ouvre directement le périphérique DRM/KMS de la carte graphique, et dessine lui-même les caractères. Il ne dépend d’aucune bibliothèque graphique, seulement de <code>libdrm</code> ;</li>
+<li>l’émulation de terminal proprement dite, c’est-à-dire l’automate VT100 à VT520 décrit au chapitre <em>Codes de contrôle et interfaces texte</em>, est assurée par la bibliothèque <strong><code>libtsm</code></strong>, en espace utilisateur ;</li>
+<li><code>kmscon</code> <strong>occupe</strong> malgré tout un terminal virtuel du noyau, qu’on lui désigne par <code>--vt=ttyN</code>, et il passe par les API VT du noyau pour la commutation. Sa page de manuel dit qu’il « remplace la console Linux sur ce VT » ;</li>
+<li><code>fbcon</code> reste compilé dans le noyau. Il sert au démarrage, à la saisie de la phrase de passe de chiffrement, et de solution de repli.</li>
+</ul>
+<p>Autrement dit : la couche qui <em>interprète</em> et qui <em>dessine</em> quitte le noyau ; la couche qui <em>numérote</em> les consoles et qui commute entre elles y reste.</p>
+<h4 id="pourquoi-cela-appartient-à-la-troisième-famille">Pourquoi cela appartient à la troisième famille</h4>
+<p><code>kmscon</code> ne lance pas un shell sur <code>/dev/ttyN</code>. Il « engendre <code>login(1)</code> sur chaque nouveau terminal » ; dans l’unité <code>systemd</code> de Fedora, c’est <code>agetty</code> :</p>
+<pre class="code"><code>kmscon --vt=tty3 --seats=seat0 --no-switchvt --login -- /sbin/agetty …</code></pre>
+<p>Le programme fils a donc besoin d’un terminal, et ce terminal ne peut pas être le VT lui-même : si c’était le cas, c’est encore l’émulateur du noyau qui interpréterait les séquences, et <code>libtsm</code> ne servirait à rien. Le terminal du fils est donc un <strong>pseudo-terminal</strong>, exactement comme sous <code>xterm</code> ou sous <code>ssh</code>. <code>kmscon</code> tient le maître, <code>agetty</code> puis le shell tiennent l’esclave.</p>
+<p>Un <code>tty</code> tapé dans une console le confirme : la réponse est <code>/dev/pts/1</code>, comme dans une fenêtre Konsole, et non <code>/dev/tty3</code>.</p>
+<p>Conséquence : <strong>les trois familles deviennent deux</strong>. Le terminal série reste à part, parce que ses octets viennent d’un câble. Tout le reste (console locale, fenêtre de bureau, session <code>ssh</code>, <code>tmux</code>) devient un programme en espace utilisateur au-dessus d’un pseudo-terminal. La solution inventée au début des années quatre-vingt pour les connexions réseau et les fenêtres graphiques finit par absorber la console du noyau.</p>
+<p>L’architecture décrite à la section <em>Anatomie d’un tty : trois couches, un seul nom</em> rend ce changement possible : rien au-dessus de la couche d’octets ne bouge. Même <code>termios</code>, même discipline N_TTY, mêmes sessions, mêmes groupes de processus, mêmes signaux. On change d’émulateur et <code>Ctrl-C</code> fonctionne exactement comme avant, parce qu’il n’a jamais dépendu de l’émulateur.</p>
+<h4 id="ce-quon-y-gagne">Ce qu’on y gagne</h4>
+<p>Les arguments retenus par Fedora sont ceux qu’on attend d’un passage en espace utilisateur, plus quelques-uns propres au cas.</p>
+<p><strong>Clavier.</strong> <code>kmscon</code> utilise <code>libxkbcommon</code>, c’est-à-dire le même moteur de dispositions que X11 et Wayland, sans dépendre d’eux. Il gère plusieurs dispositions à la fois, avec un raccourci configurable pour passer de l’une à l’autre, ce que la console du noyau n’a jamais su faire.</p>
+<p><strong>Unicode et polices.</strong> Rendu par <code>freetype</code> ou <code>pango</code>, police choisie par <code>fontconfig</code>, meilleure gestion des caractères à double chasse. Afficher du japonais ou de l’arabe dans la console ne dépend plus d’une police de 256 glyphes chargée par <code>setfont</code>.</p>
+<p><strong>Défilement.</strong> Un tampon de défilement de 1000 lignes par défaut, réglable par <code>--sb-size</code>, parcouru par <code>Maj+PageHaut</code> et <code>Maj+PageBas</code>.</p>
+<p><strong>Robustesse.</strong> L’argument le plus parlant : « un plantage de <code>kmscon</code> fait que le service <code>systemd</code> le redémarre ; un plantage de <code>fbcon</code> déclenche un <em>kernel panic</em> ». Et un émulateur de terminal en espace utilisateur ne peut plus servir de surface d’attaque contre le noyau.</p>
+<p><strong>Repli.</strong> Si <code>kmscon</code> ne démarre pas, Fedora revient à <code>getty</code> et <code>fbcon</code>.</p>
+<h4 id="ce-quon-y-perd">Ce qu’on y perd</h4>
+<p>La liste des incompatibilités est courte et précise, et elle concerne surtout des outils d’administration anciens.</p>
+<ul>
+<li><strong><code>setfont</code> et <code>loadkeys</code> ne fonctionnent plus.</strong> Ils configurent la police et la disposition clavier <em>du noyau</em>, qui n’affiche plus rien. La configuration passe par <code>/etc/kmscon/kmscon.conf</code>, et par défaut <code>kmscon</code> prend la disposition déclarée à <code>localectl</code>.</li>
+<li><strong><code>gpm</code> et <code>consolation</code> ne fonctionnent plus.</strong> Ces démons ajoutaient le pointeur de souris à la console du noyau en détournant le tty. <code>kmscon</code> intègre son propre support souris, avec sélection et copier-coller.</li>
+<li><strong>Lancer une application graphique depuis la console ne marche plus directement.</strong> <code>kmscon</code> tient le périphérique DRM en accès exclusif. Un <code>startx</code> lancé depuis une console <code>kmscon</code> doit passer par le script <code>kmscon-launch-gui</code>.</li>
+<li>Plus généralement, Fedora prévient que « <code>kmscon</code> est un peu différent de <code>fbcon</code>, donc certaines applications ne fonctionneront pas dessus ».</li>
+</ul>
+<h4 id="le-mécanisme-de-bascule">Le mécanisme de bascule</h4>
+<p>Tout tient dans un lien symbolique. <code>systemd</code> démarre un terminal à la demande par l’unité modèle <code>autovt@.service</code>, qui pointe traditionnellement vers <code>getty@.service</code>. Fedora la fait pointer vers <code>kmsconvt@.service</code> :</p>
+<pre class="code"><code class="langage-bash">ls -l /usr/lib/systemd/system/autovt@<span class="sy">.</span>service
+<span class="cm"># avant : -&gt; getty@.service</span>
+<span class="cm"># après : -&gt; kmsconvt@.service</span></code></pre>
+<p>Pour essayer sans basculer tout le système, on redirige l’unité pour une seule console :</p>
+<pre class="code"><code class="langage-bash">sudo ln -s /usr/lib/systemd/system/kmsconvt@<span class="sy">.</span>service <span class="sy">\</span>
+           /etc/systemd/system/autovt@<span class="sy">.</span>service
+sudo systemctl restart kmsconvt@tty3</code></pre>
+<p>Et pour revenir en arrière : ne pas installer <code>kmscon</code>, ou rétablir le lien vers <code>getty@.service</code>.</p>
+<blockquote>
+<p><strong>État au moment de la rédaction (décembre 2026).</strong> Le changement <code>UseKmsconVTConsole</code> est porté par Jocelyn Falempe, accepté pour Fedora 45 après un report depuis Fedora 44, et présent dans la bêta du 15 septembre 2026. Des rapports d’anomalie postérieurs font état de consoles inutilisables sur certaines configurations, et d’un retour à <code>fbcon</code>. Le détail de ce qui a été livré dans la version finale, et sur quel matériel, est à vérifier avant publication. Quelle que soit l’issue, la direction est claire : l’émulation de terminal quitte le noyau, et la console locale rejoint la famille des pseudo-terminaux.</p>
+</blockquote>
+<h2 id="session-groupes-de-processus-terminal-de-contrôle">8.4 Session, groupes de processus, terminal de contrôle</h2>
+<p>Jusqu’ici le tty transportait des octets. Il porte aussi une structure de contrôle, et c’est elle qui explique le comportement de <code>Ctrl-C</code>, de <code>Ctrl-Z</code>, de <code>&amp;</code>, et des commandes <code>jobs</code>, <code>fg</code> et <code>bg</code> vues au chapitre <em>Processus, orchestration et signaux</em>.</p>
+<h3 id="trois-niveaux-dappartenance">Trois niveaux d’appartenance</h3>
+<p>Un processus Unix appartient à trois collectivités emboîtées.</p>
+<ul>
+<li>Le <strong>processus</strong> lui-même, identifié par son PID.</li>
+<li>Le <strong>groupe de processus</strong>, qui est l’unité du contrôle des tâches. Un <strong>job</strong> au sens du shell <em>est</em> un groupe de processus. Un <code>fork(2)</code> place l’enfant dans le groupe de son parent ; le shell, lui, crée explicitement un nouveau groupe pour chaque pipeline qu’il lance. C’est ce qui permet à <code>kill(2)</code> de signaler un pipeline entier d’un seul coup.</li>
+<li>La <strong>session</strong>, qui regroupe les groupes de processus attachés à un même terminal. Chaque session est dirigée par un <strong>meneur de session</strong> : le shell.</li>
+</ul>
+<p>Le terminal, de son côté, retient deux choses : le groupe de processus de contrôle, et le <strong>groupe de processus de premier plan</strong>. Il les retient de façon <strong>passive</strong>. Le noyau ne devine pas qui est au premier plan : c’est le meneur de session qui s’y installe, par un appel <code>ioctl</code>. La taille du terminal fonctionne de la même façon : l’émulateur l’écrit, personne ne la mesure.</p>
+<p>Dans la configuration par défaut, <strong>seul le job de premier plan</strong> lit depuis le terminal et écrit vers lui. Un processus d’arrière-plan qui tente de lire est suspendu par un signal.</p>
+<p><code>ps l</code> donne à voir cet état. Deux drapeaux de la colonne <code>STAT</code> comptent ici :</p>
+<ul>
+<li><code>s</code> : ce processus est un meneur de session ;</li>
+<li><code>+</code> : ce processus fait partie du groupe de premier plan.</li>
+</ul>
+<pre class="code"><code>F  UID  PID  PPID PRI NI VSZ RSS WCHAN STAT TTY    TIME COMMAND
+0 1000 5942  5916  20  0 ...     wait  Ss   pts/14 0:00 bash
+0 1000 12235 5942  20  0 ...     -     S+   pts/14 0:00 vim</code></pre>
+<p>Ici bash est meneur de session (<code>Ss</code>) mais n’est pas au premier plan : il attend, dans <code>wait(2)</code>, que <code>vim</code> lui rende la main. <code>vim</code> porte le <code>+</code>.</p>
+<p>Les cinq états de processus, pour mémoire :</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Code</th>
+<th>État</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>R</code></td>
+<td>en cours d’exécution, ou prêt à l’être (dans la file d’exécution)</td>
+</tr>
+<tr class="even">
+<td><code>D</code></td>
+<td>sommeil ininterruptible, en attente d’un événement</td>
+</tr>
+<tr class="odd">
+<td><code>S</code></td>
+<td>sommeil interruptible, en attente d’un événement ou d’un signal</td>
+</tr>
+<tr class="even">
+<td><code>T</code></td>
+<td>arrêté, par un signal de contrôle de tâche ou par un débogueur</td>
+</tr>
+<tr class="odd">
+<td><code>Z</code></td>
+<td>zombie : terminé, mais pas encore récolté par son parent</td>
+</tr>
+</tbody>
+</table>
+<h3 id="les-signaux-du-terminal">Les signaux du terminal</h3>
+<p>Le tableau suivant rassemble les signaux que le sous-système tty produit ou qui le concernent directement. L’action indiquée est l’action par défaut, en l’absence de gestionnaire ; la section <em>Étape 8 : les signaux et le nettoyage</em> montre comment en installer un avec <code>trap</code>.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Signal</th>
+<th>Action par défaut</th>
+<th>Origine</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>SIGHUP</code></td>
+<td>terminer</td>
+<td>raccrochage détecté ; envoyé à <strong>toute la session</strong></td>
+</tr>
+<tr class="even">
+<td><code>SIGINT</code></td>
+<td>terminer</td>
+<td>caractère d’interruption, en général <code>^C</code> (ASCII 3)</td>
+</tr>
+<tr class="odd">
+<td><code>SIGQUIT</code></td>
+<td>vidange mémoire</td>
+<td>caractère de sortie, <code>^\</code></td>
+</tr>
+<tr class="even">
+<td><code>SIGPIPE</code></td>
+<td>terminer</td>
+<td>écriture dans un tube sans lecteur</td>
+</tr>
+<tr class="odd">
+<td><code>SIGCHLD</code></td>
+<td>ignorer</td>
+<td>un enfant est mort ou a changé d’état</td>
+</tr>
+<tr class="even">
+<td><code>SIGSTOP</code></td>
+<td>suspendre</td>
+<td><strong>ne peut pas être intercepté</strong> ; non envoyé par le noyau pour le contrôle des tâches</td>
+</tr>
+<tr class="odd">
+<td><code>SIGTSTP</code></td>
+<td>suspendre</td>
+<td>caractère de suspension, <code>^Z</code> (ASCII 26) ; interceptable</td>
+</tr>
+<tr class="even">
+<td><code>SIGCONT</code></td>
+<td>reprendre</td>
+<td>envoyé par le shell sur <code>fg</code></td>
+</tr>
+<tr class="odd">
+<td><code>SIGTTIN</code></td>
+<td>suspendre</td>
+<td>un job d’arrière-plan <strong>lit</strong> le terminal</td>
+</tr>
+<tr class="even">
+<td><code>SIGTTOU</code></td>
+<td>suspendre</td>
+<td>un job d’arrière-plan <strong>écrit</strong> sur le terminal</td>
+</tr>
+<tr class="odd">
+<td><code>SIGWINCH</code></td>
+<td>ignorer</td>
+<td>la taille du terminal a changé</td>
+</tr>
+</tbody>
+</table>
+<p>Quelques remarques sur ce tableau.</p>
+<p><code>SIGINT</code> et <code>SIGTSTP</code> sont envoyés au <strong>groupe de premier plan</strong>, pas au processus. C’est pourquoi <code>Ctrl-C</code> dans un pipeline interrompt le pipeline entier : le pipeline est un groupe.</p>
+<p><code>SIGSTOP</code> ne peut pas être intercepté, et c’est pour cela que le contrôle des tâches n’en envoie pas. <code>^Z</code> déclenche <code>SIGTSTP</code>, que l’application <em>peut</em> intercepter, ce qui lui laisse l’occasion de ranger l’écran avant de s’arrêter, comme le montre l’exemple ci-dessous.</p>
+<p><code>SIGPIPE</code> est l’explication de <code>yes | head</code> : <code>head</code> affiche dix lignes puis se termine, et <code>yes</code>, qui écrit dans un tube désormais sans lecteur, reçoit <code>SIGPIPE</code> et meurt. Sans ce signal, <code>yes</code> tournerait indéfiniment.</p>
+<p><code>SIGTTOU</code> explique le réglage <code>tostop</code> essayé plus haut. Par défaut, un job d’arrière-plan peut écrire sur le terminal, d’où les sorties qui s’intercalent dans l’invite. Avec <code>stty tostop</code>, il est suspendu à sa première écriture. On peut d’ailleurs s’interroger sur l’intérêt de <code>SIGTTIN</code> et <code>SIGTTOU</code> plutôt que d’un blocage d’entrée-sortie ordinaire, et relever l’asymétrie : écrire sur un terminal <strong>arrêté par le contrôle de flux</strong> bloque le processus, alors qu’écrire depuis un job <strong>d’arrière-plan</strong> produit un <code>SIGTTOU</code>. L’explication : le pilote tty raisonne sur des jobs entiers, non sur des processus individuels.</p>
+<p>Il conclut que les signaux sous Unix ne sont ni propres ni généraux : chaque signal est un cas particulier, à étudier pour lui-même.</p>
+<p>Enfin, le <strong>contrôle de flux</strong> par caractères survit : <code>^S</code> (ASCII 19) suspend l’affichage, <code>^Q</code> (ASCII 17) le reprend. C’est l’explication la plus fréquente d’un terminal « gelé » sans raison apparente. Quand le tampon du noyau est plein, <code>write(2)</code> bloque, ou échoue avec <code>EAGAIN</code> en entrée-sortie non bloquante.</p>
+<h3 id="le-trajet-dun-ctrl-z-étape-par-étape">Le trajet d’un <code>Ctrl-Z</code>, étape par étape</h3>
+<p>Voici un exemple qui fait travailler ensemble toutes les pièces. Un éditeur plein écran est ouvert, une longue substitution est en cours, et on appuie sur <code>Ctrl-Z</code>.</p>
+<ol type="1">
+<li>La discipline de ligne est configurée pour intercepter <code>^Z</code> (ASCII 26). Elle <strong>n’attend pas</strong> que l’éditeur lise quoi que ce soit : elle envoie instantanément <code>SIGTSTP</code> au groupe de processus de premier plan, qui contient l’éditeur et ses enfants.</li>
+<li>L’éditeur a installé un gestionnaire pour <code>SIGTSTP</code>. Le noyau l’exécute. Le gestionnaire ramène le curseur sur la dernière ligne de l’écran, en écrivant des séquences de contrôle sur le terminal, ce qui fonctionne, puisque l’éditeur est encore au premier plan. Puis l’éditeur envoie <code>SIGSTOP</code> à son propre groupe de processus.</li>
+<li>L’arrêt est rapporté au meneur de session par <code>SIGCHLD</code>, qui porte le PID suspendu. Quand tous les processus de premier plan sont suspendus, le shell <strong>lit la configuration du terminal et la met de côté</strong>, s’installe lui-même comme groupe de premier plan par un appel <code>ioctl</code>, et affiche quelque chose comme <code>[1]+ Stopped</code>.</li>
+<li><code>ps(1)</code> montre alors l’état <code>T</code>. Si l’on réveille l’éditeur avec <code>bg</code>, ou avec un <code>kill</code> qui envoie <code>SIGCONT</code>, son gestionnaire tente de redessiner l’écran, donc d’écrire sur le terminal. Comme il est maintenant un job d’arrière-plan, il reçoit <code>SIGTTOU</code> et s’arrête de nouveau. Le shell réaffiche <code>[1]+ Stopped</code>.</li>
+<li>Avec <code>fg</code>, le shell procède dans le bon ordre : il <strong>restaure d’abord</strong> la configuration de discipline de ligne qu’il avait mise de côté, puis il fait du job le groupe de premier plan, puis il envoie <code>SIGCONT</code> au groupe. Le redessin réussit, parce que cette fois l’éditeur est bien au premier plan.</li>
+</ol>
+<p>Cet enchaînement illustre la remarque faite plus haut : le pilote tty est passif. Rien dans ces cinq étapes n’est décidé par le noyau. Le shell sauvegarde, restaure, s’installe, signale ; l’éditeur intercepte, range, s’arrête, redessine. Le noyau ne fait que transporter les octets et produire les signaux qu’on lui demande.</p>
+
+<nav class="livre-nav"><a class="prec" href="partie-3.html">← Partie III — Le terminal</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-09-codes-tui.html">Chapitre 9 — Codes de contrôle et interfaces texte →</a></nav>
+</div>{% endraw %}

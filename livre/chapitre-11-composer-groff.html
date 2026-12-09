@@ -1,0 +1,715 @@
+---
+layout: livre
+title: "Chapitre 11 — Composer avec groff"
+permalink: /livre/chapitre-11-composer-groff.html
+---
+{% raw %}<link rel="stylesheet" href="livre.css">
+<div class="livre tex2jax_ignore" lang="fr">
+<nav class="livre-nav"><a class="prec" href="partie-4.html">← Partie IV — groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-12-machine-mise-en-page.html">Chapitre 12 — La machine à mettre en page →</a></nav>
+<h1 class="titre-livre page-title">Chapitre 11 — Composer avec groff</h1>
+<p>Quand on tape <code>man ls</code>, un programme met la page en forme avant de l’afficher : c’est groff, la version GNU de troff, le formateur de texte écrit aux Bell Labs dans les premières années d’Unix. On le connaît peu en dehors de ce rôle, et pourtant il sait faire bien plus que des pages de manuel. À partir de simples fichiers texte, il compose des rapports, des articles et des livres, pour l’impression comme pour le terminal. C’est avec lui qu’est composé ce livre.</p>
+<p>Ce chapitre montre ce que groff sait produire et d’où il vient, puis comment s’en servir : les commandes de base, les trois niveaux de syntaxe de son langage, les paquets de macros, et l’écriture de ses propres macros.</p>
+<h2 id="ce-que-groff-sait-produire">11.1 Ce que groff sait produire</h2>
+<h3 id="les-fonctions-disponibles">Les fonctions disponibles</h3>
+<p>Avec groff et les paquets livrés avec lui, en n’écrivant que du texte brut, on obtient :</p>
+<ul>
+<li>une page de titre, une table des matières générée automatiquement, des en-têtes et pieds de page distincts selon la parité de la page ;</li>
+<li>des titres hiérarchiques numérotés, avec report dans la table des matières et liens cliquables dans le PDF ;</li>
+<li>la justification avec césure, selon un dictionnaire par langue, y compris pour le français grâce à <code>hyphen.fr</code> ;</li>
+<li>les notes de bas de page, qui se renumérotent et se repaginent toutes seules, y compris quand une note déborde sur la page suivante ;</li>
+<li>les notes de fin, l’index, les bibliographies ;</li>
+<li>des tableaux avec filets, cellules fusionnées, alignement sur la virgule décimale et débordement sur plusieurs pages ;</li>
+<li>des formules mathématiques en notation linéaire, composées selon les règles typographiques des mathématiques ;</li>
+<li>des schémas vectoriels décrits par des contraintes géométriques plutôt que par des coordonnées absolues ;</li>
+<li>des graphes de données, des diagrammes de molécules chimiques ;</li>
+<li>le dessin vectoriel direct : lignes, arcs, ellipses, polygones remplis, épaisseur et couleur de trait ;</li>
+<li>les colonnes, les lettrines, les filets, les encadrés, les blocs flottants qui se placent là où il reste de la place ;</li>
+<li>des sorties en PDF, PostScript, HTML, et en texte brut pour un terminal, à partir de la <em>même</em> source.</li>
+</ul>
+<p>Ce dernier point est le plus important. Pour groff, une page de manuel et un livre imprimé sont le même genre d’objet. La source ne décrit pas une apparence mais une structure, et c’est le périphérique de sortie qui décide de l’apparence : c’est la séparation du contenu et du rendu, menée jusqu’au bout.</p>
+<h3 id="un-livre-composé-avec-groff">Un livre composé avec groff</h3>
+<p>Ce livre est composé avec groff, avec le paquet de macros <code>-mom</code> et une sortie PDF. Sa source est une arborescence de fichiers texte :</p>
+<pre class="code"><code>main.mom                       ← fichier maître : métadonnées, appels .so
+style.mom                      ← mise en page, macros maison
+chapitres/00-avant-propos/     ← avant-propos
+chapitres/01-bash/             ← ouverture de partie + trois chapitres
+chapitres/02-outils/           ← ouverture de partie + quatre chapitres
+chapitres/03-terminal/         ← ouverture de partie + trois chapitres
+chapitres/04-groff/            ← ouverture de partie + deux chapitres
+chapitres/05-evolution/        ← ouverture de partie + deux chapitres
+chapitres/99-conclusion/       ← conclusion, hors partie</code></pre>
+<p>La commande qui produit le PDF tient sur une ligne :</p>
+<pre class="code"><code class="langage-bash">soelim main<span class="sy">.</span>mom <span class="sy">|</span> preconv -e utf8 <span class="sy">|</span> groff -M <span class="sy">.</span> -mom -Tpdf <span class="sy">&gt;</span> document<span class="sy">.</span>pdf <span class="nb">2</span><span class="sy">&gt;</span>groff<span class="sy">.</span>log</code></pre>
+<p>Trois programmes reliés par des tubes, une redirection pour le résultat, une autre pour le journal. Rien dans cette ligne n’est propre à l’édition : c’est la forme habituelle d’un traitement Unix, décrite dans la première partie.</p>
+<p>Tout ce que ce chapitre dit de groff peut donc se vérifier en compilant le livre.</p>
+<h3 id="ce-que-groff-ne-fait-pas">Ce que groff ne fait pas</h3>
+<p>groff a aussi des manques, qu’il vaut mieux connaître dès le départ.</p>
+<p>Il ne fait pas de dégradés, ni de courbes de Bézier cubiques exactes. Il n’a pas d’aperçu interactif ni de réglage à la souris. Son algorithme de justification travaille ligne par ligne et non sur le paragraphe entier, ce qui le place derrière TeX sur les paragraphes difficiles. Ses messages d’erreur sont laconiques, l’installation d’une police demande un script, et sa documentation, très complète, suppose qu’on connaisse déjà le vocabulaire.</p>
+<p>La section <em>Les limites de groff et les autres outils</em> revient sur chacun de ces points. groff n’est pas le meilleur outil de composition de 2026. Mais il montre que du texte brut, transformé par quelques programmes, suffit pour produire un livre, et il le fait depuis cinquante ans.</p>
+<h2 id="généalogie-de-runoff-à-groff-1.23">11.2 Généalogie : de RUNOFF à groff 1.23</h2>
+<p>Comme le télétype pour le terminal dans la partie <em>Le terminal</em>, l’histoire de groff explique sa forme. Elle montre aussi ce que ces outils ont fait avant les autres, à condition de préciser, à chaque étape, ce qui n’existait pas encore ailleurs.</p>
+<figure class="figure"><img src="figures/genealogie-groff.svg" alt="La généalogie de groff : les formateurs au-dessus de l'axe, les préprocesseurs en dessous" style="width:749px"><figcaption>La généalogie de groff : les formateurs au-dessus de l'axe, les préprocesseurs en dessous</figcaption></figure>
+<h3 id="runoff-et-les-commandes-dans-le-texte">1964 : RUNOFF et les commandes dans le texte</h3>
+<p>Jerome Saltzer écrit <code>RUNOFF</code> pour le système CTSS du MIT. Tout repose sur une convention : dans un fichier texte, une ligne qui commence par un point n’est pas du texte, mais un ordre donné au formateur.</p>
+<pre class="code"><code>.sp 2
+.ce
+Titre centré
+.sp
+Et ici du texte ordinaire, que le programme va remplir et
+justifier tout seul.</code></pre>
+<p>Soixante ans plus tard, groff suit toujours cette convention, sans aucune modification : les lignes ci-dessus se compilent telles quelles.</p>
+<p>Deux notions apparaissent avec elle, et nous les utiliserons dans tout le chapitre.</p>
+<p>Le <em>remplissage</em> (<code>fill</code>) : le formateur ignore les fins de ligne de la source et accumule les mots jusqu’à ce que la ligne de sortie soit pleine. L’auteur écrit ses lignes comme il veut, le programme décide des coupures.</p>
+<p>La <em>justification</em> : une fois la ligne pleine, les espaces sont élargis pour que le bord droit soit aligné.</p>
+<p>Cela semble peu de chose, mais en 1964 c’est considérable : un auteur peut modifier un paragraphe au milieu du texte sans refaire la mise en page de tout ce qui suit. Le document devient un flux, et non plus une image.</p>
+<h3 id="roff-nroff-et-le-service-des-brevets">1971 : roff, nroff et le service des brevets</h3>
+<p><code>roff</code> est le portage du concept sur le Unix naissant. Puis Joseph Ossanna écrit <code>nroff</code> (<em>new roff</em>), qui ajoute le pilotage de l’imprimante et les macros.</p>
+<p>Un détail de contexte explique pourquoi la composition de texte tient une telle place dans Unix. Au début des années soixante-dix, Unix n’est pas un projet financé : l’équipe y travaille sur son temps libre, sur une machine récupérée. Ce qui lui donne sa légitimité aux Bell Labs, c’est le service des brevets, qui s’en sert pour rédiger ses dossiers. Le premier vrai utilisateur d’Unix en dehors de l’équipe est donc un service de rédaction, et la composition de texte est l’application qui a justifié l’existence du système.</p>
+<h3 id="troff-et-la-photocomposeuse-cat">1973 : troff et la photocomposeuse CAT</h3>
+<p>Ossanna écrit <code>troff</code> pour piloter une photocomposeuse Graphic Systems CAT, achetée par le laboratoire. Cette machine expose du texte sur un film à travers un disque de polices tournant, et ses contraintes matérielles sont entrées dans le langage pour ne plus en sortir.</p>
+<p>Le CAT porte quatre polices à la fois, d’où les quatre positions de montage que groff conserve par défaut. On peut le vérifier aujourd’hui :</p>
+<pre class="code"><code class="langage-bash">cat <span class="sy">&gt;</span> fontes<span class="sy">.</span>tr <span class="sy">&lt;&lt;</span><span class="st">'EOF'</span>
+<span class="sy">.</span>nf
+<span class="sy">.</span>ft <span class="nb">1</span>
+position <span class="nb">1</span> <span class="sy">:</span> <span class="sy">\</span>n<span class="sy">[.</span>fn<span class="sy">]</span>
+<span class="sy">.</span>ft <span class="nb">2</span>
+position <span class="nb">2</span> <span class="sy">:</span> <span class="sy">\</span>n<span class="sy">[.</span>fn<span class="sy">]</span>
+<span class="sy">.</span>ft <span class="nb">3</span>
+position <span class="nb">3</span> <span class="sy">:</span> <span class="sy">\</span>n<span class="sy">[.</span>fn<span class="sy">]</span>
+<span class="sy">.</span>ft <span class="nb">4</span>
+position <span class="nb">4</span> <span class="sy">:</span> <span class="sy">\</span>n<span class="sy">[.</span>fn<span class="sy">]</span>
+EOF
+groff -Tascii fontes<span class="sy">.</span>tr</code></pre>
+<pre class="code"><code>position 1 : R
+position 2 : I
+position 3 : B
+position 4 : BI</code></pre>
+<p>Romain, italique, gras, gras italique : les quatre polices du disque de 1973, aux mêmes places. Dans un terminal, les trois dernières lignes s’affichent réellement dans leur police, car <code>grotty</code> traduit les changements de police en attributs de terminal.</p>
+<blockquote>
+<p><strong>Note.</strong> Les sorties terminal de ce chapitre sont reproduites sans ces attributs. Pour obtenir le même texte nu, il y a deux moyens : <code>GROFF_NO_SGR=1 groff -Tascii fichier | col -b</code>, qui demande l’ancien surlignage par retour arrière puis le supprime, ou un filtre sur les séquences, <code>groff -Tutf8 fichier | sed 's/\x1b\[[0-9;]*m//g'</code>.</p>
+</blockquote>
+<p>Demander la position 5 donne encore, en 2026, <code>warning: no font mounted at position 5</code>.</p>
+<p>Le CAT impose aussi des tailles de corps prises dans une liste fixe, et un jeu de caractères limité. Les noms de requêtes de <code>troff</code> font deux caractères, parce que l’analyseur de l’époque ne lisait pas plus loin. Cette limite survit dans tous les noms historiques (<code>.sp</code>, <code>.br</code>, <code>.ll</code>, <code>.in</code>, <code>.ad</code>) et dans les macros des anciens paquets (<code>.SH</code>, <code>.PP</code>, <code>.TH</code>, <code>.NH</code>). GNU troff l’a levée, ce qui permet au paquet <code>-mom</code> d’offrir <code>.HEADING</code>, <code>.FOOTNOTE</code> et <code>.PT_SIZE</code>.</p>
+<p>C’est aussi en 1973 qu’apparaît l’idée la plus en avance de l’ensemble, dans un endroit où l’on ne pense pas à regarder : un fichier de description de périphérique. troff ne connaît pas le CAT en dur. Au démarrage, il lit un fichier qui décrit la résolution de la machine, ses polices et la largeur de chaque caractère, et il calcule toute la mise en page à partir de ces chiffres.</p>
+<h3 id="ditroff-et-lindépendance-du-périphérique">1979-1982 : ditroff et l’indépendance du périphérique</h3>
+<p>Ossanna avait réécrit troff en C vers 1975 ; il meurt en 1977. Brian Kernighan reprend le programme et en fait <code>ditroff</code> (<em>device independent troff</em>).</p>
+<p>Le principe est ce qu’on appellerait aujourd’hui une représentation intermédiaire. troff ne produit plus les octets de commande d’une photocomposeuse particulière, mais un flux de commandes abstraites, en texte : « se déplacer à telle position », « écrire ce caractère », « tracer une ligne jusqu’à tel point ». Un deuxième programme, le <em>pilote de sortie</em>, traduit ce flux pour une machine donnée.</p>
+<p>On peut regarder ce flux directement :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">printf</span> <span class="st">'Bonjour</span><span class="sp">\n</span><span class="st">'</span> <span class="sy">|</span> groff -Z -Tps <span class="sy">|</span> head -<span class="nb">12</span></code></pre>
+<p>L’option <code>-Z</code> arrête la chaîne avant le pilote : on voit la sortie de troff elle-même, en clair.</p>
+<p>Grâce à cette séparation, le même fichier source produit aujourd’hui un PDF, une page HTML ou un affichage dans le terminal : il a suffi d’écrire un pilote de plus. <code>grops</code> pour PostScript, <code>gropdf</code> pour PDF, <code>grotty</code> pour le terminal, <code>grohtml</code> pour HTML. La source n’a pas changé, et les pilotes des années 2020 lisent la sortie d’un formateur conçu pour une machine de 1973.</p>
+<h3 id="les-préprocesseurs-et-les-petits-langages">1974-1984 : les préprocesseurs et les petits langages</h3>
+<p>Dans la même décennie, l’équipe des Bell Labs écrit une série de programmes qui ne mettent rien en page. Ils traduisent une notation spécialisée en code troff, et se placent en amont dans un tube.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Année</th>
+<th>Programme</th>
+<th>Auteurs</th>
+<th>Domaine</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1974</td>
+<td><code>eqn</code></td>
+<td>Kernighan, Cherry</td>
+<td>formules mathématiques</td>
+</tr>
+<tr class="even">
+<td>1976</td>
+<td><code>tbl</code></td>
+<td>Lesk</td>
+<td>tableaux</td>
+</tr>
+<tr class="odd">
+<td>1978</td>
+<td><code>refer</code></td>
+<td>Lesk</td>
+<td>références bibliographiques</td>
+</tr>
+<tr class="even">
+<td>1982</td>
+<td><code>pic</code></td>
+<td>Kernighan</td>
+<td>schémas vectoriels</td>
+</tr>
+<tr class="odd">
+<td>1984</td>
+<td><code>grap</code></td>
+<td>Bentley, Kernighan</td>
+<td>graphes de données</td>
+</tr>
+</tbody>
+</table>
+<p>Les articles d’origine de <code>eqn</code> et de <code>pic</code>, cités dans la bibliographie, valent d’être lus au-delà de leur contenu technique : ce sont les premiers textes qui décrivent explicitement la méthode des <em>petits langages</em>. Plutôt que d’ajouter des fonctions à un gros programme, on écrit un petit langage consacré à un seul domaine, dont le compilateur produit l’entrée du gros programme.</p>
+<p>La section <em>Les préprocesseurs et les petits langages</em> détaille ces outils. Retenons ici la date : <code>eqn</code> est de 1974, un an après les tubes, et la méthode est donc contemporaine du mécanisme qui la rend possible. Il faudra en revanche douze ans pour que les « petits langages » fassent l’objet d’un article : Jon Bentley leur consacre sa chronique <em>Programming Pearls</em> d’août 1986 dans les <em>Communications of the ACM</em>, avec <code>pic</code> pour exemple.</p>
+<h3 id="groff-une-réécriture-libre">1990 : groff, une réécriture libre</h3>
+<p>James Clark écrit GNU troff à partir de zéro, en C++, sans regarder le code d’AT&amp;T. <code>groff</code> est compatible avec ditroff, ajoute beaucoup de fonctions, et il est libre. Clark est aussi l’auteur d’<code>expat</code> et d’une grande partie des outils SGML et XML des années quatre-vingt-dix, qui posent le même genre de problème : un format texte structuré, un analyseur, une transformation.</p>
+<p>Ce sont les ajouts de groff qui rendent l’outil utilisable aujourd’hui : noms de requêtes, de registres et de macros de longueur libre ; registres d’état lisibles depuis le document ; couleurs ; dessin vectoriel étendu ; <code>.while</code> et des expressions conditionnelles complètes ; environnements multiples ; et une documentation très abondante.</p>
+<p>La version actuelle est <strong>groff 1.23.0</strong>, sortie en 2023. C’est celle qu’utilise ce livre, et celle que décrit le chapitre.</p>
+<h3 id="ce-que-ces-outils-ont-apporté-en-premier">Ce que ces outils ont apporté en premier</h3>
+<p>Entre 1964 et 1984, cette lignée d’outils a établi plusieurs principes.</p>
+<p><strong>Le texte brut comme format source.</strong> Il se lit et se modifie avec n’importe quel éditeur, se compare avec <code>diff</code> et se garde sous contrôle de version. Les traitements de texte des années quatre-vingt ont pris le chemin inverse, avec des formats binaires propriétaires, et il a fallu une trentaine d’années pour revenir au texte.</p>
+<p><strong>La séparation du contenu et du rendu.</strong> L’auteur écrit « ceci est un titre de niveau deux », et non « ceci est en Helvetica quatorze gras ». L’apparence est décidée ailleurs, dans un fichier de style qu’on modifie sans toucher au texte. C’est le même argument qui a fait adopter CSS en 1996.</p>
+<p><strong>L’indépendance du périphérique.</strong> Une représentation intermédiaire, et des pilotes interchangeables en bout de chaîne.</p>
+<p><strong>La composition par petits langages.</strong> Un langage par domaine, enchaînés par tube, chacun ne sachant rien des autres.</p>
+<p><strong>Un langage de macros programmable.</strong> Variables, conditionnelles, boucles, procédures à arguments. L’auteur peut construire ses propres abstractions.</p>
+<p><strong>La description par contraintes.</strong> Avec <code>pic</code>, on écrit « une flèche depuis la droite de cette boîte vers le haut de ce cercle », et non deux paires de coordonnées. Le programme résout la géométrie.</p>
+<p>Aucun de ces six principes n’allait de soi à l’époque. Tous sont devenus des évidences, et chacun a été réinventé au moins une fois sous un autre nom. C’est en ce sens précis que ces outils étaient en avance : pas seulement anciens et respectables, mais justes avant les autres, et pour de bonnes raisons.</p>
+<h2 id="les-commandes-de-base">11.3 Les commandes de base</h2>
+<p>Passons à la pratique.</p>
+<h3 id="vérifier-linstallation">Vérifier l’installation</h3>
+<p>La plupart des distributions installent un groff minimal, parce que les pages de manuel en dépendent, mais ce minimum ne suffit pas pour produire des PDF. Sur Fedora et les distributions de la famille Red Hat :</p>
+<pre class="code"><code class="langage-bash">dnf install groff          <span class="cm"># paquet complet, au-delà du socle man</span>
+dnf install groff-doc      <span class="cm"># toute la documentation sur le système</span>
+dnf install groff-perl     <span class="cm"># dont gropdf, le pilote de sortie PDF</span>
+dnf install perl-IO-Zlib   <span class="cm"># compression utilisée par gropdf</span></code></pre>
+<p>Sur Debian et dérivées, <code>groff</code> et <code>groff-base</code> jouent les mêmes rôles : <code>apt install groff</code> apporte les pilotes et les paquets de macros que <code>groff-base</code> n’a pas.</p>
+<p>La vérification utile n’est pas <code>groff --version</code>, qui réussit presque toujours, mais la présence du périphérique de sortie et du paquet de macros dont on a besoin :</p>
+<pre class="code"><code class="langage-bash">ls /usr/share/groff<span class="sy">/*</span>/font<span class="sy">/</span>            <span class="cm"># devps, devpdf, devutf8…</span>
+ls /usr/share/groff<span class="sy">/*</span>/tmac<span class="sy">/</span> <span class="sy">|</span> grep -E <span class="st">'mom|^s</span><span class="sp">\.</span><span class="st">tmac'</span></code></pre>
+<p>Si <code>devpdf</code> manque, <code>groff -Tpdf</code> échoue avec <code>cannot load 'DESC' description file for device 'pdf'</code>. Si <code>mom.tmac</code> manque, <code>-mom</code> échoue. Ces deux fichiers arrivent avec le paquet complet, pas avec le socle.</p>
+<h3 id="la-forme-générale-de-lappel">La forme générale de l’appel</h3>
+<pre class="code"><code class="langage-bash">groff <span class="sy">[</span>préprocesseurs<span class="sy">]</span> -m<span class="sy">&lt;</span>paquet<span class="sy">&gt;</span> -T<span class="sy">&lt;</span>périphérique<span class="sy">&gt;</span> <span class="kw">source</span> <span class="sy">&gt;</span> sortie</code></pre>
+<p>Il n’y a que trois choix à faire : les préprocesseurs, le paquet de macros, le périphérique de sortie.</p>
+<p>Les cas les plus courants :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Un document -ms vers PDF</span>
+groff -ms rapport<span class="sy">.</span>ms -Tpdf <span class="sy">&gt;</span> rapport<span class="sy">.</span>pdf
+
+<span class="cm"># Le même, avec tableaux et formules</span>
+groff -t -e -ms rapport<span class="sy">.</span>ms -Tpdf <span class="sy">&gt;</span> rapport<span class="sy">.</span>pdf
+
+<span class="cm"># Un document -mom vers PDF</span>
+groff -mom livre<span class="sy">.</span>mom -Tpdf <span class="sy">&gt;</span> livre<span class="sy">.</span>pdf
+
+<span class="cm"># Prévisualisation dans le terminal, sans quitter le clavier</span>
+groff -ms -Tutf<span class="nb">8</span> rapport<span class="sy">.</span>ms <span class="sy">|</span> less
+
+<span class="cm"># Une page de manuel vers le terminal</span>
+groff -man -Tutf<span class="nb">8</span> ma-commande<span class="sy">.</span><span class="nb">1</span> <span class="sy">|</span> less</code></pre>
+<p>groff écrit sur la sortie standard. Sans redirection, il affiche du PostScript ou du PDF binaire dans le terminal, ce qui n’est jamais ce qu’on voulait.</p>
+<h3 id="les-options-utiles">Les options utiles</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Option</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>-T&lt;dev&gt;</code></td>
+<td>périphérique : <code>pdf</code>, <code>ps</code>, <code>utf8</code>, <code>ascii</code>, <code>html</code>, <code>latin1</code></td>
+</tr>
+<tr class="even">
+<td><code>-m&lt;nom&gt;</code></td>
+<td>charge le paquet de macros <code>nom.tmac</code></td>
+</tr>
+<tr class="odd">
+<td><code>-M &lt;rép&gt;</code></td>
+<td>ajoute un répertoire à la recherche des macros</td>
+</tr>
+<tr class="even">
+<td><code>-t</code></td>
+<td>passe la source par <code>tbl</code></td>
+</tr>
+<tr class="odd">
+<td><code>-e</code></td>
+<td>passe la source par <code>eqn</code></td>
+</tr>
+<tr class="even">
+<td><code>-p</code></td>
+<td>passe la source par <code>pic</code></td>
+</tr>
+<tr class="odd">
+<td><code>-R</code></td>
+<td>passe la source par <code>refer</code></td>
+</tr>
+<tr class="even">
+<td><code>-k</code></td>
+<td>passe la source par <code>preconv</code> (UTF-8)</td>
+</tr>
+<tr class="odd">
+<td><code>-K&lt;enc&gt;</code></td>
+<td>idem, en imposant l’encodage d’entrée</td>
+</tr>
+<tr class="even">
+<td><code>-s</code></td>
+<td>passe la source par <code>soelim</code></td>
+</tr>
+<tr class="odd">
+<td><code>-Z</code></td>
+<td>arrête avant le pilote de sortie, montre le flux intermédiaire</td>
+</tr>
+<tr class="even">
+<td><code>-ww</code></td>
+<td>active tous les avertissements</td>
+</tr>
+<tr class="odd">
+<td><code>-b</code></td>
+<td>affiche une trace à la première erreur</td>
+</tr>
+</tbody>
+</table>
+<p>Les options <code>-t -e -p -R -k -s</code> ne font que construire le tube à votre place : <code>groff -t -e -ms f.ms</code> et <code>tbl f.ms | eqn | groff -ms</code> donnent le même résultat. La forme explicite reste utile quand on veut examiner un étage, ou insérer un programme que groff ne connaît pas.</p>
+<h3 id="lordre-des-préprocesseurs">L’ordre des préprocesseurs</h3>
+<p>On ne peut pas échanger l’ordre des préprocesseurs. L’ordre correct est :</p>
+<pre class="code"><code>soelim → preconv → refer → pic → tbl → eqn → groff</code></pre>
+<p><code>soelim</code> vient en premier parce qu’il <em>aplatit</em> les inclusions : il remplace chaque ligne <code>.so fichier</code> par le contenu du fichier, récursivement. Tous les étages suivants voient donc un seul flux.</p>
+<p>C’est la raison de l’ordre retenu pour ce livre, et elle mérite une explication, car le symptôme est déroutant. Le fichier maître <code>main.mom</code> ne contient presque pas de texte, seulement des <code>.so</code> vers les chapitres. Avec <code>groff -Kutf8 main.mom</code>, la conversion d’encodage s’applique à <code>main.mom</code>, puis groff résout lui-même les <code>.so</code>, <em>après</em> la conversion. Les chapitres arrivent donc avec leurs octets UTF-8 bruts, et chaque caractère accentué devient deux caractères : <code>é</code>, codé <code>0xC3 0xA9</code>, s’affiche <code>Ã©</code>.</p>
+<p>La solution consiste à aplatir d’abord, puis à convertir :</p>
+<pre class="code"><code class="langage-bash">soelim main<span class="sy">.</span>mom <span class="sy">|</span> preconv -e utf8 <span class="sy">|</span> groff -M <span class="sy">.</span> -mom -Tpdf <span class="sy">&gt;</span> document<span class="sy">.</span>pdf</code></pre>
+<p>Chacun des trois programmes a un rôle distinct. <code>soelim</code> résout les inclusions et ignore tout de l’encodage. <code>preconv</code> convertit l’encodage et ignore tout de la mise en page. <code>groff</code> reçoit un flux aplati et converti, sans savoir d’où vient le texte. Comme aucun étage ne dépend des autres, on peut réparer la chaîne étage par étage.</p>
+<p>On peut observer le problème d’encodage sans construire de document complet, avec un simple tableau contenant un accent :</p>
+<pre class="code"><code class="langage-bash">cat <span class="sy">&gt;</span> t<span class="sy">.</span>tr <span class="sy">&lt;&lt;</span><span class="st">'EOF'</span>
+<span class="sy">.</span>TS
+tab<span class="sy">(;)</span> allbox<span class="sy">;</span>
+lb lb
+l l<span class="sy">.</span>
+Outil<span class="sy">;</span>Rôle
+tbl<span class="sy">;</span>tableaux
+pic<span class="sy">;</span>schémas
+<span class="sy">.</span>TE
+EOF
+
+tbl t<span class="sy">.</span>tr <span class="sy">|</span> groff -Tutf<span class="nb">8</span>            <span class="cm"># sans conversion</span>
+groff -k -t -Tutf<span class="nb">8</span> t<span class="sy">.</span>tr            <span class="cm"># avec conversion</span></code></pre>
+<p>Le premier appel ne signale rien. Il affiche <code>RÃ´le</code> et <code>schÃ©mas</code> : chaque octet de la séquence UTF-8 a été pris pour un caractère, et le périphérique <code>utf8</code> sait les dessiner un par un. Le second appel produit le tableau correct. Une seule lettre d’option sépare les deux, et seul le résultat permet de voir la différence.</p>
+<p>Le même oubli sur un périphérique sans accents, <code>-Tascii</code>, se manifeste autrement : <code>troff</code> affiche <code>warning: character with input code 195 not defined</code>, et le tableau s’affiche avec des trous, <code>Rle</code> et <code>schmas</code>. Ajouter <code>-k</code> ne change que le message, qui devient <code>warning: special character '^o' not defined</code> : la conversion a bien eu lieu, mais la police du périphérique n’a pas le caractère. Un avertissement d’encodage pose donc deux questions : l’entrée a-t-elle été convertie, et la sortie peut-elle représenter le résultat ?</p>
+<h3 id="lire-le-journal">Lire le journal</h3>
+<p>La sortie d’erreur est le seul endroit où groff signale un problème. Il faut l’envoyer dans un fichier, et lire ce fichier :</p>
+<pre class="code"><code class="langage-bash">groff -ww -mom livre<span class="sy">.</span>mom -Tpdf <span class="sy">&gt;</span> livre<span class="sy">.</span>pdf <span class="nb">2</span><span class="sy">&gt;</span>groff<span class="sy">.</span>log
+grep -vE <span class="st">'^$'</span> groff<span class="sy">.</span>log <span class="sy">|</span> head -<span class="nb">40</span></code></pre>
+<p>Les messages ont la forme <code>troff:fichier:ligne: warning: …</code>, que comprend tout outil habitué aux erreurs de compilation, y compris la liste d’erreurs d’un éditeur. Voici les plus fréquents :</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Message</th>
+<th>Cause habituelle</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>cannot break line</code></td>
+<td>mot ou bloc plus large que la longueur de ligne</td>
+</tr>
+<tr class="even">
+<td><code>can't find special character</code></td>
+<td>caractère absent de la police du périphérique</td>
+</tr>
+<tr class="odd">
+<td><code>no font mounted at position N</code></td>
+<td><code>.ft N</code> au-delà des quatre positions par défaut</td>
+</tr>
+<tr class="even">
+<td><code>macro 'X' not defined</code></td>
+<td>paquet de macros oublié, ou faute de frappe ; n’apparaît qu’avec <code>-ww</code></td>
+</tr>
+<tr class="odd">
+<td><code>cannot select font 'X'</code></td>
+<td>nom de police inconnu du périphérique</td>
+</tr>
+<tr class="even">
+<td><code>warning: table wider than line width</code></td>
+<td>tableau à réduire, ou <code>.ll</code> à élargir</td>
+</tr>
+</tbody>
+</table>
+<p>Un avertissement ignoré finit toujours par poser problème, et au plus mauvais moment : une figure décalée de trois pages, une note de bas de page disparue. Il vaut mieux compiler après chaque section écrite et ramener le journal à zéro ligne.</p>
+<h3 id="une-boucle-de-travail">Une boucle de travail</h3>
+<p>groff compile un livre entier en une fraction de seconde, ce qui permet une boucle de travail très courte. Voici trois façons de l’organiser :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Recompilation à chaque sauvegarde, avec entr</span>
+ls <span class="sy">*.</span>mom chapitres<span class="sy">/*/*.</span>mom <span class="sy">|</span> entr -c make
+
+<span class="cm"># Même chose avec make, cible watch du projet</span>
+make watch
+
+<span class="cm"># Depuis vim, à l'enregistrement</span>
+au BufWritePost <span class="sy">*.</span>mom <span class="sy">!</span>make</code></pre>
+<p>Avec un lecteur de PDF qui recharge le fichier quand il change, comme <code>zathura</code> ou <code>evince</code>, on obtient un aperçu mis à jour au fil de l’écriture, sans aucun composant graphique dans la chaîne.</p>
+<h2 id="trois-niveaux-de-syntaxe">11.4 Trois niveaux de syntaxe</h2>
+<p>Ce qui gêne le plus pour lire une source groff, ce n’est pas le nombre de commandes, mais le fait qu’il en existe trois sortes, qui se ressemblent sans être du même niveau. Une fois qu’on sait les distinguer, on ne se contente plus de recopier des exemples : on lit la source.</p>
+<h3 id="niveau-1-les-requêtes">Niveau 1 : les requêtes</h3>
+<p>Une <em>requête</em> est une instruction native de troff. Elle s’écrit en minuscules, historiquement sur deux caractères, en colonne 1, précédée d’un point.</p>
+<pre class="code"><code>.br             rupture de ligne : vide le tampon courant
+.sp 2v          deux interlignes de blanc vertical
+.in +4n         retrait gauche, relatif à la valeur courante
+.ll 65n         longueur de ligne
+.ad l           alignement à gauche
+.ad b           justification des deux côtés
+.na             pas de justification
+.nf             arrêt du remplissage : les lignes sortent telles quelles
+.fi             reprise du remplissage
+.ft B           police
+.ps 11          corps en points
+.vs 15p         interligne
+.bp             nouvelle page</code></pre>
+<p>Les unités sont explicites et nombreuses : <code>i</code> pouce, <code>c</code> centimètre, <code>p</code> point, <code>m</code> cadratin, <code>n</code> demi-cadratin, <code>v</code> interligne courant, <code>u</code> unité de base du périphérique. Les valeurs relatives, comme <code>+4n</code> ou <code>-2v</code>, s’appliquent à l’état courant. C’est l’équivalent d’un langage assembleur pour la mise en page.</p>
+<p>Variante utile : une apostrophe à la place du point, <code>'br</code>, donne une requête <em>sans rupture</em>. La différence concerne la ligne en cours de composition, et sert surtout dans l’écriture des macros.</p>
+<p>Pour fixer les idées, voici un document complet qui n’utilise que des requêtes :</p>
+<pre class="code"><code>.ll 6i
+.ad b
+.ps 11
+.vs 15p
+.sp 1i
+.ce
+.ft B
+Un titre centré
+.ft R
+.sp
+Et un paragraphe que groff remplit et justifie tout seul, parce
+qu'on est en mode remplissage et qu'on lui a donné une longueur
+de ligne.</code></pre>
+<p>Ce fichier se compile sans paquet de macros :</p>
+<pre class="code"><code class="langage-bash">groff -Tutf<span class="nb">8</span> minimal<span class="sy">.</span>tr <span class="sy">|</span> less</code></pre>
+<p>Tout le reste de groff repose sur ces requêtes.</p>
+<h3 id="niveau-2-les-macros">Niveau 2 : les macros</h3>
+<p>Une <em>macro</em> s’appelle exactement comme une requête : un point en colonne 1, un nom, des arguments. La différence tient à son origine et non à sa syntaxe : la macro est définie en langage groff, par un paquet ou par vous, alors que la requête est intégrée au programme.</p>
+<pre class="code"><code>.SH &quot;Introduction&quot;          titre de section, paquet -man
+.PP                         nouveau paragraphe, -ms et -man
+.B &quot;mot&quot;                    gras, -man
+.IP \[bu] 2                 élément de liste à puce, -man
+.HEADING 1 &quot;Chapitre&quot;       titre de niveau 1, -mom
+.FOOTNOTE                   ouverture d'une note de bas de page, -mom</code></pre>
+<p>Par convention, les macros s’écrivent en majuscules et les requêtes en minuscules. Ce n’est qu’une convention : groff distingue la casse, et <code>.PP</code>, <code>.pp</code> et <code>.Pp</code> sont trois macros différentes, qui peuvent coexister. Rien n’empêche non plus de définir <code>.sp</code> et de masquer la requête, ce qui est un vrai piège, sur lequel revient la section <em>Écrire ses propres macros</em>.</p>
+<p>Appeler une macro de paquet sans charger le paquet est l’erreur de débutant la plus fréquente. Avec l’option <code>-ww</code>, groff signale <code>macro 'PP' not defined</code> ; sans elle, rien n’est signalé. Le texte continue comme si de rien n’était, et on obtient un document sans structure.</p>
+<h3 id="niveau-3-les-séquences-déchappement">Niveau 3 : les séquences d’échappement</h3>
+<p>Une <em>séquence d’échappement</em> commence par <code>\</code> et se place <em>dans</em> le texte, n’importe où sur la ligne. Elle agit sans interrompre le flux.</p>
+<pre class="code"><code>\fBgras\fR                  changement de police, forme courte
+\f[BI]gras italique\f[]     forme longue, retour à la police précédente
+\[mu]                       caractère nommé : ×
+\[bu]                       puce
+\(em                        tiret cadratin
+\~                          espace insécable, ajustable à la justification
+\ (antislash espace)        espace insécable, non ajustable
+\^                          espace fine insécable (1/12 de cadratin)
+\|                          espace insécable (1/6 de cadratin)
+\n[.ll]                     valeur d'un registre numérique
+\*[VERSION]                 valeur d'une chaîne
+\w'texte'                   largeur du texte, en unités
+\h'2n'  \v'-1v'             déplacement horizontal, vertical
+\D'l 2i 0'                  dessin
+\&quot;                          commentaire jusqu'à la fin de la ligne
+\%                          point de césure autorisé
+\&amp;                          caractère nul : empêche l'interprétation</code></pre>
+<p>Le <code>\&amp;</code> règle un problème qu’on rencontre tôt. Une ligne de texte qui commence par un point est interprétée comme une requête. Pour écrire un texte qui commence vraiment par un point, on le fait précéder de ce caractère de largeur nulle :</p>
+<pre class="code"><code>\&amp;... et la suite de la phrase.</code></pre>
+<h3 id="structure-et-flux">Structure et flux</h3>
+<p>Une règle permet de s’y retrouver :</p>
+<blockquote>
+<p>Un point en colonne 1 commande la <em>structure</em> ; un antislash dans le texte commande le <em>flux</em>.</p>
+</blockquote>
+<p>Les requêtes et les macros agissent entre les lignes : elles décident des blocs, des blancs, des ruptures, des pages. Les échappements agissent à l’intérieur d’une ligne : ils décident des caractères, des polices locales, des largeurs, des déplacements.</p>
+<p>En pratique, pour changer quelque chose <em>au milieu d’une phrase</em>, on cherche un échappement ; pour changer quelque chose <em>entre deux paragraphes</em>, une requête ou une macro. Se tromper de niveau donne des résultats incompréhensibles : un <code>.sp</code> au milieu d’une phrase coupe la ligne et ouvre un blanc au milieu du paragraphe.</p>
+<h3 id="les-registres">Les registres</h3>
+<p>Il existe deux sortes de variables, avec deux syntaxes.</p>
+<p>Les <em>registres numériques</em> se posent avec <code>.nr</code> et se lisent avec <code>\n[nom]</code> :</p>
+<pre class="code"><code>.nr CHAPITRE 4
+.nr CHAPITRE +1              incrémentation relative
+Chapitre \n[CHAPITRE].</code></pre>
+<p>Les <em>chaînes</em> se posent avec <code>.ds</code>, s’allongent avec <code>.as</code>, et se lisent avec <code>\*[nom]</code> :</p>
+<pre class="code"><code>.ds TITRE La ligne de commande
+.as TITRE &quot; et le terminal sous Linux
+\*[TITRE]</code></pre>
+<p>La requête <code>.af</code> change le format d’affichage d’un registre : <code>.af CHAPITRE i</code> l’affiche en chiffres romains minuscules, <code>A</code> en lettres majuscules. C’est ainsi que les paquets numérotent en romain les pages liminaires.</p>
+<p>groff expose aussi, en lecture seule, des dizaines de registres qui décrivent son propre état : <code>\n[.ll]</code> la longueur de ligne, <code>\n[nl]</code> la position verticale courante, <code>\n[%]</code> le numéro de page. Ce sont eux qui permettent à une macro de prendre des décisions ; la section <em>Sous le capot : la machine à mettre en page</em> leur est consacrée.</p>
+<h2 id="les-paquets-de-macros">11.5 Les paquets de macros</h2>
+<p>Personne n’écrit un livre avec des requêtes. On travaille au niveau 2 : un <em>paquet de macros</em> fournit le vocabulaire du document (titre, paragraphe, liste, note, figure) et se charge de la mise en page.</p>
+<p>Un paquet de macros est un simple fichier de code groff, nommé <code>nom.tmac</code> et rangé dans <code>/usr/share/groff/&lt;version&gt;/tmac/</code>. L’option <code>-mnom</code> le charge. Il n’y a aucune différence de nature entre un paquet livré avec groff et celui que vous écrirez à la section <em>Écrire ses propres macros</em>.</p>
+<h3 id="les-cinq-paquets-courants">Les cinq paquets courants</h3>
+<p><strong><code>-man</code></strong> et <strong><code>-mdoc</code></strong> servent aux pages de manuel, et à rien d’autre. <code>-man</code>, le plus ancien, décrit la présentation : <code>.TH</code>, <code>.SH</code>, <code>.B</code>, <code>.IP</code>. <code>-mdoc</code> vient de BSD et décrit le sens : on y écrit <code>.Fl</code> pour une option, <code>.Ar</code> pour un argument, <code>.Fn</code> pour une fonction. <code>-mdoc</code> est plus riche, mais <code>-man</code> est partout. Aucun des deux ne connaît les chapitres, la table des matières ou les notes de bas de page : ce ne sont pas des paquets pour écrire un livre.</p>
+<p><strong><code>-ms</code></strong> est le paquet classique pour les documents longs. Il date des Bell Labs, il est documenté dans <code>man groff_ms</code>, solide, et stable depuis cinquante ans. Son vocabulaire est court et facile à retenir :</p>
+<pre class="code"><code>.TL             titre du document
+.AU             auteur
+.AI             affiliation
+.AB / .AE       résumé, début et fin
+.NH 1           titre numéroté, niveau 1
+.SH             titre non numéroté
+.PP             paragraphe avec alinéa
+.LP             paragraphe sans alinéa
+.IP &quot;1.&quot; 4      paragraphe en retrait, avec étiquette
+.QP             citation
+.B / .I / .R    gras, italique, romain
+.FS / .FE       note de bas de page, début et fin
+.KS / .KE       bloc insécable
+.KF / .KE       bloc flottant
+.B1 / .B2       encadré
+.XS / .XA / .XE entrées de table des matières
+.TC             impression de la table des matières
+.PSPIC          inclusion d'une image EPS
+.1C / .2C       une colonne, deux colonnes</code></pre>
+<p>Un document <code>-ms</code> complet tient en quinze lignes :</p>
+<pre class="code"><code>.TL
+Rapport d'avancement
+.AU
+Renaud de Villemeur
+.AB
+Résumé en deux phrases, composé en bloc étroit sous le titre.
+.AE
+.NH 1
+Contexte
+.PP
+Premier paragraphe, avec alinéa automatique. La césure et la
+justification sont assurées par le paquet.
+.NH 2
+Détail
+.PP
+Un deuxième paragraphe, dans une sous-section numérotée 1.1.</code></pre>
+<pre class="code"><code class="langage-bash">groff -ms rapport<span class="sy">.</span>ms -Tpdf <span class="sy">&gt;</span> rapport<span class="sy">.</span>pdf</code></pre>
+<p>Le défaut de <code>-ms</code> n’est pas technique mais pratique : son interface a cinquante ans. Les noms font deux lettres, et les réglages passent par des registres aux noms obscurs (<code>PS</code> pour le corps, <code>VS</code> pour l’interligne, <code>LL</code> pour la longueur de ligne, <code>FM</code> pour la marge basse), qu’il faut fixer <em>avant</em> le premier appel de macro, faute de quoi ils sont ignorés.</p>
+<p><strong><code>-mm</code></strong> est l’autre paquet d’AT&amp;T, conçu pour les notes de service. Il est plus riche que <code>-ms</code> pour les listes et la numérotation, mais sa documentation GNU est incomplète, il n’a presque plus d’utilisateurs, et on trouve peu d’exemples. Il n’y a guère de raison de le choisir pour un nouveau projet.</p>
+<p><strong><code>-me</code></strong> est le paquet de Berkeley, contemporain de <code>-ms</code>. En voici un petit exemple :</p>
+<pre class="code"><code>.(c
+.b hello
+.i world!
+.)c</code></pre>
+<p>Les noms de macros de <code>-me</code> empruntent à la ponctuation : <code>.(c</code> ouvre un bloc centré, <code>.)c</code> le ferme. C’est ingénieux, mais difficile à lire. Comme <code>-mm</code>, il a surtout un intérêt historique.</p>
+<p><strong><code>-mom</code></strong> est le paquet moderne, écrit par Peter Schaffter à partir de 1999 et livré avec groff depuis. C’est celui qu’utilise ce livre, et le choix le plus simple pour un nouveau document long.</p>
+<h3 id="pourquoi--mom">Pourquoi <code>-mom</code></h3>
+<p>D’abord, son vocabulaire. Les noms de macros sont des mots ordinaires, et les réglages se font par des macros, pas par des registres à fixer au bon moment :</p>
+<pre class="code"><code>.PRINTSTYLE TYPESET
+.PAPER A4
+.FAMILY   T
+.PT_SIZE  11
+.LS       15
+.L_MARGIN 2.5c
+.JUSTIFY
+
+.TITLE    &quot;La ligne de commande et le terminal sous Linux&quot;
+.AUTHOR   &quot;Renaud de Villemeur&quot;
+.START
+
+.HEADING 1 &quot;Groff&quot;
+.PP
+Du texte.
+.FOOTNOTE
+Une note de bas de page, qui se place et se numérote seule.
+.FOOTNOTE OFF</code></pre>
+<p>Ensuite, ce qu’il fournit en standard et qu’il faut construire à la main avec <code>-ms</code> : table des matières avec liens PDF cliquables, notes de fin, index, colonnes, lettrines, encadrés, numérotation des lignes, listes imbriquées, en-têtes et pieds de page paramétrables, césure par langue.</p>
+<p>Enfin, et c’est souvent ce qui décide, sa documentation. <code>-mom</code> est accompagné d’un manuel HTML complet et d’un PDF de plusieurs centaines de pages, rédigés par son auteur, avec des exemples qui compilent. C’est rare pour un paquet de macros groff.</p>
+<p>Une macro de <code>-mom</code> est à connaître dès le début, car elle détermine tout le reste : <code>.PRINTSTYLE</code>. En <code>TYPESET</code>, <code>-mom</code> compose pour l’impression, avec des polices proportionnelles, la justification et des corps variables. En <code>TYPEWRITE</code>, il compose en chasse fixe et en double interligne, comme un manuscrit tapé à la machine. La même source produit les deux : la séparation du contenu et du rendu tient ici en une macro.</p>
+<h3 id="les-défauts-de--mom">Les défauts de <code>-mom</code></h3>
+<p><code>-mom</code> a aussi ses défauts, et le fichier <code>main.mom</code> de ce livre en garde la trace dans ses commentaires. En voici deux.</p>
+<p>La macro <code>.DATE</code> ne fonctionne pas avec <code>DOCTYPE DEFAULT</code> dans <code>-mom</code> 1.23.0 : elle est prévue pour <code>DOCTYPE LETTER</code>, et son appel ouvre la diversion <code>LETTERHEAD1</code> sans la refermer, ce qui avale tout le document. On obtient un PDF vide, sans message d’erreur. Le projet contourne le problème en omettant la date de l’en-tête et en l’écrivant à la main dans l’avant-propos.</p>
+<p>Une page de titre séparée demande <code>DOCTYPE CHAPTER</code> ou <code>NAMED</code>, ce qui impose de restructurer chaque fichier de chapitre. Le compromis retenu est l’en-tête automatique en haut de la première page.</p>
+<p>Ces deux décisions sont expliquées en commentaire dans la source, à l’endroit exact où elles s’appliquent. La méthode vaut au-delà de groff : quand un outil impose un compromis, le commentaire se place là où quelqu’un se posera la question, et non dans un fichier de notes séparé.</p>
+<h3 id="lire-le-code-des-paquets">Lire le code des paquets</h3>
+<p>Pour comprendre un paquet, le mieux est de lire son code. Les sources sont là :</p>
+<pre class="code"><code class="langage-bash">ls /usr/share/groff<span class="sy">/</span><span class="nb">1.23</span><span class="sy">.</span><span class="nb">0</span>/tmac<span class="sy">/</span>
+less /usr/share/groff<span class="sy">/</span><span class="nb">1.23</span><span class="sy">.</span><span class="nb">0</span>/tmac/s<span class="sy">.</span>tmac       <span class="cm"># -ms,  2 177 lignes</span>
+less /usr/share/groff<span class="sy">/</span><span class="nb">1.23</span><span class="sy">.</span><span class="nb">0</span>/tmac/om<span class="sy">.</span>tmac      <span class="cm"># -mom, 24 571 lignes</span></code></pre>
+<p>Attention au nom : <code>mom.tmac</code> n’est qu’un fichier de trois lignes, qui charge <code>om.tmac</code> avec <code>.do mso</code>. C’est ce dernier, 24 571 lignes, qui contient le paquet. <code>s.tmac</code> fait 2 177 lignes de groff lisible et bien commenté, et c’est le meilleur cours de programmation groff disponible. On y découvre les conventions de nommage internes du paquet : le préfixe <code>@</code> pour les macros privées (<code>@NH</code>, <code>@AU</code>, <code>@error</code>), et des espaces de noms en suffixe pour les registres : <code>nh*hl</code> pour le niveau de titre courant, <code>pg@bottom</code> pour la trappe de bas de page, <code>fn@div</code> pour la diversion des notes, <code>kp@div!0</code> pour la file des flottants.</p>
+<p>Ces conventions ont une raison : en groff, il n’y a pas de portée locale.</p>
+<h2 id="écrire-ses-propres-macros">11.6 Écrire ses propres macros</h2>
+<p>Le principe est simple, mais demande de la rigueur : <strong>on n’écrit pas de mise en page dans le texte</strong>. On écrit des macros qui nomment des intentions, on les rassemble dans un fichier de style, et le texte n’appelle plus que ces noms.</p>
+<h3 id="définir-une-macro">Définir une macro</h3>
+<pre class="code"><code>.de NOM
+.   requêtes et texte
+.   autant de lignes qu'on veut
+..</code></pre>
+<p><code>.de</code> ouvre la définition, et <code>..</code> seul sur sa ligne la ferme. La variante <code>.de1</code> définit la macro avec le mode de compatibilité désactivé, ce qui est préférable pour du code neuf.</p>
+<p>Les arguments sont repérés par leur position, et c’est le premier point d’attention :</p>
+<pre class="code"><code>\$1 … \$9       arguments 1 à 9
+\$[10]          argument 10 et au-delà
+\$*             tous les arguments, séparés par des espaces
+\$@             tous les arguments, chacun entre guillemets
+\$#             nombre d'arguments reçus
+\$0             nom sous lequel la macro a été appelée</code></pre>
+<p>Dans le corps d’une macro, ces séquences s’écrivent avec un antislash <strong>doublé</strong> : <code>\\$1</code> et non <code>\$1</code>. Le paragraphe suivant explique pourquoi.</p>
+<p>Un argument contenant des espaces doit être passé entre guillemets à l’appel : <code>.TITRE "Un titre long"</code>. Sans guillemets, <code>Un</code>, <code>titre</code> et <code>long</code> sont trois arguments.</p>
+<h3 id="le-piège-du-doublement-de-lantislash">Le piège du doublement de l’antislash</h3>
+<p>Dans un corps de macro, il faut écrire <code>\\$1</code> et non <code>\$1</code>, <code>\\n[reg]</code> et non <code>\n[reg]</code>. La raison est que le corps est lu une première fois à la définition et une seconde à l’appel. Un <code>\</code> simple est consommé au moment de la définition ; le doubler le fait survivre jusqu’à l’appel.</p>
+<p>Voici l’erreur et son effet. Une macro d’encadré qui sauvegarde la géométrie avant de la modifier, écrite avec un seul antislash :</p>
+<pre class="code"><code>.ll 60n
+.de ENCADRE
+.br
+.nr enc*in \n[.i]
+.nr enc*ll \n[.l]
+.in +4n
+.ll -4n
+..
+.de ENCADRE_FIN
+.br
+.in \n[enc*in]u
+.ll \n[enc*ll]u
+..</code></pre>
+<p>À la compilation, le texte qui suit <code>.ENCADRE_FIN</code> sort en colonne, un mot par ligne, précédé d’une avalanche de <code>warning: cannot break line</code>. L’explication : <code>\n[.l]</code> a été évalué au moment de la <em>définition</em> de la macro, et non à son appel. Le registre <code>enc*ll</code> contient donc une valeur sans rapport, et la restauration ramène la longueur de ligne presque à zéro.</p>
+<p>La correction est de doubler les antislashs, et rien d’autre :</p>
+<pre class="code"><code>.de ENCADRE
+.br
+.nr enc*in \\n[.i]
+.nr enc*ll \\n[.l]
+.in +4n
+.ll -4n
+.sp 0.5v
+..
+.de ENCADRE_FIN
+.br
+.sp 0.5v
+.in \\n[enc*in]u
+.ll \\n[enc*ll]u
+..</code></pre>
+<p>On retrouve le rendu attendu : un bloc en retrait des deux côtés, puis le retour à la pleine largeur.</p>
+<p>Dans le corps d’une macro, tout <code>\</code> qui doit agir <em>à l’appel</em> se double. La seule exception courante est le commentaire <code>\"</code>, qu’on veut voir disparaître dès la définition.</p>
+<h3 id="il-ny-a-pas-de-portée-locale">Il n’y a pas de portée locale</h3>
+<p>Registres, chaînes et macros sont <strong>globaux</strong>. Une macro qui modifie <code>\n[.in]</code> sans le restaurer casse la mise en page de tout ce qui suit. Une macro qui pose un registre nommé <code>i</code> écrase celui du voisin.</p>
+<p>Deux habitudes compensent cette absence, et il faut les appliquer systématiquement.</p>
+<p><strong>Sauvegarder et restaurer explicitement</strong>, comme dans <code>ENCADRE</code> ci-dessus : on copie l’état dans un registre à soi, on le modifie, et la macro de fermeture le rétablit.</p>
+<p><strong>Préfixer les noms.</strong> Tout registre interne porte un préfixe qui désigne son propriétaire, avec un séparateur qu’on n’utilise pas dans un nom public : <code>enc*in</code>, <code>nh*hl</code>, <code>pg@bottom</code>. Les caractères <code>*</code>, <code>@</code> et <code>:</code> sont les séparateurs traditionnels, parce qu’ils ne gênent pas l’analyseur et signalent au lecteur que le nom est privé.</p>
+<p>Il ne faut jamais définir une macro portant le nom d’une requête que les outils eux-mêmes envoient. Définir <code>.sp</code>, <code>.ft</code> ou <code>.ll</code> masque la requête d’origine : le document compile toujours, mais la mise en page devient inexplicable.</p>
+<h3 id="contrôle-de-flux">Contrôle de flux</h3>
+<pre class="code"><code>.if condition action                     exécution conditionnelle
+.ie condition action                     si-alors…
+.el action                               …sinon
+.if cond \{\                             bloc multi-lignes
+.   plusieurs lignes
+.\}
+.while condition \{\                     boucle
+.   corps
+.\}</code></pre>
+<p>Les conditions prennent plusieurs formes, et les plus utiles sont :</p>
+<table>
+<thead>
+<tr class="header">
+<th>Forme</th>
+<th>Vrai si</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>\\n[X]&gt;10</code></td>
+<td>comparaison numérique</td>
+</tr>
+<tr class="even">
+<td><code>'\\$1'FIN'</code></td>
+<td>l’argument 1 vaut exactement <code>FIN</code></td>
+</tr>
+<tr class="odd">
+<td><code>n</code></td>
+<td>sortie en mode terminal (nroff)</td>
+</tr>
+<tr class="even">
+<td><code>t</code></td>
+<td>sortie en mode composition (troff)</td>
+</tr>
+<tr class="odd">
+<td><code>d MACRO</code></td>
+<td>la macro est définie</td>
+</tr>
+<tr class="even">
+<td><code>r REG</code></td>
+<td>le registre existe</td>
+</tr>
+<tr class="odd">
+<td><code>!cond</code></td>
+<td>négation</td>
+</tr>
+</tbody>
+</table>
+<p>Les conditions <code>n</code> et <code>t</code> sont la forme la plus ancienne de rendu conditionnel : la même source peut choisir un soulignement pour le terminal et un italique pour l’impression.</p>
+<h3 id="ouvrir-et-fermer-un-bloc">Ouvrir et fermer un bloc</h3>
+<p>Un bloc qui a un début et une fin s’écrit avec deux macros, ou avec une seule qui examine son premier argument. Le fichier de style de ce livre utilise la seconde solution :</p>
+<pre class="code"><code>.de BLOC_CODE
+.if '\\$1'END' \{\
+.  fi
+.  in 0
+.  fam T
+.  ps 11
+.  vs 15p
+.  sp 6p
+.\}
+.if !'\\$1'END' \{\
+.  sp 6p
+.  in 0.8c
+.  fam C
+.  ps 9
+.  vs 11p
+.  nf
+.\}
+..</code></pre>
+<p>Ce qui donne, à l’usage :</p>
+<pre class="code"><code>.BLOC_CODE
+for f in *.mom; do
+    soelim &quot;$f&quot; | preconv -e utf8
+done
+.BLOC_CODE END</code></pre>
+<p>La même macro a deux comportements, selon la valeur de son argument. À l’ouverture, elle passe en chasse fixe, en corps 9 points avec un interligne de 11 points, avec un retrait de 8 millimètres, et coupe le remplissage. À la fermeture, elle rétablit les valeurs du corps de texte. Elle les rétablit <em>en dur</em>, sans sauvegarde, parce que dans ce livre un bloc de code n’en contient jamais un autre ; c’est un choix, et il est noté dans le fichier.</p>
+<h3 id="le-fichier-de-style-du-livre">Le fichier de style du livre</h3>
+<p>Le projet définit six macros. Les voici telles qu’elles figurent dans <code>style.mom</code>, parce qu’elles forment un exemple complet et court de ce que veut dire « personnaliser un document ».</p>
+<p>Deux macros inline, qui ne font qu’envelopper du texte dans une police :</p>
+<pre class="code"><code>.de CMD
+\f[CB]\\$1\f[]
+..
+.de TERM
+\f[BI]\\$1\f[]
+..</code></pre>
+<p><code>.CMD ls</code> compose <code>ls</code> en chasse fixe grasse. <code>.TERM groff</code> compose le terme en gras italique, pour sa première apparition. Ces macros s’insèrent dans la phrase parce qu’elles ne contiennent aucune rupture : en mode remplissage, les sauts de ligne autour de l’appel deviennent des espaces.</p>
+<pre class="code"><code>La commande
+.CMD soelim
+aplatit les inclusions.</code></pre>
+<p>Une troisième dans le même esprit, avec de la décoration :</p>
+<pre class="code"><code>.de TOUCHE
+[\f[CB]\\$1\f[]]
+..</code></pre>
+<p><code>.TOUCHE Ctrl-C</code> donne <code>[Ctrl-C]</code>. Les crochets sont dans la macro, pas dans le texte : si on décide plus tard de dessiner une vraie touche de clavier, un seul endroit change.</p>
+<p>Deux macros de bloc, <code>BLOC_CODE</code> vue plus haut et <code>NOTE</code>, sur le même patron mais en jouant sur la longueur de ligne et le retrait des deux côtés :</p>
+<pre class="code"><code>.de NOTE
+.if '\\$1'END' \{\
+.  br
+.  ll +1.2c
+.  in -1.2c
+.  ft R
+.  sp 8p
+.\}
+.if !'\\$1'END' \{\
+.  br
+.  sp 8p
+.  in +1.2c
+.  ll -1.2c
+.  ft I
+.\}
+..</code></pre>
+<p>Ici, les modifications sont <em>relatives</em> (<code>.in +1.2c</code> puis <code>.in -1.2c</code>). C’est la façon la plus sûre de revenir à l’état initial sans registre de sauvegarde, à condition que les deux appels aillent toujours par paire.</p>
+<p>La sixième est la plus instructive, parce qu’elle fait un vrai calcul :</p>
+<pre class="code"><code>.de ILLUSTRATION
+.\&quot; $1=chemin  $2=légende  $3=largeur_mm
+.nr mom*illus*w (\\$3*2835/1000)
+.sp 8p
+.PDFPIC -C -W \\n[mom*illus*w]p \\$1
+.if !'\\$2'' \{\
+.  br
+.  sp 4p
+.  ce 1
+.  ft I
+.  ps 9
+\\$2
+.  ps 11
+.  ft R
+.\}
+.sp 8p
+..</code></pre>
+<p>Trois points sont à remarquer.</p>
+<p>D’abord la conversion d’unité. L’auteur veut indiquer une largeur en millimètres, parce que c’est ce qu’on a en tête pour placer une figure sur une page A4, alors que <code>.PDFPIC</code> attend des points. Le facteur est de 2,835 points par millimètre, et comme groff ne calcule qu’en entiers, on écrit <code>(\\$3*2835/1000)</code> : la multiplication d’abord, la division ensuite, pour ne pas perdre les décimales.</p>
+<p>Ensuite l’argument facultatif. <code>.if !'\\$2''</code> se lit « si l’argument 2 n’est pas la chaîne vide ». La légende est donc facultative : <code>.ILLUSTRATION fig.pdf "" 120</code> place l’image sans texte en dessous.</p>
+<p>Enfin l’interface. L’appel ressemble à ceci :</p>
+<pre class="code"><code>.ILLUSTRATION chapitres/04-groff/assets/pipeline.pdf &quot;Pipeline de compilation&quot; 150</code></pre>
+<p>Un chemin, une légende, une largeur : aucune mention de police, de centrage, d’espacement ou de taille de légende. Si la maquette change, avec une légende en 8 points au lieu de 9 ou une image alignée à gauche au lieu d’être centrée, on modifie une macro et les cent illustrations du livre suivent.</p>
+<h3 id="quatre-règles">Quatre règles</h3>
+<p>La démarche se résume en quatre règles, qui valent au-delà de groff.</p>
+<p><strong>Nommer les intentions, pas les apparences.</strong> La macro s’appelle <code>TERM</code> parce que le texte veut dire « ceci est un terme technique introduit ici », et non <code>GRAS_ITALIQUE</code>. Si le rendu change, le nom reste juste.</p>
+<p><strong>Un seul endroit par décision.</strong> Le corps du texte ne contient aucun <code>\f[CB]</code>, aucun <code>.ps 9</code>, aucun <code>.in 0.8c</code>. Ces valeurs sont dans <code>style.mom</code>, et nulle part ailleurs.</p>
+<p><strong>Noter les compromis là où ils s’appliquent.</strong> Le fichier de style du livre explique en commentaire pourquoi le filet vertical à gauche des blocs de code n’est pas implémenté : il faudrait des primitives PostScript embarquées, ou une compilation en deux passes pour connaître à l’avance la hauteur du bloc. Le retrait et la chasse fixe ont été retenus à la place. La question se reposera, et la réponse est déjà là.</p>
+<p><strong>Préfixer tout ce qui est privé.</strong> <code>mom*illus*w</code> ne risque pas d’entrer en conflit avec un registre de <code>-mom</code> ni avec un autre des nôtres.</p>
+<p>Les paquets livrés avec groff appliquent ces quatre règles à une autre échelle : <code>s.tmac</code> est fait comme <code>style.mom</code>, en plus long.</p>
+
+<nav class="livre-nav"><a class="prec" href="partie-4.html">← Partie IV — groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-12-machine-mise-en-page.html">Chapitre 12 — La machine à mettre en page →</a></nav>
+</div>{% endraw %}

@@ -1,0 +1,574 @@
+---
+layout: livre
+title: "Chapitre 2 — Redirections et tubes"
+permalink: /livre/chapitre-02-redirections-tubes.html
+---
+{% raw %}<link rel="stylesheet" href="livre.css">
+<div class="livre tex2jax_ignore" lang="fr">
+<nav class="livre-nav"><a class="prec" href="chapitre-01-shell-session.html">← Chapitre 1 — Le shell et la session</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-03-processus-signaux.html">Chapitre 3 — Processus, orchestration et signaux →</a></nav>
+<h1 class="titre-livre page-title">Chapitre 2 — Redirections et tubes</h1>
+<p>Une fois la ligne développée, il reste à bash une chose à faire avant de lancer la commande : brancher ses entrées et ses sorties. C’est la cinquième étape du parcours décrit dans <em>Le shell et la session</em>.</p>
+<h2 id="étape-5-les-redirections-et-les-tubes">2.1 Étape 5 : les redirections et les tubes</h2>
+<p>Un <strong>descripteur de fichier</strong> (<em>file descriptor</em>, FD) est un entier par lequel un processus désigne un fichier ouvert, ou toute ressource qui se comporte comme un fichier : tube, terminal, périphérique, socket.</p>
+<p>Tout nouveau processus démarre avec trois descripteurs ouverts :</p>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>FD</th>
+<th>Nom</th>
+<th>Constante <code>unistd.h</code></th>
+<th>Flux <code>stdio.h</code></th>
+<th>Branché par défaut sur</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0</td>
+<td>entrée standard</td>
+<td><code>STDIN_FILENO</code></td>
+<td><code>stdin</code></td>
+<td>le clavier</td>
+</tr>
+<tr class="even">
+<td>1</td>
+<td>sortie standard</td>
+<td><code>STDOUT_FILENO</code></td>
+<td><code>stdout</code></td>
+<td>l’écran du terminal</td>
+</tr>
+<tr class="odd">
+<td>2</td>
+<td>sortie d’erreur</td>
+<td><code>STDERR_FILENO</code></td>
+<td><code>stderr</code></td>
+<td>l’écran du terminal</td>
+</tr>
+</tbody>
+</table>
+<p>Dans l’implémentation Unix traditionnelle, ces entiers indexent une table de descripteurs propre au processus, maintenue par le noyau. Celle-ci indexe à son tour une table globale des fichiers ouverts par tous les processus, qui enregistre le mode d’ouverture (lecture, écriture, ajout) et indexe une troisième table, celle des inœuds, qui décrit les fichiers réels. Le processus n’accède jamais directement à ces tables : il passe le descripteur au noyau par un appel système, et le noyau agit en son nom.</p>
+<figure class="figure"><img src="figures/descripteurs-partages.svg" alt="Chaque processus a ses propres descripteurs ; plusieurs peuvent désigner le même fichier ouvert" style="width:580px"><figcaption>Chaque processus a ses propres descripteurs ; plusieurs peuvent désigner le même fichier ouvert</figcaption></figure>
+<p>Chaque processus a donc ses propres descripteurs, mais plusieurs descripteurs peuvent désigner le même fichier. C’est ce qui se passe quand plusieurs commandes écrivent sur le même terminal.</p>
+<p>La distinction entre <code>stdout</code> et <code>stderr</code> est une simple <strong>convention</strong> : par défaut, les deux sont branchés sur le terminal, et les deux s’affichent. Elle permet de les séparer <em>ensuite</em> : filtrer la sortie utile, journaliser les erreurs, ou faire taire l’une sans l’autre.</p>
+<blockquote>
+<p><strong>Note.</strong> Les messages d’erreur d’un script vont sur <code>stderr</code>, comme ceux des autres programmes. Ils restent ainsi visibles quand la sortie standard est redirigée vers un fichier ou un tube.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">echo</span> <span class="st">&quot;Erreur : fichier introuvable&quot;</span> <span class="op">&gt;&amp;</span><span class="dv">2</span></span></code></pre></div>
+</blockquote>
+<h2 id="rediriger-vers-un-fichier">2.2 Rediriger vers un fichier</h2>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>echo <span class="st">&quot;C'était une nuit sombre et orageuse.&quot;</span> <span class="sy">&gt;</span> histoire
+<span class="invite">$ </span>cat histoire
+<span class="sortie">C'était une nuit sombre et orageuse.</span></code></pre>
+<p>L’opérateur <code>&gt;</code> ouvre une redirection de sortie. Elle ne s’applique qu’à une commande, et elle est effectuée <strong>par bash, avant</strong> que la commande ne soit lancée. Bash ne vérifie pas que le fichier existe : il l’ouvre, et s’il existait, son contenu précédent est perdu. S’il n’existait pas, il est créé vide.</p>
+<pre class="code"><code class="langage-bash">commande <span class="sy">&gt;</span> fichier       <span class="cm"># stdout vers fichier (écrase)</span>
+commande <span class="nb">1</span><span class="sy">&gt;</span> fichier      <span class="cm"># identique : 1 est le FD par défaut de &gt;</span>
+commande <span class="sy">&gt;&gt;</span> fichier      <span class="cm"># stdout vers fichier (ajoute à la fin)</span>
+commande <span class="sy">&lt;</span> fichier       <span class="cm"># fichier comme stdin</span>
+commande <span class="nb">0</span><span class="sy">&lt;</span> fichier      <span class="cm"># identique : 0 est le FD par défaut de &lt;</span>
+commande <span class="nb">2</span><span class="sy">&gt;</span> fichier      <span class="cm"># stderr seulement</span>
+commande <span class="nb">2</span><span class="sy">&gt;&gt;</span> fichier     <span class="cm"># stderr, en ajout</span>
+commande <span class="sy">&gt;</span> /dev/null     <span class="cm"># jeter la sortie</span></code></pre>
+<p><code>set -C</code> (ou <code>set -o noclobber</code>) fait refuser à <code>&gt;</code> d’écraser un fichier existant ; <code>&gt;|</code> passe outre ponctuellement.</p>
+<p>La redirection peut porter sur une <strong>commande composée</strong> entière, ce qui est souvent plus propre que de la répéter :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">for</span> rep <span class="kw">in</span> /home<span class="sy">/*;</span> <span class="kw">do</span>
+    rm <span class="st">&quot;$rep/secret&quot;</span>
+<span class="kw">done</span> <span class="nb">2</span><span class="sy">&gt;</span> erreurs</code></pre>
+<p>Le <code>2&gt;</code> porte sur le <code>done</code>, pas sur le <code>rm</code>. Bash ouvre <code>erreurs</code> et y branche <code>stderr</code> avant le début de la boucle, le referme à la fin, et chaque commande exécutée dans la boucle hérite du descripteur déjà ouvert : le fichier n’est ouvert qu’une fois.</p>
+<p><code>/dev/null</code> est un périphérique virtuel toujours vide, quoi qu’on y écrive. Y rediriger une sortie la fait disparaître.</p>
+<blockquote>
+<p><strong>Note.</strong> Rediriger vers <code>/dev/null</code> ne coûte rien : le noyau court-circuite l’écriture dès qu’il reconnaît ce périphérique.</p>
+</blockquote>
+<h2 id="dupliquer-un-descripteur-lordre-des-redirections">2.3 Dupliquer un descripteur : l’ordre des redirections</h2>
+<p>Comment faire taire complètement une commande, sortie <strong>et</strong> erreurs ? La réponse naïve est fausse :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Incorrect</span>
+grep motif fichier <span class="st">'pas un fichier'</span> <span class="sy">&gt;</span> journal <span class="nb">2</span><span class="sy">&gt;</span> journal</code></pre>
+<p>Nous venons de créer deux descripteurs <strong>indépendants</strong> pointant sur le même fichier, chacun avec sa propre position d’écriture. Le résultat n’est pas défini : les écritures de l’un peuvent écraser celles de l’autre.</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>echo <span class="st">&quot;Je suis une phrase très fière, avec beaucoup de mots, rien que pour vous.&quot;</span> <span class="sy">&gt;</span> fichier2
+<span class="invite">$ </span>grep fière fichier2 <span class="st">'pas un fichier'</span> <span class="sy">&gt;</span> journal <span class="nb">2</span><span class="sy">&gt;</span> journal
+<span class="invite">$ </span>cat journal
+<span class="sortie">grep: pas un fichier: Aucun fichier ou dossier de ce nom</span>
+<span class="sortie">e mots, rien que pour vous.</span></code></pre>
+<p><code>grep</code> a écrit la phrase par le FD 1, positionné au début du fichier, puis le message d’erreur par le FD 2, positionné <em>lui aussi</em> au début. La seconde écriture a écrasé le début de la première. Comme deux fichiers sont donnés à <code>grep</code>, la phrase était préfixée de <code>fichier2:</code>, et c’est ce préfixe qui a disparu le premier. La coupure exacte varie d’une machine à l’autre : elle tombe là où s’arrête le message d’erreur, dont la longueur dépend de la langue du système et de la version de la bibliothèque C.</p>
+<p>La solution est de <strong>dupliquer</strong> un descripteur plutôt que d’en ouvrir un second :</p>
+<pre class="code"><code class="langage-bash">grep motif fichier <span class="st">'pas un fichier'</span> <span class="sy">&gt;</span> journal <span class="nb">2</span><span class="sy">&gt;&amp;</span><span class="nb">1</span></code></pre>
+<p><strong>Bash traite les redirections de gauche à droite.</strong> D’abord, <code>stdout</code> est branché sur <code>journal</code>. Ensuite, <code>2&gt;&amp;1</code> <em>duplique</em> le FD 1 et place la copie dans le FD 2. Les deux descripteurs partagent alors la même position d’écriture, et leurs écritures s’enchaînent proprement.</p>
+<p>Inverser l’ordre change tout :</p>
+<pre class="code"><code class="langage-bash">grep motif fichier <span class="st">'pas un fichier'</span> <span class="nb">2</span><span class="sy">&gt;&amp;</span><span class="nb">1</span> <span class="sy">&gt;</span> journal</code></pre>
+<p>Ici, <code>2&gt;&amp;1</code> duplique le FD 1 <strong>tel qu’il est alors</strong>, c’est-à-dire pointant sur le terminal ; puis <code>&gt;</code> branche <code>stdout</code> sur <code>journal</code>. Résultat : la sortie normale est journalisée, les erreurs continuent de s’afficher. C’est l’inverse de ce qu’on voulait.</p>
+<p>Bash offre un raccourci pour le cas courant :</p>
+<pre class="code"><code class="langage-bash">commande <span class="sy">&amp;&gt;</span> journal        <span class="cm"># équivaut à &gt; journal 2&gt;&amp;1</span>
+commande <span class="sy">&amp;&gt;&gt;</span> journal       <span class="cm"># en ajout</span>
+commande <span class="sy">&gt;</span> journal <span class="nb">2</span><span class="sy">&gt;&amp;</span><span class="nb">1</span>    <span class="cm"># la forme portable, à préférer dans les scripts</span></code></pre>
+<p><code>&amp;&gt;</code> n’existe pas dans le shell Bourne : un script destiné à <code>sh</code> doit utiliser la forme explicite.</p>
+<p>Le cas inverse, envoyer <code>stdout</code> sur <code>stderr</code>, sert aux messages de diagnostic :</p>
+<pre class="code"><code class="langage-bash">echo <span class="st">&quot;message de diagnostic&quot;</span> <span class="sy">&gt;&amp;</span><span class="nb">2</span></code></pre>
+<h2 id="ouvrir-ses-propres-descripteurs">2.4 Ouvrir ses propres descripteurs</h2>
+<p>Les descripteurs 0, 1 et 2 sont attribués d’office. Les descripteurs 3 à 9 sont libres, à condition de les ouvrir.</p>
+<pre class="code"><code class="langage-bash"><span class="kw">exec</span> <span class="nb">3</span><span class="sy">&lt;&gt;</span> /tmp/foo        <span class="cm"># ouvrir le FD 3 en lecture-écriture</span>
+echo <span class="st">&quot;test&quot;</span> <span class="sy">&gt;&amp;</span><span class="nb">3</span>          <span class="cm"># y écrire</span>
+<span class="kw">exec</span> <span class="nb">3</span><span class="sy">&gt;&amp;</span>-                <span class="cm"># le fermer</span>
+
+<span class="cm"># Sauvegarder stdout, le détourner, puis le restaurer</span>
+<span class="kw">exec</span> <span class="nb">4</span><span class="sy">&gt;&amp;</span><span class="nb">1</span>                <span class="cm"># sauvegarde</span>
+<span class="kw">exec</span> <span class="nb">1</span><span class="sy">&gt;</span> journal<span class="sy">.</span>txt      <span class="cm"># tout stdout va dans le fichier</span>
+echo <span class="st">&quot;cette ligne est journalisée&quot;</span>
+<span class="kw">exec</span> <span class="nb">1</span><span class="sy">&gt;&amp;</span><span class="nb">4</span> <span class="nb">4</span><span class="sy">&gt;&amp;</span>-           <span class="cm"># restauration, et fermeture de la sauvegarde</span>
+echo <span class="st">&quot;cette ligne revient au terminal&quot;</span>
+
+<span class="cm"># Lire deux fichiers en parallèle</span>
+<span class="kw">exec</span> <span class="nb">3</span><span class="sy">&lt;</span> fichier1
+<span class="kw">exec</span> <span class="nb">4</span><span class="sy">&lt;</span> fichier2
+<span class="kw">read</span> -r ligne1 <span class="sy">&lt;&amp;</span><span class="nb">3</span>
+<span class="kw">read</span> -r ligne2 <span class="sy">&lt;&amp;</span><span class="nb">4</span>
+<span class="kw">exec</span> <span class="nb">3</span><span class="sy">&lt;&amp;</span>- <span class="nb">4</span><span class="sy">&lt;&amp;</span>-</code></pre>
+<p>Bash 4.1 ajoute une allocation automatique, qui évite de choisir un numéro au risque de collision :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">exec</span> {fd}<span class="sy">&lt;</span> fichier       <span class="cm"># bash choisit un numéro libre et le place dans $fd</span>
+<span class="kw">read</span> -r ligne <span class="sy">&lt;&amp;</span><span class="st">&quot;$fd&quot;</span>
+<span class="kw">exec</span> {fd}<span class="sy">&lt;&amp;</span>-</code></pre>
+<h2 id="les-documents-en-place-here-documents">2.5 Les documents en place (<em>here-documents</em>)</h2>
+<p>Quand un script a besoin d’un peu de données, trop peu pour justifier un fichier, le <em>here-document</em> les fournit sur place : un bloc de texte écrit dans le script devient l’entrée standard d’une commande. C’est une redirection comme les autres, et elle sert surtout à quatre choses :</p>
+<ul>
+<li>produire un fichier de configuration ;</li>
+<li>transmettre une suite de commandes à une machine distante par <code>ssh</code> ;</li>
+<li>piloter une commande interactive (<code>bc</code>, <code>sqlite3</code>, <code>mysql</code>, <code>ftp</code>, <code>mail</code>) ;</li>
+<li>écrire dans un script une chaîne multiligne lisible.</li>
+</ul>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>grep fière <span class="sy">&lt;&lt;</span>FIN
+<span class="invite">&gt; </span>Je suis une phrase fière.
+<span class="invite">&gt; </span>Et moi une phrase modeste.
+<span class="invite">&gt; </span>FIN
+<span class="sortie">Je suis une phrase fière.</span></code></pre>
+<p>Le <code>&gt;</code> en début des lignes suivantes n’est pas une redirection : c’est <code>PS2</code>, l’invite de continuation, que bash affiche tant qu’il attend la suite. Zsh, le shell par défaut de macOS, affiche <code>heredoc&gt;</code> au même endroit, ce qui est plus explicite. Pour abandonner la saisie sans exécuter la commande, tapez <kbd>Ctrl-C</kbd> ; pour la terminer, écrivez le délimiteur seul sur sa ligne.</p>
+<p>La syntaxe générale est :</p>
+<pre class="code"><code>commande &lt;&lt;[-] [']DÉLIMITEUR[']
+   … corps du document …
+DÉLIMITEUR</code></pre>
+<p>On choisit un mot qui sert de <strong>sentinelle</strong>. N’importe quel mot convient, à condition qu’il n’apparaisse pas dans les données ; <code>EOF</code>, <code>FIN</code> et <code>END</code> sont les plus courants. Toutes les lignes qui suivent la première occurrence de la sentinelle, jusqu’à la seconde, deviennent l’entrée standard de la commande. La seconde occurrence doit être <strong>seule sur sa ligne</strong>, sans espace avant ni après. Seule exception : les tabulations de tête, avec <code>&lt;&lt;-</code>.</p>
+<h4 id="les-expansions-ont-lieu-dans-le-corps">Les expansions ont lieu dans le corps</h4>
+<p>Par défaut, bash développe le corps du document : variables, substitutions de commande, arithmétique. Il n’y applique en revanche <strong>ni découpage en mots, ni globbing</strong> : le texte garde sa forme, seules les valeurs sont remplacées.</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span><span class="va">nom</span><span class="sy">=</span><span class="st">&quot;Alice&quot;</span>
+<span class="invite">$ </span>cat <span class="sy">&lt;&lt;</span>FIN
+<span class="invite">&gt; </span>Bonjour $nom, nous sommes le $(date +%A).
+<span class="invite">&gt; </span>Dans deux ans : $((2026 + 2)).
+<span class="invite">&gt; </span>FIN
+<span class="sortie">Bonjour Alice, nous sommes le mardi.</span>
+<span class="sortie">Dans deux ans : 2028.</span></code></pre>
+<h4 id="citer-le-délimiteur-pour-désactiver-les-expansions">Citer le délimiteur pour désactiver les expansions</h4>
+<p>Si le délimiteur est <strong>cité</strong> (<code>'FIN'</code>, <code>"FIN"</code> ou <code>\FIN</code>), bash n’effectue <strong>aucune</strong> expansion dans le corps, qui est transmis tel quel :</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>cat <span class="sy">&lt;&lt;</span><span class="st">'XYZ'</span>
+<span class="invite">&gt; </span>Mon répertoire personnel est $HOME
+<span class="invite">&gt; </span>Le coût est de $12, et $(date) n'est pas exécuté.
+<span class="invite">&gt; </span>XYZ
+<span class="sortie">Mon répertoire personnel est $HOME</span>
+<span class="sortie">Le coût est de $12, et $(date) n'est pas exécuté.</span></code></pre>
+<p>Cette forme convient dès que le corps contient du code destiné à un autre programme : un script à écrire sur le disque, une configuration, un programme <code>awk</code>, une commande à exécuter à distance. En pratique, c’est le cas le plus fréquent.</p>
+<h4 id="indenter-le-corps-avec--">Indenter le corps avec <code>&lt;&lt;-</code></h4>
+<p>Normalement, un <em>here-document</em> ne s’indente pas. Les espaces ajoutées pour aligner le code se retrouvent dans l’entrée standard de la commande, et le délimiteur de fin doit être collé en début de ligne.</p>
+<pre class="code"><code class="langage-bash">echo <span class="st">&quot;Testons abc :&quot;</span>
+<span class="kw">if</span> <span class="sy">[[</span> abc <span class="sy">=</span> a<span class="sy">*</span> <span class="sy">]];</span> <span class="kw">then</span>
+    cat <span class="sy">&lt;&lt;</span>FIN
+        abc semble commencer par un a <span class="sy">!</span>
+FIN
+<span class="kw">fi</span></code></pre>
+<p>Ce qui donne :</p>
+<pre class="code"><code>Testons abc :
+        abc semble commencer par un a !</code></pre>
+<p>L’indentation du corps est transmise telle quelle. On peut désindenter le bloc, mais le script devient difficile à lire. <code>&lt;&lt;-</code> règle ce problème : bash <strong>retire les tabulations en tête</strong> de chaque ligne du corps avant de la transmettre à la commande, et aussi devant le délimiteur de fin, qui peut donc être indenté.</p>
+<pre class="code"><code class="langage-bash"><span class="kw">if</span> <span class="sy">[[</span> abc <span class="sy">=</span> a<span class="sy">*</span> <span class="sy">]];</span> <span class="kw">then</span>
+    cat <span class="sy">&lt;&lt;</span>-FIN
+    abc semble commencer par un a <span class="sy">!</span>
+    La ligne de fin peut être indentée elle aussi<span class="sy">.</span>
+    FIN
+<span class="kw">fi</span></code></pre>
+<p><strong><code>&lt;&lt;-</code> ne retire que les tabulations, jamais les espaces.</strong> Un éditeur qui convertit les tabulations en espaces, ce que beaucoup font par défaut, fait échouer la construction sans prévenir : le délimiteur indenté avec des espaces n’est plus reconnu, et bash lit le reste du script comme des données jusqu’à la fin du fichier. Le message d’erreur est alors déroutant : « <em>warning: here-document delimited by end-of-file</em> ».</p>
+<p><code>&lt;&lt;-</code> retire aussi <strong>toutes</strong> les tabulations de tête, pas seulement la première. Une indentation imbriquée faite de tabulations disparaît donc entièrement de la sortie. On utilise alors les deux caractères pour deux rôles : la <strong>tabulation</strong> pour l’indentation du script, que bash retire, et les <strong>espaces</strong> pour l’indentation du contenu, qu’il conserve.</p>
+<pre class="code"><code class="langage-bash"><span class="fn">generer_page()</span> {
+    cat <span class="sy">&lt;&lt;</span>-FIN
+    <span class="sy">&lt;</span>html<span class="sy">&gt;</span>
+    <span class="sy">&lt;</span>head<span class="sy">&gt;</span>
+        <span class="sy">&lt;</span>title<span class="sy">&gt;</span><span class="va">$1</span><span class="sy">&lt;</span>/title<span class="sy">&gt;</span>
+    <span class="sy">&lt;</span>/head<span class="sy">&gt;</span>
+    <span class="sy">&lt;</span>body<span class="sy">&gt;</span>
+        <span class="sy">&lt;</span>h1<span class="sy">&gt;</span><span class="va">$1</span><span class="sy">&lt;</span>/h<span class="nb">1</span><span class="sy">&gt;</span>
+    <span class="sy">&lt;</span>/body<span class="sy">&gt;</span>
+    <span class="sy">&lt;</span>/html<span class="sy">&gt;</span>
+    FIN
+}
+
+generer_page <span class="st">&quot;Ma page&quot;</span></code></pre>
+<p>Les lignes <code>&lt;title&gt;</code> et <code>&lt;h1&gt;</code> sont indentées d’une tabulation, que bash retire, puis de quatre espaces, qu’il conserve. La sortie garde la structure du HTML sans garder celle du script :</p>
+<pre class="code"><code class="langage-html"><span class="kw">&lt;html&gt;</span>
+<span class="kw">&lt;head&gt;</span>
+    <span class="kw">&lt;title&gt;</span>Ma page<span class="kw">&lt;/title&gt;</span>
+<span class="kw">&lt;/head&gt;</span>
+<span class="kw">&lt;body&gt;</span>
+    <span class="kw">&lt;h1&gt;</span>Ma page<span class="kw">&lt;/h1&gt;</span>
+<span class="kw">&lt;/body&gt;</span>
+<span class="kw">&lt;/html&gt;</span></code></pre>
+<h4 id="un-here-document-est-une-redirection-comme-les-autres">Un <em>here-document</em> est une redirection comme les autres</h4>
+<p>Les documents en place et les chaînes en place sont des redirections ordinaires. Ils peuvent donc <strong>coexister avec d’autres</strong> redirections sur la même ligne, toutes évaluées dans l’ordre habituel.</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>cat <span class="sy">&lt;&lt;</span>FIN <span class="sy">&gt;</span> fichier
+<span class="sortie">&gt; Mon répertoire est $HOME</span>
+<span class="sortie">&gt; FIN</span>
+<span class="invite">$ </span>cat fichier
+<span class="sortie">Mon répertoire est /home/moi</span></code></pre>
+<pre class="code"><code class="langage-bash"><span class="cm"># Vers un autre descripteur que stdin</span>
+commande <span class="nb">3</span><span class="sy">&lt;&lt;</span>FIN
+données sur le FD <span class="nb">3</span>
+FIN
+
+<span class="cm"># Dans un tube : le document alimente la première commande</span>
+cat <span class="sy">&lt;&lt;</span>FIN <span class="sy">|</span> sort <span class="sy">|</span> uniq -c
+pomme
+poire
+pomme
+FIN
+
+<span class="cm"># En entrée d'une commande qui compte</span>
+wc -l <span class="sy">&lt;&lt;</span>FIN
+une
+deux
+FIN</code></pre>
+<h4 id="les-usages-courants">Les usages courants</h4>
+<p><strong>Le message d’aide.</strong> C’est l’emploi le plus répandu :</p>
+<pre class="code"><code class="langage-bash"><span class="fn">usage()</span> {
+    cat <span class="sy">&lt;&lt;</span>FIN
+Usage <span class="sy">:</span> <span class="va">$0</span> <span class="sy">[</span>-x<span class="sy">]</span> <span class="sy">[</span>-v<span class="sy">]</span> <span class="sy">[</span>-z<span class="sy">]</span> <span class="sy">[</span>fichier …<span class="sy">]</span>
+
+Une courte explication du fonctionnement<span class="sy">.</span>
+Quelques lignes suffisent <span class="sy">;</span> au-delà<span class="sy">,</span> c<span class="st">'est une page de manuel qu'</span>il faut<span class="sy">.</span>
+FIN
+}</code></pre>
+<p><strong>Écrire un fichier de configuration.</strong> Délimiteur cité, pour que le contenu arrive intact :</p>
+<pre class="code"><code class="langage-bash">cat <span class="sy">&gt;</span> /etc/monapp<span class="sy">.</span>conf <span class="sy">&lt;&lt;</span><span class="st">'FIN'</span>
+<span class="cm"># Ne pas éditer : fichier généré</span>
+listen <span class="sy">=</span> <span class="nb">0.0</span><span class="sy">.</span><span class="nb">0.0</span><span class="sy">:</span><span class="nb">8080</span>
+log_format <span class="sy">=</span> <span class="va">$remote_addr</span> <span class="st">&quot;$request&quot;</span>
+FIN</code></pre>
+<p>Si le fichier de destination demande les droits du superutilisateur, c’est la commande d’écriture qu’il faut élever, pas la redirection : <code>sudo cat &gt; …</code> échoue, parce que c’est le shell non privilégié qui ouvre le fichier. <code>tee</code> résout le problème :</p>
+<pre class="code"><code class="langage-bash">sudo tee /etc/monapp<span class="sy">.</span>conf <span class="sy">&lt;&lt;</span><span class="st">'FIN'</span> <span class="sy">&gt;</span> /dev/null
+listen <span class="sy">=</span> <span class="nb">0.0</span><span class="sy">.</span><span class="nb">0.0</span><span class="sy">:</span><span class="nb">8080</span>
+FIN</code></pre>
+<p>Il arrive qu’on veuille développer <em>certaines</em> variables et pas d’autres. Le délimiteur nu, avec un <code>\$</code> devant celles à préserver, le permet. C’est le cas d’une configuration qui contient ses propres variables :</p>
+<pre class="code"><code class="langage-bash"><span class="va">DOMAINE</span><span class="sy">=</span>exemple<span class="sy">.</span>fr
+
+cat <span class="sy">&lt;&lt;</span>FIN <span class="sy">&gt;</span> /tmp/nginx<span class="sy">.</span>conf
+server {
+    listen <span class="nb">80</span><span class="sy">;</span>
+    server_name <span class="va">$DOMAINE</span><span class="sy">;</span>
+    root /var/www<span class="sy">/</span><span class="va">$DOMAINE</span>/html<span class="sy">;</span>
+
+    location <span class="sy">/</span> {
+        try_files <span class="sy">\</span><span class="va">$uri</span> <span class="sy">\</span><span class="va">$uri</span><span class="sy">/</span> <span class="sy">=</span><span class="nb">404</span><span class="sy">;</span>
+    }
+}
+FIN</code></pre>
+<p><code>$DOMAINE</code> est développé par bash ; <code>\$uri</code> est écrit littéralement, et sera lu par nginx. Quand les échappements deviennent plus nombreux que les expansions voulues, mieux vaut revenir au délimiteur cité et faire la substitution avec <code>sed</code> ou <code>envsubst</code>.</p>
+<p><strong>Alimenter un interpréteur.</strong> <code>bc</code>, <code>sqlite3</code>, <code>mysql</code>, <code>ftp</code>, <code>mail</code>, <code>gnuplot</code> acceptent tous leurs instructions sur l’entrée standard :</p>
+<pre class="code"><code class="langage-bash">bc -l <span class="sy">&lt;&lt;</span><span class="st">'FIN'</span>
+scale <span class="sy">=</span> <span class="nb">10</span>
+<span class="nb">4</span> <span class="sy">*</span> a<span class="sy">(</span><span class="nb">1</span><span class="sy">)</span>
+FIN
+
+sqlite3 base<span class="sy">.</span>db <span class="sy">&lt;&lt;</span><span class="st">'FIN'</span>
+CREATE TABLE IF NOT EXISTS mesures <span class="sy">(</span>date TEXT<span class="sy">,</span> valeur REAL<span class="sy">);</span>
+<span class="sy">.</span>mode csv
+<span class="sy">.</span><span class="pp">import</span> mesures<span class="sy">.</span>csv mesures
+FIN
+
+sudo mysql <span class="sy">&lt;&lt;</span><span class="st">'FIN'</span>
+CREATE DATABASE monapp<span class="sy">;</span>
+USE monapp<span class="sy">;</span>
+CREATE TABLE utilisateurs <span class="sy">(</span>
+    id INT AUTO_INCREMENT PRIMARY KEY<span class="sy">,</span>
+    nom VARCHAR<span class="sy">(</span><span class="nb">100</span><span class="sy">)</span>
+<span class="sy">);</span>
+FIN</code></pre>
+<p>Le délimiteur est cité dans les trois cas : ces instructions contiennent des <code>$</code>, des guillemets et des points-virgules, et doivent parvenir intactes à l’interpréteur.</p>
+<p><strong>Exécuter un bloc de commandes à distance.</strong> Ici, le choix du délimiteur détermine sur quelle machine les variables sont développées :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Le corps est développé LOCALEMENT avant l'envoi</span>
+ssh -T utilisateur@machine <span class="st">'bash -s'</span> <span class="sy">&lt;&lt;</span>FIN
+echo <span class="st">&quot;Répertoire local : $PWD&quot;</span>
+echo <span class="st">&quot;Répertoire distant : </span><span class="sp">\$</span><span class="st">PWD&quot;</span>
+FIN
+<span class="cm"># $PWD est développé ici ; \$PWD est envoyé tel quel et développé là-bas</span>
+
+<span class="cm"># Délimiteur cité : rien n'est développé localement</span>
+ssh -T utilisateur@machine <span class="st">'bash -s'</span> <span class="sy">&lt;&lt;</span><span class="st">'FIN'</span>
+cd /opt/app
+git pull
+systemctl restart app
+FIN</code></pre>
+<p>Deux options demandent une explication.</p>
+<p><code>bash -s</code> dit au shell distant de lire ses commandes sur l’entrée standard. Sans cet argument, <code>ssh</code> démarre un shell de connexion, qui affiche d’abord sa bannière d’accueil (le message du jour) au milieu de la sortie.</p>
+<p><code>-T</code> évite l’allocation d’un pseudo-terminal, dont <code>ssh</code> n’a pas besoin ici et dont l’absence provoque sinon l’avertissement « <em>Pseudo-terminal will not be allocated because stdin is not a terminal</em> ».</p>
+<p>Le délimiteur cité convient donc par défaut, puisque les commandes sont destinées à la machine distante. Le délimiteur nu ne sert que si une valeur locale doit être transmise, et il faut alors un <code>\$</code> devant toutes les autres variables.</p>
+<p><strong>Capturer un bloc dans une variable.</strong> Il existe deux formes :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Avec une substitution de commande : la parenthèse fermante va sur la ligne</span>
+<span class="cm"># qui suit le délimiteur</span>
+<span class="va">texte</span><span class="sy">=</span><span class="va">$(</span>cat <span class="sy">&lt;&lt;</span><span class="st">'FIN'</span>
+Première ligne
+Deuxième ligne
+FIN
+<span class="sy">)</span>
+<span class="kw">printf</span> <span class="st">'%s</span><span class="sp">\n</span><span class="st">'</span> <span class="st">&quot;$texte&quot;</span></code></pre>
+<p>La substitution de commande supprime tous les retours à la ligne finaux, et coûte un sous-processus (<code>cat</code>). Sans guillemets à l’affichage, le shell recollerait toutes les lignes en une seule.</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Avec read : pas de sous-processus, et les retours à la ligne survivent</span>
+<span class="va">IFS</span><span class="sy">=</span> <span class="kw">read</span> -r -d <span class="st">''</span> texte <span class="sy">&lt;&lt;</span><span class="st">'FIN'</span>
+Première ligne
+Deuxième ligne
+FIN
+<span class="kw">printf</span> <span class="st">'%s'</span> <span class="st">&quot;$texte&quot;</span></code></pre>
+<p><code>IFS=</code> préserve les espaces de début et de fin de ligne. <code>-d ''</code> fait lire jusqu’à un octet nul au lieu d’un retour à la ligne, donc la totalité du document. <code>-r</code> empêche l’interprétation des contre-obliques.</p>
+<blockquote>
+<p><strong>Attention.</strong> Dans un script sous <code>set -e</code>, cette forme arrête le script : <code>read</code> atteint la fin de l’entrée sans avoir rencontré son délimiteur <code>''</code>, et renvoie donc un code non nul, bien qu’il ait correctement rempli la variable. Écrivez <code>IFS= read -r -d '' texte &lt;&lt;'FIN' || true</code>.</p>
+</blockquote>
+<h4 id="les-erreurs-classiques">Les erreurs classiques</h4>
+<p>Cinq erreurs reviennent souvent, et les messages de bash n’indiquent pas l’endroit du problème.</p>
+<p><strong>Un espace devant ou derrière le délimiteur de fin.</strong> Le délimiteur doit occuper la ligne entière. Une seule espace à la suite suffit à le rendre méconnaissable, et bash avale alors tout le reste du fichier comme des données.</p>
+<pre class="code"><code class="langage-bash">cat <span class="sy">&lt;&lt;</span>FIN
+Bonjour
+FIN
+echo <span class="st">&quot;cette ligne ne s'exécute jamais&quot;</span></code></pre>
+<p>Si la ligne <code>FIN</code> se termine par une espace, voici ce que donne le script :</p>
+<pre class="code"><code>script.sh: line 4: warning: here-document at line 1 delimited by end-of-file (wanted `FIN')
+Bonjour
+FIN 
+echo &quot;cette ligne ne s'exécute jamais&quot;</code></pre>
+<p>Le <code>echo</code> n’est pas exécuté, il est affiché. Le même avertissement apparaît quand le délimiteur de fin manque, ou qu’il est mal orthographié. Devant ce message, il faut examiner la ligne du délimiteur, caractère par caractère.</p>
+<p><strong>Des espaces au lieu de tabulations avec <code>&lt;&lt;-</code>.</strong> C’est l’erreur la plus fréquente : <code>&lt;&lt;-</code> ne retire que des tabulations. Indenté avec des espaces, le délimiteur n’est plus reconnu, et le script échoue.</p>
+<p><strong><code>echo</code> à la place de <code>cat</code>.</strong> <code>echo</code> ne lit pas son entrée standard ; il n’affiche que ses arguments. Un <em>here-document</em> passé à <code>echo</code> est simplement ignoré :</p>
+<pre class="code"><code class="langage-bash">echo <span class="sy">&lt;&lt;</span>FIN      <span class="cm"># affiche une ligne vide</span>
+Bonjour
+FIN</code></pre>
+<p>Pour afficher le document, il faut <code>cat</code>, ou <code>tee</code> pour l’afficher et l’écrire en même temps.</p>
+<p><strong>Une expansion non voulue.</strong> Le délimiteur nu développe tout ce qui ressemble à une variable, y compris ce qui n’en est pas une :</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>cat <span class="sy">&lt;&lt;</span>FIN
+<span class="invite">&gt; </span>Le prix est de $5.00
+<span class="invite">&gt; </span>FIN
+<span class="sortie">Le prix est de .00</span></code></pre>
+<p>Bash a lu <code>$5</code> comme le cinquième paramètre positionnel, qui n’est pas défini, et l’a remplacé par rien. On peut échapper le dollar (<code>\$5.00</code>) ou citer le délimiteur (<code>&lt;&lt;'FIN'</code>). Dès qu’un corps contient des sommes, des expressions régulières ou du code, le délimiteur cité évite ce genre de surprise.</p>
+<p><strong>Un délimiteur qui apparaît dans les données.</strong> <code>EOF</code> est si répandu qu’il finit par figurer dans le texte transmis, par exemple quand un script en écrit un autre. Avec une sentinelle improbable (<code>FIN_DE_CONFIG_NGINX</code>), on évite une troncature silencieuse, difficile à trouver.</p>
+<h4 id="la-chaîne-en-place-here-string">La chaîne en place (<em>here-string</em>)</h4>
+<p>L’opérateur <code>&lt;&lt;&lt;</code> fournit sur l’entrée standard la chaîne qui le suit, suivie d’un retour à la ligne.</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>grep fière <span class="sy">&lt;&lt;&lt;</span> <span class="st">&quot;Je suis une phrase fière.&quot;</span>
+<span class="sortie">Je suis une phrase fière.</span>
+<span class="sortie"></span>
+<span class="invite">$ </span>grep fière <span class="sy">&lt;&lt;&lt;</span> <span class="st">&quot;$USER siège fièrement dans $HOSTNAME.&quot;</span>
+<span class="sortie">moi siège fièrement dans ma-machine.</span></code></pre>
+<p>Le mot subit l’expansion du tilde, des paramètres, de l’arithmétique et des commandes, puis la suppression des guillemets, mais ni découpage en mots, ni <em>globbing</em>.</p>
+<p>Une chaîne en place <strong>ne crée pas de sous-shell</strong>, contrairement au tube. Pour transmettre le contenu d’une variable à une commande, beaucoup écrivent <code>echo "$var" | commande</code> ; <code>&lt;&lt;&lt;</code> fait la même chose avec un processus de moins, et se lit aussi bien :</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>echo <span class="st">'Replier cette phrase bavarde.'</span> <span class="sy">|</span> fmt -t -w <span class="nb">20</span>
+<span class="sortie">Replier cette</span>
+<span class="sortie">   phrase bavarde.</span>
+<span class="invite">$ </span>fmt -t -w <span class="nb">20</span> <span class="sy">&lt;&lt;&lt;</span> <span class="st">'Replier cette phrase bavarde.'</span>
+<span class="sortie">Replier cette</span>
+<span class="sortie">   phrase bavarde.</span></code></pre>
+<p>C’est aussi la façon d’alimenter une boucle <code>while read</code> sans perdre les variables qu’elle affecte (voir la section <em>Chaque étape est un sous-shell</em>).</p>
+<h4 id="récapitulatif">Récapitulatif</h4>
+<table>
+<thead>
+<tr class="header">
+<th>Forme</th>
+<th>Expansions dans le corps</th>
+<th>Indentation</th>
+<th>Portabilité</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>&lt;&lt;FIN</code></td>
+<td>oui (<code>$var</code>, <code>$( )</code>, <code>$(( ))</code>)</td>
+<td>aucune</td>
+<td>POSIX</td>
+</tr>
+<tr class="even">
+<td><code>&lt;&lt;'FIN'</code></td>
+<td>aucune</td>
+<td>aucune</td>
+<td>POSIX</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;&lt;"FIN"</code></td>
+<td>aucune (identique à <code>&lt;&lt;'FIN'</code>)</td>
+<td>aucune</td>
+<td>POSIX</td>
+</tr>
+<tr class="even">
+<td><code>&lt;&lt;-FIN</code></td>
+<td>oui</td>
+<td>tabulations retirées</td>
+<td>POSIX</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;&lt;-'FIN'</code></td>
+<td>aucune</td>
+<td>tabulations retirées</td>
+<td>POSIX</td>
+</tr>
+<tr class="even">
+<td><code>&lt;&lt;&lt; "chaîne"</code></td>
+<td>oui, sur une ligne</td>
+<td>—</td>
+<td>bash, ksh, zsh</td>
+</tr>
+</tbody>
+</table>
+<p>Les combinaisons les plus courantes :</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Forme</th>
+<th>Usage</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>cat &lt;&lt;'FIN' &gt; fichier</code></td>
+<td>écrire un fichier, contenu littéral</td>
+</tr>
+<tr class="even">
+<td><code>sudo tee fichier &lt;&lt;'FIN' &gt; /dev/null</code></td>
+<td>écrire un fichier privilégié</td>
+</tr>
+<tr class="odd">
+<td><code>cat &lt;&lt;FIN \| commande</code></td>
+<td>passer le document dans un tube</td>
+</tr>
+<tr class="even">
+<td><code>var=$(cat &lt;&lt;'FIN' … FIN</code> + <code>)</code></td>
+<td>capturer le document dans une variable</td>
+</tr>
+<tr class="odd">
+<td><code>ssh machine 'bash -s' &lt;&lt;'FIN'</code></td>
+<td>exécuter un bloc à distance</td>
+</tr>
+<tr class="even">
+<td><code>commande &lt;&lt;&lt; "$var"</code></td>
+<td>passer une variable à un filtre</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Note.</strong> Un long document en place mélange les données et la logique du script. Au-delà de quelques dizaines de lignes, un fichier à part est plus facile à maintenir. Les chaînes en place servent au contraire très souvent, surtout pour transmettre le contenu d’une variable à un filtre comme <code>grep</code> ou <code>sed</code>.</p>
+</blockquote>
+<blockquote>
+<p><strong>Note d’implémentation.</strong> Bash matérialise le corps du document avant de lancer la commande. Historiquement dans un fichier temporaire ; depuis bash 5.1, par un tube quand le corps est assez petit. C’est transparent, sauf pour un point : l’entrée standard d’un <em>here-document</em> n’est pas toujours « déplaçable » (<em>seekable</em>), ce qui peut gêner les rares programmes qui remontent dans leur entrée.</p>
+</blockquote>
+<h2 id="les-tubes">2.6 Les tubes</h2>
+<p>Une redirection branche un descripteur sur un fichier. Pour relier directement la sortie d’un programme à l’entrée d’un autre, il existe une solution explicite, qui montre bien le mécanisme : le tube nommé.</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>mkfifo montube
+<span class="invite">$ </span>grep ours montube <span class="sy">&amp;</span>
+<span class="sortie">[1] 32635</span>
+<span class="invite">$ </span><span class="kw">printf</span> <span class="st">'%s</span><span class="sp">\n</span><span class="st">'</span> rat vache cerf ours serpent <span class="sy">&gt;</span> montube
+<span class="sortie">ours</span></code></pre>
+<p><code>mkfifo</code> crée un fichier spécial de type FIFO (<em>First In, First Out</em>). Ce n’est pas un fichier ordinaire : il ne contient jamais vraiment de données. Une lecture sur un FIFO <strong>bloque</strong> jusqu’à ce qu’un autre processus y écrive, et une écriture bloque jusqu’à ce qu’un autre processus y lise. D’où le <code>&amp;</code> dans l’exemple : <code>grep</code> attend, en arrière-plan, et nous pouvons continuer à taper.</p>
+<p>Ces fichiers spéciaux sont pourtant peu pratiques : il faut un répertoire où écrire, penser à nettoyer, et s’assurer que les deux extrémités sont présentes, sous peine de blocage. Le <strong>tube</strong> fait la même chose sans fichier :</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span><span class="kw">printf</span> <span class="st">'%s</span><span class="sp">\n</span><span class="st">'</span> rat vache cerf ours serpent <span class="sy">|</span> grep ours
+<span class="sortie">ours</span></code></pre>
+<p>L’opérateur <code>|</code> connecte la sortie standard de la commande de gauche à l’entrée standard de celle de droite. L’ensemble des commandes ainsi reliées s’appelle un <strong>pipeline</strong>. Les FIFO sont d’ailleurs appelés <em>tubes nommés</em> : même mécanisme, accessible par un nom de fichier.</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># stderr n'entre pas dans le tube par défaut</span>
+commande <span class="nb">2</span><span class="sy">&gt;&amp;</span><span class="nb">1</span> <span class="sy">|</span> less           <span class="cm"># l'y faire entrer explicitement</span>
+commande <span class="sy">|&amp;</span> less               <span class="cm"># raccourci bash, équivalent</span>
+
+<span class="cm"># Voir et enregistrer en même temps</span>
+commande <span class="sy">|</span> tee journal<span class="sy">.</span>txt
+commande <span class="sy">|</span> tee -a journal<span class="sy">.</span>txt <span class="sy">|</span> grep ERREUR</code></pre>
+<h4 id="chaque-étape-est-un-sous-shell">Chaque étape est un sous-shell</h4>
+<p><strong>L’opérateur de tube crée un sous-shell pour chaque commande.</strong> Une variable modifiée ou créée dans la seconde commande reste inchangée en dehors.</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span><span class="va">message</span><span class="sy">=</span>Test
+<span class="invite">$ </span>echo <span class="st">'Salut, le monde !'</span> <span class="sy">|</span> <span class="kw">read</span> message
+<span class="invite">$ </span>echo <span class="st">&quot;Le message est : $message&quot;</span>
+<span class="sortie">Le message est : Test</span>
+<span class="invite">$ </span>echo <span class="st">'Salut, le monde !'</span> <span class="sy">|</span> { <span class="kw">read</span> message<span class="sy">;</span> echo <span class="st">&quot;Le message est : $message&quot;</span><span class="sy">;</span> }
+<span class="sortie">Le message est : Salut, le monde !</span>
+<span class="invite">$ </span>echo <span class="st">&quot;Le message est : $message&quot;</span>
+<span class="sortie">Le message est : Test</span></code></pre>
+<p>Dès que le pipeline se termine, les sous-shells qu’il a créés meurent, et avec eux toutes les modifications qu’ils portaient.</p>
+<p>C’est la cause d’un problème bien connu, « mes variables disparaissent après la boucle » :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># BUG : total vaut 0 après la boucle</span>
+<span class="va">total</span><span class="sy">=</span><span class="nb">0</span>
+cat fichier <span class="sy">|</span> <span class="kw">while</span> <span class="kw">read</span> -r ligne<span class="sy">;</span> <span class="kw">do</span>
+    <span class="sy">((</span> total <span class="sy">+=</span> <span class="va">${#ligne}</span> <span class="sy">))</span>
+<span class="kw">done</span>
+echo <span class="st">&quot;$total&quot;</span>       <span class="cm"># → 0</span>
+
+<span class="cm"># Correct : pas de tube — redirection</span>
+<span class="va">total</span><span class="sy">=</span><span class="nb">0</span>
+<span class="kw">while</span> <span class="kw">read</span> -r ligne<span class="sy">;</span> <span class="kw">do</span>
+    <span class="sy">((</span> total <span class="sy">+=</span> <span class="va">${#ligne}</span> <span class="sy">))</span>
+<span class="kw">done</span> <span class="sy">&lt;</span> fichier
+echo <span class="st">&quot;$total&quot;</span>       <span class="cm"># → correct</span>
+
+<span class="cm"># Correct aussi : chaîne en place</span>
+<span class="kw">while</span> <span class="kw">read</span> -r ligne<span class="sy">;</span> <span class="kw">do</span> …<span class="sy">;</span> <span class="kw">done</span> <span class="sy">&lt;&lt;&lt;</span> <span class="st">&quot;$contenu&quot;</span>
+
+<span class="cm"># Ou substitution de processus</span>
+<span class="kw">while</span> <span class="kw">read</span> -r ligne<span class="sy">;</span> <span class="kw">do</span> …<span class="sy">;</span> <span class="kw">done</span> <span class="sy">&lt;</span> <span class="sy">&lt;(</span>commande<span class="sy">)</span></code></pre>
+<p><code>shopt -s lastpipe</code> fait exécuter la <strong>dernière</strong> étape d’un pipeline dans le shell courant, ce qui résout le problème, mais seulement si le contrôle des tâches est désactivé, donc en pratique seulement dans les scripts.</p>
+<h4 id="le-code-de-retour-dun-pipeline">Le code de retour d’un pipeline</h4>
+<p>Par défaut, un pipeline renvoie le code de sa <strong>dernière</strong> commande. Une erreur en amont est donc invisible :</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>commande_inexistante <span class="sy">|</span> sort
+<span class="invite">$ </span>echo <span class="va">$?</span>
+<span class="sortie">0                    # sort a réussi — l'échec en amont est perdu</span></code></pre>
+<p>Deux outils :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">set</span> -o pipefail      <span class="cm"># le pipeline échoue si n'importe quelle étape échoue</span>
+
+<span class="cm"># PIPESTATUS : le code de chaque étape</span>
+commande1 <span class="sy">|</span> commande2 <span class="sy">|</span> commande3
+echo <span class="st">&quot;${PIPESTATUS[@]}&quot;</span>      <span class="cm"># → par exemple : 0 1 0</span></code></pre>
+<p><code>PIPESTATUS</code> est écrasé par la commande suivante, <code>echo</code> compris. Pour l’examiner plusieurs fois, il faut d’abord le copier : <code>codes=("${PIPESTATUS[@]}")</code>.</p>
+<h4 id="la-fragilité-des-pipelines">La fragilité des pipelines</h4>
+<p>Le code de retour n’est qu’une des faiblesses d’un pipeline. Elles sont réunies ici, même si plusieurs reviennent dans d’autres chapitres.</p>
+<p><strong>Le séparateur fait partie des données.</strong> Un nom de fichier qui contient un espace, un saut de ligne ou un guillemet casse un pipeline naïf : c’est le découpage décrit dans la section <em>Le découpage en mots et <code>IFS</code></em>. La solution, <code>find -print0 | xargs -0</code>, présentée dans la section <em>Fichiers, archives et binaires</em>, ne fonctionne que si les deux extrémités la connaissent. Le CSV, avec ses champs entre guillemets, pose le même problème aux expressions régulières.</p>
+<p><strong>Une erreur en amont peut produire un résultat plausible.</strong></p>
+<pre class="code"><code class="langage-bash"><span class="cm"># sans précaution</span>
+grep motif fichier<span class="sy">.</span>gz <span class="sy">|</span> awk <span class="st">'{s+=$2} END{print s}'</span></code></pre>
+<p><code>grep</code> ne trouve rien dans un fichier comprimé, <code>awk</code> reçoit un flux vide, et le pipeline rend 0, le code de <code>awk</code>. Il n’affiche même pas 0 : <code>s</code> n’ayant jamais été affectée, <code>awk</code> imprime une ligne vide. Il faut <code>END{print s+0}</code> pour obtenir le zéro qu’on croyait lire, <code>zgrep</code> pour lire le fichier, et <code>set -o pipefail</code> pour que l’échec se voie.</p>
+<p><strong>Rien ne vérifie les types.</strong> Une faute de frappe dans un nom de variable <code>awk</code> donne un zéro, pas une erreur. Un <code>sort</code> sans <code>-n</code> trie des nombres comme des chaînes, sans le signaler.</p>
+<p><strong>Il n’y a ni trace ni tests.</strong> Quand un pipeline de six étages donne un résultat faux, on n’a ni pile d’appels ni valeur intermédiaire : on insère un <code>tee</code> entre deux étages pour voir ce qui passe. Et un pipeline tapé dans l’historique n’a pas de tests ; s’il doit servir plus d’une fois, mieux vaut le mettre dans un fichier, avec quelques entrées d’essai à côté.</p>
+<blockquote>
+<p><strong>Note.</strong> Avant d’ajouter un étage en bout de pipeline, il vaut la peine de vérifier si une commande précédente ne fait pas déjà ce travail : <code>grep motif | wc -l</code> s’écrit <code>grep -c motif</code>, et <code>sort | uniq</code> s’écrit <code>sort -u</code>. Chaque étage coûte un processus et rend la logique plus difficile à suivre.</p>
+</blockquote>
+<h2 id="la-substitution-de-processus">2.7 La substitution de processus</h2>
+<p>La <strong>substitution de processus</strong> existe en deux formes, <code>&lt;(commande)</code> et <code>&gt;(commande)</code>. Elle rend le même service qu’un tube nommé ou qu’un fichier temporaire, sans qu’il faille les créer soi-même.</p>
+<p><code>&lt;(commande)</code> exécute la commande et renvoie un <strong>nom de fichier</strong> où lire sa sortie. Contrairement au tube, ce nom peut être passé en argument à une commande qui exige un fichier.</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Comparer deux fichiers non triés, sans fichiers temporaires</span>
+diff <span class="sy">&lt;(</span>sort fichier1<span class="sy">)</span> <span class="sy">&lt;(</span>sort fichier2<span class="sy">)</span>
+
+<span class="cm"># Comparer la sortie de deux commandes</span>
+diff -y <span class="sy">&lt;(</span>head -n <span class="nb">1</span> dictionnaire<span class="sy">)</span> <span class="sy">&lt;(</span>tail -n <span class="nb">1</span> dictionnaire<span class="sy">)</span></code></pre>
+<p>Sans cette construction, il faudrait écrire deux fichiers, les comparer, puis les effacer. Ce que bash passe réellement à <code>diff</code> est visible en préfixant par <code>echo</code> :</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>echo diff -y <span class="sy">&lt;(</span>head -n <span class="nb">1</span> dict<span class="sy">)</span> <span class="sy">&lt;(</span>tail -n <span class="nb">1</span> dict<span class="sy">)</span>
+<span class="sortie">diff -y /dev/fd/63 /dev/fd/62</span></code></pre>
+<p>Les <code>/dev/fd/NN</code> sont les descripteurs que bash a ouverts. Sur d’autres systèmes, l’implémentation diffère et un FIFO temporaire apparaît à la place :</p>
+<pre class="code"><code>$ echo &lt;(cat /dev/null)
+/var/tmp//sh-np-605454726</code></pre>
+<p>La forme <code>&gt;(commande)</code> fait l’inverse : elle fournit un nom de fichier où <em>écrire</em>, et ce qui y est écrit alimente l’entrée standard de la commande. Elle sert moins souvent, par exemple pour envoyer la même sortie vers deux traitements :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Journaliser la sortie et la compresser en un seul passage</span>
+commande <span class="sy">&gt;</span> <span class="sy">&gt;(</span>tee journal<span class="sy">.</span>txt<span class="sy">)</span> <span class="nb">2</span><span class="sy">&gt;</span> <span class="sy">&gt;(</span>tee erreurs<span class="sy">.</span>txt <span class="sy">&gt;&amp;</span><span class="nb">2</span><span class="sy">)</span>
+producteur <span class="sy">|</span> tee <span class="sy">&gt;(</span>gzip <span class="sy">&gt;</span> archive<span class="sy">.</span>gz<span class="sy">)</span> <span class="sy">|</span> analyse</code></pre>
+<blockquote>
+<p><strong>Note.</strong> La substitution de processus crée en fait des tubes nommés automatiquement. Elle est moins souple qu’un FIFO créé à la main, mais suffit pour les commandes comme <code>diff</code>, qui attendent des noms de fichiers.</p>
+</blockquote>
+<h2 id="le-cat-inutile">2.8 Le <code>cat</code> inutile</h2>
+<p>Beaucoup d’exemples qui circulent commencent par <code>cat fichier |</code>. Or <code>cat</code> sert à <strong>concaténer</strong> plusieurs fichiers, ou à jeter un œil rapide à un contenu depuis l’invite, pas à alimenter une commande.</p>
+<pre class="code"><code class="langage-bash">cat fichier <span class="sy">|</span> grep motif        <span class="cm"># un processus de trop</span>
+grep motif fichier              <span class="cm"># grep sait ouvrir un fichier</span>
+grep motif <span class="sy">&lt;</span> fichier            <span class="cm"># ou passez par une redirection</span>
+
+cat fichier <span class="sy">|</span> wc -l             <span class="cm"># idem</span>
+wc -l <span class="sy">&lt;</span> fichier</code></pre>
+<p>Au-delà du processus superflu, le tube <strong>empêche la commande de se déplacer dans son entrée</strong>, puisqu’un tube n’est pas déplaçable, alors qu’une redirection <code>&lt;</code> lui donne le fichier lui-même. Un programme qui lit son entrée standard s’appelle un <strong>filtre</strong> : on peut lui fournir n’importe quelle source par redirection, sans passer par <code>cat</code>.</p>
+
+<nav class="livre-nav"><a class="prec" href="chapitre-01-shell-session.html">← Chapitre 1 — Le shell et la session</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-03-processus-signaux.html">Chapitre 3 — Processus, orchestration et signaux →</a></nav>
+</div>{% endraw %}

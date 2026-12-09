@@ -1,0 +1,749 @@
+---
+layout: livre
+title: "Chapitre 3 — Processus, orchestration et signaux"
+permalink: /livre/chapitre-03-processus-signaux.html
+---
+{% raw %}<link rel="stylesheet" href="livre.css">
+<div class="livre tex2jax_ignore" lang="fr">
+<nav class="livre-nav"><a class="prec" href="chapitre-02-redirections-tubes.html">← Chapitre 2 — Redirections et tubes</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-2.html">Partie II — Les outils en ligne de commande →</a></nav>
+<h1 class="titre-livre page-title">Chapitre 3 — Processus, orchestration et signaux</h1>
+<p>Une fois la commande lancée, il reste trois étapes : la surveiller, l’enchaîner avec d’autres, et nettoyer derrière elle. Le chapitre se termine sur les limites de bash.</p>
+<h2 id="étape-6-les-processus-et-le-contrôle-des-tâches">3.1 Étape 6 : les processus et le contrôle des tâches</h2>
+<p>Devant un clavier, on gère souvent plusieurs travaux à la fois : lancer une compilation, la mettre de côté, ouvrir un éditeur, revenir à la compilation. Cette section ne sert presque pas dans un script, où le contrôle des tâches est désactivé par défaut.</p>
+<h3 id="lancer-en-arrière-plan">Lancer en arrière-plan</h3>
+<pre class="code"><code class="langage-bash">commande_longue <span class="sy">&amp;</span>            <span class="cm"># lance et rend la main immédiatement</span>
+echo <span class="st">&quot;$!&quot;</span>                    <span class="cm"># PID du dernier processus lancé en arrière-plan</span>
+<span class="kw">jobs</span>                         <span class="cm"># lister les tâches de ce shell</span>
+<span class="kw">jobs</span> -l                      <span class="cm"># avec les PID</span></code></pre>
+<p>Une <strong>tâche</strong> (<em>job</em>) est une notion du shell, distincte du processus : un pipeline entier est une seule tâche, même s’il compte quatre processus. On la désigne par <code>%n</code> :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">fg</span> <span class="sy">%</span><span class="nb">1</span>          <span class="cm"># ramener la tâche 1 au premier plan</span>
+<span class="kw">bg</span> <span class="sy">%</span><span class="nb">1</span>          <span class="cm"># la relancer en arrière-plan</span>
+kill <span class="sy">%</span><span class="nb">1</span>        <span class="cm"># la terminer</span>
+<span class="kw">fg</span>             <span class="cm"># la plus récente (celle marquée « + » par jobs)</span></code></pre>
+<h3 id="suspendre-et-reprendre">Suspendre et reprendre</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Touche</th>
+<th>Signal</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><kbd>Ctrl-C</kbd></td>
+<td><code>SIGINT</code></td>
+<td>demande d’interruption</td>
+</tr>
+<tr class="even">
+<td><kbd>Ctrl-Z</kbd></td>
+<td><code>SIGTSTP</code></td>
+<td>suspension</td>
+</tr>
+<tr class="odd">
+<td><kbd>Ctrl-\</kbd></td>
+<td><code>SIGQUIT</code></td>
+<td>arrêt avec image mémoire</td>
+</tr>
+<tr class="even">
+<td><kbd>Ctrl-D</kbd></td>
+<td><em>aucun</em></td>
+<td>fin de fichier sur l’entrée standard</td>
+</tr>
+</tbody>
+</table>
+<p><kbd>Ctrl-D</kbd> n’est pas un signal : c’est le caractère de fin de fichier. Il explique un comportement souvent mal compris. Lançons <code>cat</code> sans argument :</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>cat
+<span class="sortie">test ?</span>
+<span class="sortie">test ?</span></code></pre>
+<p><code>cat</code> lit son entrée standard, qui est le terminal. <code>test ?</code> apparaît deux fois parce que le terminal est en <strong>mode canonique</strong> : il affiche lui-même chaque caractère tapé, et ne transmet la ligne à l’application qu’à l’appui sur <kbd>Entrée</kbd>. Le premier <code>test ?</code> est l’écho du terminal, le second est écrit par <code>cat</code> sur sa sortie standard, c’est-à-dire sur le même écran. <kbd>Ctrl-D</kbd> indique la fin de fichier : <code>cat</code> cesse de lire et se termine, et bash reprend la main. Le chapitre <em>Du télétype au pseudo-terminal</em> détaille ces modes.</p>
+<p>Une session ordinaire ressemble à ceci :</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>vim rapport<span class="sy">.</span>txt
+<span class="sortie">  &lt;Ctrl-Z&gt;</span>
+<span class="sortie">[1]+  Stopped    vim rapport.txt</span>
+<span class="invite">$ </span>grep -c ERREUR journal<span class="sy">.</span>log
+<span class="sortie">42</span>
+<span class="invite">$ </span><span class="kw">fg</span>
+<span class="sortie">  (retour dans vim)</span></code></pre>
+<h3 id="terminer-un-processus">Terminer un processus</h3>
+<pre class="code"><code class="langage-bash">kill PID                 <span class="cm"># envoie SIGTERM : demande polie de s'arrêter</span>
+kill -TERM PID           <span class="cm"># identique, explicite</span>
+kill -INT PID            <span class="cm"># équivalent de Ctrl-C</span>
+kill -HUP PID            <span class="cm"># souvent : « relis ta configuration »</span>
+kill -KILL PID           <span class="cm"># SIGKILL : non interceptable, dernier recours</span>
+kill -<span class="nb">9</span> PID              <span class="cm"># idem, par numéro</span>
+kill -l                  <span class="cm"># lister les signaux</span>
+kill -<span class="nb">0</span> PID              <span class="cm"># ne tue rien : teste seulement si le PID existe</span></code></pre>
+<p>Les <strong>noms</strong> de signaux sont plus sûrs que les numéros, qui dépendent de l’architecture. On envoie d’abord <code>SIGTERM</code>, pour laisser au programme l’occasion de fermer ses fichiers et de nettoyer, puis <code>SIGKILL</code> seulement s’il ne répond pas : ce dernier ne peut pas être intercepté et ne laisse rien nettoyer.</p>
+<pre class="code"><code class="langage-bash">pkill -f <span class="st">'python mon_script'</span>      <span class="cm"># par motif de ligne de commande</span>
+pgrep -a nginx                    <span class="cm"># lister avant de tuer</span></code></pre>
+<h3 id="attendre">Attendre</h3>
+<pre class="code"><code class="langage-bash">tache1 <span class="sy">&amp;</span> tache2 <span class="sy">&amp;</span> tache3 <span class="sy">&amp;</span>
+<span class="kw">wait</span>                     <span class="cm"># attendre que toutes finissent</span>
+<span class="kw">wait</span> <span class="st">&quot;$pid&quot;</span>              <span class="cm"># attendre une en particulier, et récupérer son code</span>
+<span class="kw">wait</span> -n                  <span class="cm"># attendre la première qui finit (bash 4.3+)</span></code></pre>
+<p>C’est le mécanisme du parallélisme simple en shell :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Traiter en parallèle, avec un plafond</span>
+<span class="va">max</span><span class="sy">=</span><span class="nb">4</span>
+<span class="kw">for</span> fichier <span class="kw">in</span> <span class="sy">*.</span>log<span class="sy">;</span> <span class="kw">do</span>
+    traiter <span class="st">&quot;$fichier&quot;</span> <span class="sy">&amp;</span>
+    <span class="kw">while</span> <span class="sy">((</span> <span class="va">$(</span><span class="kw">jobs</span> -rp <span class="sy">|</span> wc -l<span class="sy">)</span> <span class="sy">&gt;=</span> max <span class="sy">));</span> <span class="kw">do</span> <span class="kw">wait</span> -n<span class="sy">;</span> <span class="kw">done</span>
+<span class="kw">done</span>
+<span class="kw">wait</span></code></pre>
+<h3 id="après-la-fermeture-du-terminal">Après la fermeture du terminal</h3>
+<p>Quand un terminal se ferme, le noyau envoie <code>SIGHUP</code> (<em>hang up</em>, un héritage direct des modems) à tout le groupe de processus, et les tâches en arrière-plan meurent avec lui. Trois commandes permettent d’y échapper :</p>
+<pre class="code"><code class="langage-bash">nohup commande_longue <span class="sy">&amp;</span>          <span class="cm"># ignore SIGHUP, journalise dans nohup.out</span>
+commande_longue <span class="sy">&amp;</span> <span class="kw">disown</span>         <span class="cm"># retire la tâche de la table du shell</span>
+<span class="kw">disown</span> -h <span class="sy">%</span><span class="nb">1</span>                     <span class="cm"># la garde listée mais la protège de SIGHUP</span>
+
+setsid commande_longue           <span class="cm"># nouvelle session, détachée du terminal</span>
+systemd-run --user commande      <span class="cm"># confiée à systemd</span></code></pre>
+<p>Pour un travail qu’on veut retrouver, <code>tmux</code> ou <code>screen</code> sont de meilleures réponses : ils conservent la session entière, interactive, et permettent de s’y rebrancher. Le chapitre <em>Du télétype au pseudo-terminal</em> y revient.</p>
+<h3 id="coproc"><code>coproc</code></h3>
+<p>Une <strong>co-routine</strong> est un processus lancé en arrière-plan dont bash conserve les deux extrémités du tube, ce qui permet un dialogue dans les deux sens.</p>
+<pre class="code"><code class="langage-bash">coproc BC { bc -l<span class="sy">;</span> }
+echo <span class="st">&quot;4 * a(1)&quot;</span> <span class="sy">&gt;&amp;</span><span class="st">&quot;${BC[1]}&quot;</span>
+<span class="kw">read</span> -r pi <span class="sy">&lt;&amp;</span><span class="st">&quot;${BC[0]}&quot;</span>
+echo <span class="st">&quot;$pi&quot;</span>                     <span class="cm"># 3.14159265358979323844</span></code></pre>
+<p>C’est rarement nécessaire, mais c’est le seul moyen, en bash pur, de maintenir une conversation avec un processus persistant.</p>
+<h2 id="étape-7-lorchestration">3.2 Étape 7 : l’orchestration</h2>
+<p>Dans un script, personne n’est devant l’écran : bash décide seul de la suite, d’après le résultat de chaque commande.</p>
+<h3 id="décider-le-code-de-retour-comme-booléen">Décider : le code de retour comme booléen</h3>
+<p>Il n’y a pas de type booléen dans le shell. La condition d’un <code>if</code> est <strong>une commande dont on regarde le code de retour</strong>, et zéro vaut vrai.</p>
+<pre class="code"><code class="langage-bash"><span class="kw">if</span> grep -q <span class="st">&quot;motif&quot;</span> fichier<span class="sy">;</span> <span class="kw">then</span>
+    echo <span class="st">&quot;trouvé&quot;</span>
+<span class="kw">fi</span></code></pre>
+<p>Il n’y a ni crochets ni parenthèses dans cette écriture : <code>grep</code> <em>est</em> la condition. <code>[</code> et <code>[[</code> ne font pas partie de la syntaxe de <code>if</code> : ce sont des commandes de test, que <code>if</code> traite comme n’importe quelle autre.</p>
+<pre class="code"><code class="langage-bash">commande1 <span class="sy">&amp;&amp;</span> commande2       <span class="cm"># commande2 seulement si commande1 réussit</span>
+commande1 <span class="sy">||</span> commande2       <span class="cm"># commande2 seulement si commande1 échoue</span>
+<span class="sy">!</span> commande                   <span class="cm"># inverse le code de retour</span></code></pre>
+<p><strong>Idiomes courants.</strong></p>
+<pre class="code"><code class="langage-bash"><span class="sy">[[</span> -f config<span class="sy">.</span>ini <span class="sy">]]</span> <span class="sy">||</span> { echo <span class="st">&quot;config absente&quot;</span> <span class="sy">&gt;&amp;</span><span class="nb">2</span><span class="sy">;</span> <span class="kw">exit</span> <span class="nb">1</span><span class="sy">;</span> }
+mkdir -p <span class="st">&quot;$rep&quot;</span> <span class="sy">&amp;&amp;</span> cd <span class="st">&quot;$rep&quot;</span>
+grep -q motif fichier <span class="sy">||</span> echo <span class="st">&quot;absent&quot;</span></code></pre>
+<p><code>&amp;&amp;</code> et <code>||</code> ont la même priorité et s’évaluent de gauche à droite : <code>a &amp;&amp; b || c</code> n’est pas un « si-alors-sinon », et <code>c</code> s’exécute aussi si <code>b</code> échoue. Pour un vrai choix, il faut un <code>if</code>.</p>
+<h3 id="test-et"><code>test</code>, <code>[</code> et <code>[[</code></h3>
+<p>Trois formes coexistent, pour des raisons historiques.</p>
+<p><code>test</code> et <code>[</code> sont des <strong>commandes</strong> (internes à bash, mais calquées sur les programmes <code>/bin/test</code> et <code>/bin/[</code>). <code>[[ ]]</code> est une <strong>construction syntaxique</strong> propre à bash, reprise de <code>ksh</code>, et elle apporte plusieurs améliorations qui en font le meilleur choix dans un script bash.</p>
+<p>Comme <code>[[</code> est traité par l’analyseur syntaxique, il échappe au découpage en mots : les chaînes vides et celles qui contiennent des espaces y sont traitées correctement sans guillemets. Avec <code>[</code>, il faut écrire <code>if [ -f "$fichier" ]</code> ; avec <code>[[</code>, <code>if [[ -f $fichier ]]</code> suffit.</p>
+<p>Pour la même raison, <code>[[</code> accepte <code>&amp;&amp;</code> et <code>||</code> pour combiner des tests, et <code>&lt;</code> et <code>&gt;</code> pour comparer des chaînes. <code>[</code> ne le peut pas : c’est une commande ordinaire, et le shell intercepte <code>&amp;&amp;</code>, <code>||</code>, <code>&lt;</code> et <code>&gt;</code> avant de lui transmettre ses arguments.</p>
+<p>Il dispose de l’opérateur <code>=~</code> pour les expressions régulières. Là où <code>[</code> imposait <code>if [ "$reponse" = y -o "$reponse" = yes ]</code>, on écrit :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">if</span> <span class="sy">[[</span> <span class="va">$reponse</span> <span class="sy">=~</span> <span class="sy">^</span>y<span class="sy">(</span>es<span class="sy">)?</span>$ <span class="sy">]];</span> <span class="kw">then</span> … <span class="kw">fi</span></code></pre>
+<p>Les groupes capturés sont en outre disponibles dans <code>BASH_REMATCH</code> : <code>${BASH_REMATCH[1]}</code> vaudrait <code>es</code> si l’utilisateur avait tapé <code>yes</code> en entier.</p>
+<p><code>[[</code> accepte aussi les motifs du <em>globbing</em>, par exemple pour reconnaître plusieurs façons de taper « oui » :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">if</span> <span class="sy">[[</span> <span class="va">$reponse</span> <span class="sy">=</span> y<span class="sy">*</span> <span class="sy">]];</span> <span class="kw">then</span> … <span class="kw">fi</span></code></pre>
+<p>Ces constructions sont propres à bash : un script qui les utilise doit commencer par <code>#!/usr/bin/env bash</code>.</p>
+<p><strong>Comparaison de chaînes</strong> :</p>
+<pre class="code"><code class="langage-bash"><span class="sy">[[</span> a <span class="sy">&gt;</span> b <span class="sy">]]</span> <span class="sy">||</span> echo <span class="st">&quot;a ne vient pas après b&quot;</span>
+<span class="sy">[[</span> az <span class="sy">&lt;</span> za <span class="sy">]]</span> <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;az vient avant za&quot;</span>
+<span class="sy">[[</span> a <span class="sy">=</span> a <span class="sy">]]</span>  <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;a égale a&quot;</span>
+<span class="sy">[[</span> a <span class="sy">!=</span> b <span class="sy">]]</span> <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;a est différent de b&quot;</span>
+<span class="sy">[[</span> -z <span class="va">$s</span> <span class="sy">]]</span>  <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;chaîne vide&quot;</span>
+<span class="sy">[[</span> -n <span class="va">$s</span> <span class="sy">]]</span>  <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;chaîne non vide&quot;</span></code></pre>
+<p>Attention : dans <code>[[ ]]</code>, <code>=</code> compare la partie gauche à un <strong>motif</strong>, et non à un texte littéral. <code>[[ $f = *.txt ]]</code> teste un motif ; <code>[[ $f = "*.txt" ]]</code> compare au texte exact.</p>
+<p><strong>Comparaison d’entiers</strong> :</p>
+<pre class="code"><code class="langage-bash"><span class="sy">[[</span> <span class="nb">5</span> -gt <span class="nb">10</span> <span class="sy">]]</span> <span class="sy">||</span> echo <span class="st">&quot;5 n'est pas supérieur à 10&quot;</span>
+<span class="sy">[[</span> <span class="nb">8</span> -lt <span class="nb">9</span> <span class="sy">]]</span>  <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;8 est inférieur à 9&quot;</span>
+<span class="sy">[[</span> <span class="nb">3</span> -ge <span class="nb">3</span> <span class="sy">]]</span>  <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;supérieur ou égal&quot;</span>
+<span class="sy">[[</span> <span class="nb">3</span> -le <span class="nb">8</span> <span class="sy">]]</span>  <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;inférieur ou égal&quot;</span>
+<span class="sy">[[</span> <span class="nb">5</span> -eq <span class="nb">05</span> <span class="sy">]]</span> <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;5 égale 05&quot;</span>
+<span class="sy">[[</span> <span class="nb">6</span> -ne <span class="nb">20</span> <span class="sy">]]</span> <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;6 est différent de 20&quot;</span>
+
+<span class="cm"># Ou, plus lisible pour des nombres, la commande arithmétique</span>
+<span class="sy">((</span> <span class="nb">5</span> <span class="sy">&gt;</span> <span class="nb">3</span> <span class="sy">))</span> <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;oui&quot;</span></code></pre>
+<p><strong>Tests sur les fichiers</strong> :</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Test</th>
+<th>Vrai si</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>-e</code></td>
+<td>le fichier existe</td>
+</tr>
+<tr class="even">
+<td><code>-f</code></td>
+<td>c’est un fichier ordinaire (ni répertoire, ni périphérique)</td>
+</tr>
+<tr class="odd">
+<td><code>-d</code></td>
+<td>c’est un répertoire</td>
+</tr>
+<tr class="even">
+<td><code>-s</code></td>
+<td>le fichier n’est pas vide</td>
+</tr>
+<tr class="odd">
+<td><code>-r</code>, <code>-w</code>, <code>-x</code></td>
+<td>lisible, inscriptible, exécutable (pour l’utilisateur courant)</td>
+</tr>
+<tr class="even">
+<td><code>-h</code>, <code>-L</code></td>
+<td>c’est un lien symbolique</td>
+</tr>
+<tr class="odd">
+<td><code>-p</code></td>
+<td>c’est un tube nommé</td>
+</tr>
+<tr class="even">
+<td><code>-S</code></td>
+<td>c’est une socket</td>
+</tr>
+<tr class="odd">
+<td><code>-b</code>, <code>-c</code></td>
+<td>périphérique bloc, périphérique caractère</td>
+</tr>
+<tr class="even">
+<td><code>-t</code></td>
+<td>le descripteur est associé à un terminal</td>
+</tr>
+<tr class="odd">
+<td><code>-O</code>, <code>-G</code></td>
+<td>l’utilisateur courant est propriétaire ; le groupe est le sien</td>
+</tr>
+<tr class="even">
+<td><code>-u</code>, <code>-g</code>, <code>-k</code></td>
+<td>bits setuid, setgid, sticky</td>
+</tr>
+<tr class="odd">
+<td><code>-N</code></td>
+<td>modifié depuis sa dernière lecture</td>
+</tr>
+<tr class="even">
+<td><code>f1 -nt f2</code></td>
+<td><code>f1</code> est plus récent que <code>f2</code></td>
+</tr>
+<tr class="odd">
+<td><code>f1 -ot f2</code></td>
+<td><code>f1</code> est plus ancien que <code>f2</code></td>
+</tr>
+<tr class="even">
+<td><code>f1 -ef f2</code></td>
+<td>les deux sont des liens physiques vers le même fichier</td>
+</tr>
+<tr class="odd">
+<td><code>!</code></td>
+<td>inverse le test</td>
+</tr>
+</tbody>
+</table>
+<p><code>[[ -t 1 ]]</code> teste si la sortie standard est un terminal. C’est ainsi qu’un programme décide d’activer ou non la couleur, et c’est pourquoi <code>ls | cat</code> n’affiche pas de couleurs.</p>
+<p><strong>Groupement et combinaisons</strong> :</p>
+<pre class="code"><code class="langage-bash"><span class="sy">[[</span> -n <span class="va">$var</span> <span class="sy">&amp;&amp;</span> -f <span class="va">$var</span> <span class="sy">]]</span> <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;$var est un fichier&quot;</span>
+<span class="sy">[[</span> -b <span class="va">$var</span> <span class="sy">||</span> -c <span class="va">$var</span> <span class="sy">]]</span> <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;$var est un périphérique&quot;</span>
+<span class="sy">[[</span> <span class="va">$var</span> <span class="sy">=</span> img<span class="sy">*</span> <span class="sy">&amp;&amp;</span> <span class="sy">(</span><span class="va">$var</span> <span class="sy">=</span> <span class="sy">*.</span>png <span class="sy">||</span> <span class="va">$var</span> <span class="sy">=</span> <span class="sy">*.</span>jpg<span class="sy">)</span> <span class="sy">]]</span> <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;image img*&quot;</span>
+<span class="sy">[[</span> <span class="va">$(LC_ALL</span><span class="sy">=</span>C date <span class="sy">+</span><span class="st">'%a %d'</span><span class="sy">)</span> <span class="sy">=</span> <span class="st">&quot;Fri 13&quot;</span> <span class="sy">]]</span> <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;vendredi 13 !&quot;</span></code></pre>
+<p>La dernière ligne contient un piège qui reviendra plusieurs fois : comparer une date à du texte oblige à fixer la locale. Sans <code>LC_ALL=C</code>, <code>date</code> écrit <code>ven. 13 nov. 2026</code> sur une machine française et <code>Fri 13 Nov 2026</code> sur une machine anglaise, et le test ne fonctionne que sur la machine où il a été écrit. On fixe donc le format avec <code>LC_ALL=C</code>, et on compare à <code>Fri</code>, la seule valeur sur laquelle on puisse compter. Le message, lui, reste en français.</p>
+<h3 id="les-structures-de-contrôle">Les structures de contrôle</h3>
+<p><strong>Conditionnelle.</strong></p>
+<pre class="code"><code class="langage-bash"><span class="kw">if</span> <span class="sy">[[</span> -f <span class="va">$fichier</span> <span class="sy">]];</span> <span class="kw">then</span>
+    traiter <span class="st">&quot;$fichier&quot;</span>
+<span class="kw">elif</span> <span class="sy">[[</span> -d <span class="va">$fichier</span> <span class="sy">]];</span> <span class="kw">then</span>
+    echo <span class="st">&quot;c'est un répertoire&quot;</span> <span class="sy">&gt;&amp;</span><span class="nb">2</span>
+<span class="kw">else</span>
+    echo <span class="st">&quot;introuvable&quot;</span> <span class="sy">&gt;&amp;</span><span class="nb">2</span>
+<span class="kw">fi</span></code></pre>
+<p><strong>Sélection sur motif</strong>, souvent plus lisible qu’une cascade de <code>if</code> :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">case</span> <span class="st">&quot;$1&quot;</span> <span class="kw">in</span>
+    start<span class="sy">|</span>démarrer<span class="sy">)</span>  demarrer <span class="sy">;;</span>
+    stop<span class="sy">)</span>            arreter <span class="sy">;;</span>
+    re<span class="sy">*)</span>             redemarrer <span class="sy">;;</span>        <span class="cm"># motif glob</span>
+    <span class="st">''</span><span class="sy">)</span>              usage<span class="sy">;</span> <span class="kw">exit</span> <span class="nb">2</span> <span class="sy">;;</span>
+    <span class="sy">*)</span>               echo <span class="st">&quot;inconnu : $1&quot;</span> <span class="sy">&gt;&amp;</span><span class="nb">2</span><span class="sy">;</span> <span class="kw">exit</span> <span class="nb">2</span> <span class="sy">;;</span>
+<span class="kw">esac</span></code></pre>
+<p><strong>Boucles.</strong></p>
+<pre class="code"><code class="langage-bash"><span class="kw">for</span> f <span class="kw">in</span> <span class="sy">*.</span>txt<span class="sy">;</span> <span class="kw">do</span>          <span class="cm"># sur une liste de mots</span>
+    echo <span class="st">&quot;$f&quot;</span>
+<span class="kw">done</span>
+
+<span class="kw">for</span> i <span class="kw">in</span> {<span class="nb">1</span><span class="sy">..</span><span class="nb">10</span>}<span class="sy">;</span> <span class="kw">do</span> …<span class="sy">;</span> <span class="kw">done</span>
+<span class="kw">for</span> <span class="sy">((</span> i <span class="sy">=</span> <span class="nb">0</span><span class="sy">;</span> i <span class="sy">&lt;</span> <span class="nb">10</span><span class="sy">;</span> i<span class="sy">++</span> <span class="sy">));</span> <span class="kw">do</span> …<span class="sy">;</span> <span class="kw">done</span>    <span class="cm"># forme C</span>
+
+<span class="kw">for</span> arg <span class="kw">in</span> <span class="st">&quot;$@&quot;</span><span class="sy">;</span> <span class="kw">do</span> …<span class="sy">;</span> <span class="kw">done</span>          <span class="cm"># sur les arguments, guillemets obligatoires</span>
+
+<span class="kw">while</span> <span class="kw">read</span> -r ligne<span class="sy">;</span> <span class="kw">do</span> …<span class="sy">;</span> <span class="kw">done</span> <span class="sy">&lt;</span> fichier      <span class="cm"># lecture ligne à ligne</span>
+<span class="kw">until</span> ping -c<span class="nb">1</span> -W<span class="nb">1</span> serveur <span class="sy">&amp;&gt;</span>/dev/null<span class="sy">;</span> <span class="kw">do</span> sleep <span class="nb">1</span><span class="sy">;</span> <span class="kw">done</span>   <span class="cm"># attendre</span></code></pre>
+<p><strong>Menu interactif.</strong></p>
+<pre class="code"><code class="langage-bash"><span class="kw">select</span> choix <span class="kw">in</span> pomme poire quitter<span class="sy">;</span> <span class="kw">do</span>
+    <span class="sy">[[</span> <span class="va">$choix</span> <span class="sy">=</span> quitter <span class="sy">]]</span> <span class="sy">&amp;&amp;</span> <span class="kw">break</span>
+    echo <span class="st">&quot;choisi : $choix&quot;</span>
+<span class="kw">done</span></code></pre>
+<p><strong>Sortir d’une boucle.</strong></p>
+<pre class="code"><code class="langage-bash"><span class="kw">break</span>      <span class="cm"># sortir de la boucle</span>
+<span class="kw">continue</span>   <span class="cm"># passer à l'itération suivante</span>
+<span class="kw">break</span> <span class="nb">2</span>    <span class="cm"># sortir de deux niveaux de boucles</span></code></pre>
+<p>Dans la forme correcte de la lecture ligne à ligne, chaque élément évite un piège :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">while</span> <span class="va">IFS</span><span class="sy">=</span> <span class="kw">read</span> -r ligne<span class="sy">;</span> <span class="kw">do</span>
+    <span class="kw">printf</span> <span class="st">'%s</span><span class="sp">\n</span><span class="st">'</span> <span class="st">&quot;$ligne&quot;</span>
+<span class="kw">done</span> <span class="sy">&lt;</span> fichier</code></pre>
+<p><code>IFS=</code> empêche le rognage des espaces en début et fin de ligne. <code>-r</code> empêche l’interprétation des contre-obliques. Et la redirection, plutôt qu’un <code>cat fichier |</code>, évite le sous-shell.</p>
+<p>Dernier détail : si la dernière ligne du fichier n’est pas terminée par un retour à la ligne, <code>read</code> renvoie un code non nul tout en ayant rempli la variable, et la boucle perd cette ligne. Pour la garder :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">while</span> <span class="va">IFS</span><span class="sy">=</span> <span class="kw">read</span> -r ligne <span class="sy">||</span> <span class="sy">[[</span> -n <span class="va">$ligne</span> <span class="sy">]];</span> <span class="kw">do</span> …<span class="sy">;</span> <span class="kw">done</span> <span class="sy">&lt;</span> fichier</code></pre>
+<h3 id="les-fonctions">Les fonctions</h3>
+<pre class="code"><code class="langage-bash"><span class="fn">mon_outil()</span> {
+    <span class="kw">local</span> <span class="kw">source</span><span class="sy">=</span><span class="st">&quot;$1&quot;</span>          <span class="cm"># local : indispensable</span>
+    <span class="kw">local</span> -i <span class="va">compteur</span><span class="sy">=</span><span class="nb">0</span>
+    <span class="kw">local</span> resultat
+
+    <span class="sy">[[</span> -f <span class="va">$source</span> <span class="sy">]]</span> <span class="sy">||</span> { echo <span class="st">&quot;Erreur : $source introuvable&quot;</span> <span class="sy">&gt;&amp;</span><span class="nb">2</span><span class="sy">;</span> <span class="kw">return</span> <span class="nb">1</span><span class="sy">;</span> }
+
+    <span class="va">resultat</span><span class="sy">=</span><span class="va">$(</span>traitement <span class="st">&quot;$source&quot;</span><span class="sy">)</span>
+    <span class="kw">printf</span> <span class="st">'%s</span><span class="sp">\n</span><span class="st">'</span> <span class="st">&quot;$resultat&quot;</span>      <span class="cm"># les données sortent par stdout</span>
+    <span class="kw">return</span> <span class="nb">0</span>                       <span class="cm"># l'état sort par le code de retour</span>
+}
+
+<span class="kw">if</span> <span class="va">valeur</span><span class="sy">=</span><span class="va">$(</span>mon_outil fichier<span class="sy">.</span>txt<span class="sy">);</span> <span class="kw">then</span>
+    echo <span class="st">&quot;ok : $valeur&quot;</span>
+<span class="kw">fi</span></code></pre>
+<p>Trois règles résument leur fonctionnement.</p>
+<p><strong>La portée est globale par défaut.</strong> Une variable affectée dans une fonction modifie la variable globale. Seul <code>local</code> limite la variable à la fonction.</p>
+<pre class="code"><code class="langage-bash"><span class="fn">f()</span> {
+    <span class="va">x</span><span class="sy">=</span><span class="nb">10</span>          <span class="cm"># modifie la variable globale !</span>
+    <span class="kw">local</span> <span class="va">y</span><span class="sy">=</span><span class="nb">20</span>    <span class="cm"># locale à la fonction</span>
+}</code></pre>
+<p>La portée de bash est en outre <em>dynamique</em> et non lexicale : une variable <code>local</code> est visible dans les fonctions appelées depuis celle qui l’a déclarée. C’est pratique, et parfois déroutant.</p>
+<p><strong><code>return</code> renvoie un code, pas une valeur.</strong> Un code de retour est un entier entre 0 et 255. Pour renvoyer des données, la fonction les écrit sur sa sortie standard, et l’appelant les capture.</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Mauvais : passer par une variable globale</span>
+<span class="fn">calculer()</span> { <span class="va">resultat</span><span class="sy">=</span><span class="va">$(</span><span class="sy">(</span><span class="nb">2</span> <span class="sy">+</span> <span class="nb">2</span><span class="sy">));</span> }
+
+<span class="cm"># Bien : stdout pour les données, return pour l'état</span>
+<span class="fn">calculer()</span> { echo <span class="va">$(</span><span class="sy">(</span><span class="nb">2</span> <span class="sy">+</span> <span class="nb">2</span><span class="sy">));</span> }
+<span class="va">valeur</span><span class="sy">=</span><span class="va">$(calculer)</span></code></pre>
+<p><strong>Les arguments sont ceux de la fonction.</strong> Dans une fonction, <code>$1</code>, <code>$@</code>, <code>$#</code> désignent les arguments de la fonction, non ceux du script. <code>$0</code> reste le nom du script.</p>
+<h3 id="les-arguments-du-script">Les arguments du script</h3>
+<p>Pour beaucoup de scripts, la principale entrée, voire la seule, est l’ensemble des arguments reçus sur la ligne de commande. Ils sont placés dans les <strong>paramètres positionnels</strong> : un tableau de chaînes indexé numériquement (en shell POSIX, c’est même le seul tableau disponible). Le premier s’appelle <code>$1</code>, le deuxième <code>$2</code>, et ainsi de suite. Au-delà du neuvième, les accolades sont obligatoires : <code>${10}</code>, <code>${11}</code>. On en a rarement besoin, parce qu’il existe de meilleures façons de les traiter en bloc.</p>
+<pre class="code"><code class="langage-bash">echo <span class="st">&quot;$0&quot;</span>       <span class="cm"># nom du script</span>
+echo <span class="st">&quot;$#&quot;</span>       <span class="cm"># nombre d'arguments</span>
+echo <span class="st">&quot;$1&quot;</span>       <span class="cm"># premier argument</span>
+echo <span class="st">&quot;$@&quot;</span>       <span class="cm"># tous, comme mots distincts — toujours entre guillemets</span>
+echo <span class="st">&quot;$*&quot;</span>       <span class="cm"># tous, fusionnés en une chaîne</span></code></pre>
+<p><code>shift</code> supprime le premier paramètre : <code>$2</code> devient <code>$1</code>, <code>$3</code> devient <code>$2</code>, et ainsi de suite. Cela permet d’écrire une boucle qui traite indéfiniment <code>$1</code>.</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Traitement manuel des options</span>
+<span class="kw">while</span> <span class="sy">[[</span> <span class="va">$#</span> -gt <span class="nb">0</span> <span class="sy">]];</span> <span class="kw">do</span>
+    <span class="kw">case</span> <span class="st">&quot;$1&quot;</span> <span class="kw">in</span>
+        -v<span class="sy">|</span>--verbose<span class="sy">)</span>  <span class="va">verbeux</span><span class="sy">=</span><span class="nb">1</span><span class="sy">;</span> <span class="kw">shift</span> <span class="sy">;;</span>
+        -o<span class="sy">|</span>--output<span class="sy">)</span>   <span class="va">sortie</span><span class="sy">=</span><span class="st">&quot;$2&quot;</span><span class="sy">;</span> <span class="kw">shift</span> <span class="nb">2</span> <span class="sy">;;</span>
+        --<span class="sy">)</span>            <span class="kw">shift</span><span class="sy">;</span> <span class="kw">break</span> <span class="sy">;;</span>
+        -<span class="sy">*)</span>            echo <span class="st">&quot;option inconnue : $1&quot;</span> <span class="sy">&gt;&amp;</span><span class="nb">2</span><span class="sy">;</span> <span class="kw">exit</span> <span class="nb">2</span> <span class="sy">;;</span>
+        <span class="sy">*)</span>             <span class="kw">break</span> <span class="sy">;;</span>
+    <span class="kw">esac</span>
+<span class="kw">done</span>
+<span class="cm"># Ce qui reste dans &quot;$@&quot; est présumé être des noms de fichiers</span></code></pre>
+<p>En pratique, on combine ces techniques. Une boucle traite <code>$1</code> tant qu’il commence par <code>-</code>, ce qui règle les options ; une fois les options consommées, tout ce qui reste dans <code>"$@"</code> est considéré comme un nom de fichier à traiter.</p>
+<p><code>getopts</code> fait le même travail pour les options courtes, de façon plus compacte, mais ne gère pas les options longues :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">while</span> <span class="kw">getopts</span> <span class="st">&quot;:vo:&quot;</span> opt<span class="sy">;</span> <span class="kw">do</span>
+    <span class="kw">case</span> <span class="st">&quot;$opt&quot;</span> <span class="kw">in</span>
+        v<span class="sy">)</span>  <span class="va">verbeux</span><span class="sy">=</span><span class="nb">1</span> <span class="sy">;;</span>
+        o<span class="sy">)</span>  <span class="va">sortie</span><span class="sy">=</span><span class="st">&quot;$OPTARG&quot;</span> <span class="sy">;;</span>
+        <span class="sy">\?)</span> echo <span class="st">&quot;option inconnue : -$OPTARG&quot;</span> <span class="sy">&gt;&amp;</span><span class="nb">2</span><span class="sy">;</span> <span class="kw">exit</span> <span class="nb">2</span> <span class="sy">;;</span>
+        <span class="sy">:)</span>  echo <span class="st">&quot;-$OPTARG attend un argument&quot;</span> <span class="sy">&gt;&amp;</span><span class="nb">2</span><span class="sy">;</span> <span class="kw">exit</span> <span class="nb">2</span> <span class="sy">;;</span>
+    <span class="kw">esac</span>
+<span class="kw">done</span>
+<span class="kw">shift</span> <span class="va">$(</span><span class="sy">(</span>OPTIND - <span class="nb">1</span><span class="sy">))</span></code></pre>
+<blockquote>
+<p><strong>Note.</strong> Quand nous concevons nous-mêmes le flux de données d’un script, la forme des entrées dépend de ce qu’elles contiennent. Pour transmettre des noms de fichiers, les arguments conviennent bien : chacun arrive comme un mot séparé, espaces comprises.</p>
+</blockquote>
+<h3 id="lire-des-données">Lire des données</h3>
+<pre class="code"><code class="langage-bash"><span class="kw">read</span> -r ligne                       <span class="cm"># une ligne depuis stdin</span>
+<span class="kw">read</span> -rp <span class="st">&quot;Votre nom : &quot;</span> nom         <span class="cm"># avec invite</span>
+<span class="kw">read</span> -rs -p <span class="st">&quot;Mot de passe : &quot;</span> mdp   <span class="cm"># sans écho</span>
+<span class="kw">read</span> -rt <span class="nb">5</span> reponse                  <span class="cm"># avec délai d'attente</span>
+<span class="kw">read</span> -rn <span class="nb">1</span> touche                   <span class="cm"># un seul caractère</span>
+
+<span class="kw">read</span> -ra champs <span class="sy">&lt;&lt;&lt;</span> <span class="st">&quot;a:b:c&quot;</span>         <span class="cm"># dans un tableau (IFS s'applique)</span>
+<span class="va">IFS</span><span class="sy">=:</span> <span class="kw">read</span> -r user _ uid _ <span class="sy">&lt;&lt;&lt;</span> <span class="st">&quot;$ligne_passwd&quot;</span>   <span class="cm"># découpage ciblé</span>
+
+mapfile -t lignes <span class="sy">&lt;</span> fichier         <span class="cm"># tout le fichier dans un tableau</span>
+readarray -t lignes <span class="sy">&lt;</span> fichier       <span class="cm"># synonyme</span></code></pre>
+<p>Sans <code>-r</code>, <code>read</code> interprète les contre-obliques et altère les données : on l’ajoute donc presque toujours.</p>
+<h3 id="le-filet-de-sécurité-set--euo-pipefail">Le filet de sécurité : <code>set -euo pipefail</code></h3>
+<pre class="code"><code class="langage-bash"><span class="cm">#!/usr/bin/env bash</span>
+<span class="kw">set</span> -euo pipefail</code></pre>
+<ul>
+<li><code>#!/usr/bin/env bash</code> cherche <code>bash</code> dans <code>PATH</code> au lieu de supposer <code>/bin/bash</code>, ce qui sert sur les BSD, où bash n’est pas dans <code>/bin</code>, et sur macOS, où le bash du système est ancien.</li>
+<li><code>set -e</code> arrête le script à la première commande qui échoue.</li>
+<li><code>set -u</code> provoque une erreur si une variable non définie est utilisée, ce qui attrape les fautes de frappe.</li>
+<li><code>set -o pipefail</code> fait échouer un tube si n’importe laquelle de ses étapes échoue ; sans cela, seul le code de la dernière compte.</li>
+</ul>
+<p>Ces trois options sont le minimum pour un script qui doit tourner sans surveillance. <code>set -e</code>, en particulier, a des comportements qu’il faut connaître.</p>
+<h4 id="pourquoi-set--e-ne-suffit-pas">Pourquoi <code>set -e</code> ne suffit pas</h4>
+<p><code>set -e</code> devait apporter au shell une « détection automatique des erreurs » : arrêter le script dès qu’une erreur survient, pour éviter d’écrire <code>|| exit 1</code> après chaque commande importante. En pratique, cela fonctionne mal.</p>
+<p>Dans un shell, l’essentiel du travail est fait par des programmes externes. Le shell ne peut pas savoir si l’un d’eux a rencontré ce qu’il considère comme une erreur, ni, s’il le savait, si cette erreur justifie d’interrompre tout le script.</p>
+<p>La seule information qu’un programme externe transmet au shell est un code de sortie : par convention, 0 pour le succès, autre chose pour « une erreur quelconque ». Le shell Bourne a donc reçu une option qui vérifie le code de sortie de chaque commande et arrête le script dès que l’un d’eux est non nul : c’est <code>set -e</code>.</p>
+<p>Mais beaucoup de commandes renvoient un code non nul alors qu’il n’y a pas d’erreur. Par exemple :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">if</span> <span class="sy">[</span> -d /foo <span class="sy">];</span> <span class="kw">then</span> …<span class="sy">;</span> <span class="kw">else</span> …<span class="sy">;</span> <span class="kw">fi</span></code></pre>
+<p>Si le répertoire n’existe pas, <code>[</code> renvoie un code non nul, et le script ne doit évidemment pas s’arrêter : la branche <code>else</code> est là pour ça. Les implémenteurs ont donc ajouté des règles spéciales : les commandes qui font partie d’un test <code>if</code> sont exemptées, de même que les commandes d’un tube, sauf la dernière.</p>
+<p>Ces règles sont compliquées, et elles laissent passer des cas très simples. Elles changent aussi d’une version de bash à l’autre, bash cherchant à suivre une définition POSIX elle-même peu claire. Dans un sous-shell, le comportement dépend en plus du mode POSIX.</p>
+<p><code>set -e</code> reste utile, mais il ne remplace pas une vérification explicite là où une erreur compte. Les cas à connaître :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># grep qui ne trouve rien est un échec : le script s'arrête</span>
+grep -q <span class="st">&quot;motif&quot;</span> fichier
+
+<span class="cm"># Formes correctes</span>
+<span class="kw">if</span> grep -q <span class="st">&quot;motif&quot;</span> fichier<span class="sy">;</span> <span class="kw">then</span> echo <span class="st">&quot;trouvé&quot;</span><span class="sy">;</span> <span class="kw">fi</span>
+grep -q <span class="st">&quot;motif&quot;</span> fichier <span class="sy">||</span> <span class="kw">true</span>
+grep -q <span class="st">&quot;motif&quot;</span> fichier <span class="sy">&amp;&amp;</span> traiter <span class="sy">||</span> vrai_echec
+
+<span class="cm"># Une affectation depuis une substitution masque l'échec avec local/declare</span>
+<span class="kw">local</span> <span class="va">v</span><span class="sy">=</span><span class="va">$(commande_qui_echoue)</span>     <span class="cm"># le code de retour est celui de « local » !</span>
+<span class="kw">local</span> v
+<span class="va">v</span><span class="sy">=</span><span class="va">$(commande_qui_echoue)</span>           <span class="cm"># correct : l'échec est vu</span>
+
+<span class="cm"># (( )) renvoie 1 quand le résultat est 0</span>
+<span class="sy">((</span> compteur <span class="sy">=</span> <span class="nb">0</span> <span class="sy">))</span>                 <span class="cm"># « échec » → arrêt du script</span>
+<span class="sy">((</span> compteur <span class="sy">=</span> <span class="nb">0</span> <span class="sy">))</span> <span class="sy">||</span> <span class="kw">true</span></code></pre>
+<p><code>trap … ERR</code> indique où l’erreur s’est produite :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">set</span> -Eeuo pipefail      <span class="cm"># -E : les fonctions héritent du trap ERR</span>
+<span class="kw">trap</span> <span class="st">'echo &quot;Échec ligne $LINENO : $BASH_COMMAND&quot; &gt;&amp;2'</span> ERR</code></pre>
+<h2 id="étape-8-les-signaux-et-le-nettoyage">3.3 Étape 8 : les signaux et le nettoyage</h2>
+<p>Reste à prévoir ce qui se passe quand un script est interrompu : un <kbd>Ctrl-C</kbd>, un <code>kill</code>, une erreur au milieu du travail, alors qu’un fichier temporaire ou un verrou est encore en place.</p>
+<h3 id="les-signaux">Les signaux</h3>
+<p>Un <strong>signal</strong> est une notification asynchrone envoyée à un processus par le noyau ou par un autre processus. C’est le mécanisme de communication le plus simple d’Unix, et le plus ancien.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Signal</th>
+<th>Numéro usuel</th>
+<th>Origine typique</th>
+<th>Interceptable</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>SIGHUP</code></td>
+<td>1</td>
+<td>terminal fermé ; « relis ta configuration »</td>
+<td>oui</td>
+</tr>
+<tr class="even">
+<td><code>SIGINT</code></td>
+<td>2</td>
+<td><kbd>Ctrl-C</kbd></td>
+<td>oui</td>
+</tr>
+<tr class="odd">
+<td><code>SIGQUIT</code></td>
+<td>3</td>
+<td><kbd>Ctrl-\</kbd></td>
+<td>oui</td>
+</tr>
+<tr class="even">
+<td><code>SIGKILL</code></td>
+<td>9</td>
+<td><code>kill -9</code></td>
+<td><strong>non</strong></td>
+</tr>
+<tr class="odd">
+<td><code>SIGTERM</code></td>
+<td>15</td>
+<td><code>kill</code> sans option ; arrêt du système</td>
+<td>oui</td>
+</tr>
+<tr class="even">
+<td><code>SIGSTOP</code></td>
+<td>19</td>
+<td>suspension forcée</td>
+<td><strong>non</strong></td>
+</tr>
+<tr class="odd">
+<td><code>SIGTSTP</code></td>
+<td>20</td>
+<td><kbd>Ctrl-Z</kbd></td>
+<td>oui</td>
+</tr>
+<tr class="even">
+<td><code>SIGCONT</code></td>
+<td>18</td>
+<td><code>fg</code>, <code>bg</code></td>
+<td>oui</td>
+</tr>
+<tr class="odd">
+<td><code>SIGPIPE</code></td>
+<td>13</td>
+<td>écriture dans un tube dont le lecteur est parti</td>
+<td>oui</td>
+</tr>
+<tr class="even">
+<td><code>SIGUSR1</code>, <code>SIGUSR2</code></td>
+<td>10, 12</td>
+<td>à l’usage de l’application</td>
+<td>oui</td>
+</tr>
+</tbody>
+</table>
+<p>Les numéros dépendent de l’architecture, d’où l’usage des noms.</p>
+<p><code>SIGKILL</code> et <code>SIGSTOP</code> ne peuvent être ni interceptés, ni ignorés : le noyau garantit ainsi qu’un processus peut toujours être arrêté. En contrepartie, un processus tué par <code>SIGKILL</code> ne nettoie rien : ses fichiers temporaires restent, ses verrous aussi.</p>
+<p><code>SIGPIPE</code> explique un comportement courant : <code>yes | head -3</code> se termine proprement parce que <code>yes</code>, à la première écriture après la mort de <code>head</code>, reçoit <code>SIGPIPE</code> et meurt. Ce comportement est voulu : il permet aux pipelines de s’arrêter sans que l’amont tourne indéfiniment.</p>
+<h3 id="trap"><code>trap</code></h3>
+<p><code>trap</code> installe un gestionnaire : une commande exécutée à la réception d’un signal.</p>
+<pre class="code"><code class="langage-bash"><span class="kw">trap</span> <span class="st">'commande'</span> SIGNAL…
+<span class="kw">trap</span> -p               <span class="cm"># lister les trappes installées</span>
+<span class="kw">trap</span> - SIGNAL         <span class="cm"># réinitialiser au comportement par défaut</span>
+<span class="kw">trap</span> <span class="st">''</span> SIGNAL        <span class="cm"># ignorer le signal</span></code></pre>
+<p>Bash ajoute quatre pseudo-signaux, qui ne viennent pas du noyau :</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Pseudo-signal</th>
+<th>Déclenchement</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>EXIT</code></td>
+<td>toute sortie du script, quelle qu’en soit la cause</td>
+</tr>
+<tr class="even">
+<td><code>ERR</code></td>
+<td>une commande renvoie un code non nul (selon les règles de <code>set -e</code>)</td>
+</tr>
+<tr class="odd">
+<td><code>DEBUG</code></td>
+<td>avant chaque commande simple</td>
+</tr>
+<tr class="even">
+<td><code>RETURN</code></td>
+<td>au retour d’une fonction ou d’un <code>source</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>EXIT</code> est de loin le plus utile des quatre.</p>
+<h3 id="nettoyer-avant-de-sortir">Nettoyer avant de sortir</h3>
+<pre class="code"><code class="langage-bash"><span class="va">tmpfile</span><span class="sy">=</span><span class="va">$(mktemp)</span>
+<span class="kw">trap</span> <span class="st">'rm -f &quot;$tmpfile&quot;'</span> EXIT
+
+<span class="cm"># Le fichier temporaire est supprimé même en cas d'erreur ou de Ctrl-C</span></code></pre>
+<p><code>EXIT</code> se déclenche à toute sortie du script : normale, sur erreur ou sur signal intercepté. C’est ce qu’il faut pour supprimer les fichiers temporaires et libérer les verrous ou toute autre ressource.</p>
+<p>La forme complète, pour un script qui crée plusieurs ressources :</p>
+<pre class="code"><code class="langage-bash"><span class="cm">#!/usr/bin/env bash</span>
+<span class="kw">set</span> -euo pipefail
+
+<span class="va">tmpdir</span><span class="sy">=</span><span class="va">$(</span>mktemp -d<span class="sy">)</span>
+<span class="va">verrou</span><span class="sy">=</span><span class="st">&quot;/var/lock/monapp.lock&quot;</span>
+
+<span class="fn">nettoyer()</span> {
+    <span class="kw">local</span> <span class="va">code</span><span class="sy">=</span><span class="va">$?</span>                  <span class="cm"># capturer AVANT toute autre commande</span>
+    rm -rf <span class="st">&quot;$tmpdir&quot;</span>
+    rm -f <span class="st">&quot;$verrou&quot;</span>
+    <span class="sy">((</span> code <span class="sy">!=</span> <span class="nb">0</span> <span class="sy">))</span> <span class="sy">&amp;&amp;</span> echo <span class="st">&quot;Interrompu (code $code)&quot;</span> <span class="sy">&gt;&amp;</span><span class="nb">2</span>
+    <span class="kw">return</span> <span class="st">&quot;$code&quot;</span>
+}
+<span class="kw">trap</span> nettoyer EXIT
+<span class="kw">trap</span> <span class="st">'echo &quot;Interruption demandée&quot; &gt;&amp;2; exit 130'</span> INT TERM
+
+<span class="cm"># … corps du script …</span></code></pre>
+<p>Quatre précautions évitent des erreurs fréquentes :</p>
+<p><strong>Capturer <code>$?</code> en première ligne du gestionnaire.</strong> La moindre commande l’écrase, <code>echo</code> compris.</p>
+<p><strong>Rendre le nettoyage idempotent.</strong> Il peut être appelé plus d’une fois, par exemple une fois pour <code>INT</code> et une fois pour <code>EXIT</code>. <code>rm -f</code> et <code>rm -rf</code> ne protestent pas sur un fichier absent ; une suppression plus élaborée doit vérifier.</p>
+<p><strong>Ne pas supposer que les variables sont définies.</strong> Une interruption précoce peut déclencher <code>EXIT</code> avant que <code>tmpdir</code> n’ait une valeur. Avec <code>set -u</code>, le gestionnaire échoue alors lui-même. On écrit donc <code>rm -rf "${tmpdir:-}"</code>, ou on installe le <code>trap</code> après l’affectation.</p>
+<p><strong>Terminer avec le bon code.</strong> Un processus tué par le signal N doit sortir avec 128 + N (130 pour <code>SIGINT</code>). Les outils qui appellent le script comptent sur cette convention pour distinguer une interruption d’un échec.</p>
+<p>Enfin, un <code>trap</code> ne s’exécute pas au milieu d’une commande externe bloquante : bash attend la fin de la commande en cours avant de traiter le signal. Un script en plein <code>sleep 300</code> ne réagit pas immédiatement à <kbd>Ctrl-C</kbd>. Quand la réactivité compte, on lance la commande longue en arrière-plan et on l’attend avec <code>wait</code>, qui est, lui, interrompu par un signal.</p>
+<h2 id="récapitulatif-des-bonnes-pratiques">3.4 Récapitulatif des bonnes pratiques</h2>
+<p>Cette section réunit les recommandations des trois chapitres consacrés à bash.</p>
+<h3 id="en-tête">En-tête</h3>
+<pre class="code"><code class="langage-bash"><span class="cm">#!/usr/bin/env bash</span>
+<span class="kw">set</span> -euo pipefail
+<span class="va">IFS</span><span class="sy">=</span>$<span class="st">'</span><span class="sp">\n\t</span><span class="st">'</span>          <span class="cm"># optionnel : IFS restreint, pour un découpage plus sûr</span>
+<span class="kw">export</span> <span class="va">LC_ALL</span><span class="sy">=</span>C<span class="sy">.</span>UTF-<span class="nb">8</span></code></pre>
+<h3 id="variables">Variables</h3>
+<p>Protéger les expansions par des guillemets :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Mal</span>
+rm <span class="va">$fichier</span>
+cp <span class="va">$src</span> <span class="va">$dst</span>
+
+<span class="cm"># Bien</span>
+rm <span class="st">&quot;$fichier&quot;</span>
+cp <span class="st">&quot;$src&quot;</span> <span class="st">&quot;$dst&quot;</span></code></pre>
+<p>Conventions de nommage :</p>
+<table>
+<thead>
+<tr class="header">
+<th>Portée</th>
+<th>Convention</th>
+<th>Exemple</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>variables d’environnement</td>
+<td>MAJUSCULES</td>
+<td><code>DATABASE_URL</code></td>
+</tr>
+<tr class="even">
+<td>variables du script</td>
+<td>minuscules</td>
+<td><code>nb_lignes</code></td>
+</tr>
+<tr class="odd">
+<td>variables de fonction</td>
+<td><code>local</code> + minuscules</td>
+<td><code>local resultat</code></td>
+</tr>
+</tbody>
+</table>
+<p>Les majuscules sont à éviter pour les variables internes : elles risquent d’écraser <code>PATH</code>, <code>HOME</code> ou <code>IFS</code>.</p>
+<h3 id="fichiers-et-chemins">Fichiers et chemins</h3>
+<pre class="code"><code class="langage-bash"><span class="cm"># Toujours mktemp, jamais un nom fixe</span>
+<span class="va">tmpfile</span><span class="sy">=</span><span class="va">$(mktemp)</span>
+<span class="va">tmpdir</span><span class="sy">=</span><span class="va">$(</span>mktemp -d<span class="sy">)</span>
+<span class="kw">trap</span> <span class="st">'rm -rf &quot;$tmpfile&quot; &quot;$tmpdir&quot;'</span> EXIT</code></pre>
+<p>Un nom fixe comme <code>/tmp/monscript.tmp</code> ouvre une vulnérabilité par lien symbolique et casse dès que deux instances tournent en parallèle.</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># Répertoire du script lui-même</span>
+<span class="va">SCRIPT_DIR</span><span class="sy">=</span><span class="va">$(</span>cd -- <span class="st">&quot;$(dirname -- &quot;</span><span class="va">${BASH_SOURCE[0]}</span><span class="st">&quot;)&quot;</span> <span class="sy">&amp;&amp;</span> pwd<span class="sy">)</span>
+<span class="va">config</span><span class="sy">=</span><span class="st">&quot;$SCRIPT_DIR/config.ini&quot;</span>
+
+<span class="cm"># Fichiers dont le nom commence par un tiret</span>
+rm <span class="st">&quot;$fichier&quot;</span>      <span class="cm"># si fichier vaut &quot;-rf /&quot;, catastrophe</span>
+rm -- <span class="st">&quot;$fichier&quot;</span>   <span class="cm"># « -- » marque la fin des options</span></code></pre>
+<h3 id="sécurité">Sécurité</h3>
+<pre class="code"><code class="langage-bash"><span class="cm"># Ne jamais eval des données externes</span>
+<span class="kw">eval</span> <span class="st">&quot;commande=$entree&quot;</span>      <span class="cm"># si entree contient $(rm -rf ~), c'est exécuté</span>
+
+<span class="cm"># Alternative : un tableau pour les arguments dynamiques</span>
+<span class="va">args</span><span class="sy">=()</span>
+args<span class="sy">+=(</span>--port <span class="st">&quot;$port&quot;</span><span class="sy">)</span>
+args<span class="sy">+=(</span>--host <span class="st">&quot;$hote&quot;</span><span class="sy">)</span>
+commande <span class="st">&quot;${args[@]}&quot;</span>
+
+<span class="cm"># Valider avant d'utiliser</span>
+<span class="sy">[[</span> <span class="va">$nom_fichier</span> <span class="sy">=~</span> <span class="sy">^[</span>a-zA-Z<span class="nb">0</span>-<span class="nb">9</span><span class="sy">.</span>_-<span class="sy">]+</span>$ <span class="sy">]]</span> <span class="sy">||</span> <span class="kw">exit</span> <span class="nb">1</span></code></pre>
+<h3 id="débogage">Débogage</h3>
+<pre class="code"><code class="langage-bash">bash -n script<span class="sy">.</span>sh        <span class="cm"># vérifier la syntaxe sans exécuter</span>
+bash -x script<span class="sy">.</span>sh        <span class="cm"># tracer l'exécution</span>
+shellcheck script<span class="sy">.</span>sh     <span class="cm"># analyse statique</span>
+
+<span class="kw">set</span> -x                   <span class="cm"># activer la trace dans le script</span>
+commande_suspecte
+<span class="kw">set</span> <span class="sy">+</span>x
+
+<span class="cm"># Une trace lisible</span>
+<span class="kw">export</span> <span class="va">PS4</span><span class="sy">=</span><span class="st">'+ ${BASH_SOURCE##*/}:${LINENO}: ${FUNCNAME[0]:-main}: '</span></code></pre>
+<h3 id="la-liste-de-contrôle">La liste de contrôle</h3>
+<ul class="task-list">
+<li><label><input type="checkbox" />shebang <code>#!/usr/bin/env bash</code></label></li>
+<li><label><input type="checkbox" /><code>set -euo pipefail</code> en tête</label></li>
+<li><label><input type="checkbox" />toutes les expansions protégées par des guillemets</label></li>
+<li><label><input type="checkbox" />fichiers temporaires par <code>mktemp</code>, avec <code>trap … EXIT</code></label></li>
+<li><label><input type="checkbox" />messages d’erreur sur <code>stderr</code> (<code>&gt;&amp;2</code>)</label></li>
+<li><label><input type="checkbox" />codes de sortie significatifs (0, 1, 2, 128+N)</label></li>
+<li><label><input type="checkbox" /><code>shellcheck</code> ne remonte aucun avertissement</label></li>
+<li><label><input type="checkbox" />testé avec des noms de fichiers contenant des espaces et des accents</label></li>
+<li><label><input type="checkbox" />testé avec <code>LANG=C</code> si le script manipule du texte non ASCII</label></li>
+</ul>
+<h2 id="les-limites-de-bash">3.5 Les limites de bash</h2>
+<p>Comme le rappelle <em>Le shell et la session</em>, bash est un langage d’<strong>ordonnancement de commandes</strong>, et non un langage généraliste comme Java ou Python. C’est ainsi qu’il faut évaluer ses forces et ses faiblesses : on ne lui demande pas de calculer, mais de faire travailler d’autres programmes.</p>
+<h3 id="ce-que-bash-fait-mieux">Ce que bash fait mieux</h3>
+<p>Bash sert d’abord à assembler des programmes spécialisés. Un enchaînement comme :</p>
+<pre class="code"><code class="langage-bash">grep ERREUR journal <span class="sy">|</span> cut -d<span class="st">' '</span> -f<span class="nb">4</span> <span class="sy">|</span> sort <span class="sy">|</span> uniq -c <span class="sy">|</span> sort -rn</code></pre>
+<p>tient en une ligne, là où Python demanderait une vingtaine de lignes. Bash n’y fait aucun calcul : il relie des outils qui font le travail.</p>
+<p>Il a aussi trois avantages :</p>
+<ul>
+<li><strong>L’interactivité.</strong> Le shell sert lui-même de boucle d’évaluation interactive (REPL). On construit le pipeline commande par commande, on voit le résultat de chaque étape, puis la ligne devient un script sans traduction ni cycle éditer-compiler-exécuter.</li>
+<li><strong>La disponibilité.</strong> Bash est présent presque partout, sans environnement d’exécution ni bibliothèque à installer. Pour l’amorçage d’un système, l’administration, les conteneurs ou l’intégration continue, cela compte beaucoup.</li>
+<li><strong>L’accès direct au système.</strong> Processus, redirections, descripteurs de fichiers, signaux, codes de retour, contrôle des tâches : bash manipule directement ces notions, là où un langage généraliste passe par des bibliothèques.</li>
+</ul>
+<h3 id="ses-limites">Ses limites</h3>
+<p>Elles apparaissent toutes dès qu’on lui demande de faire le travail lui-même au lieu de l’ordonnancer.</p>
+<ul>
+<li><strong>Des types et des structures de données minimaux.</strong> Tout est chaîne. Les tableaux existent, et les tableaux associatifs depuis bash 4, mais ils ne s’imbriquent pas : impossible de représenter directement des données structurées. Pour du JSON, il faut <code>jq</code>.</li>
+<li><strong>Une arithmétique limitée.</strong> <code>$(( ))</code> ne connaît que les entiers ; pour les nombres à virgule, il faut <code>bc</code> ou <code>awk</code>.</li>
+<li><strong>Le <em>quoting</em> et le découpage en mots.</strong> C’est la première source de bugs : entre <code>rm $fichier</code> et <code>rm "$fichier"</code>, il suffit d’une espace dans un nom ou d’un motif mal protégé pour que le comportement change sans avertissement.</li>
+<li><strong>Une gestion d’erreurs sommaire.</strong> Codes de retour, <code>set -e</code> et ses exceptions, <code>trap</code> : ni exceptions au sens des langages généralistes, ni pile d’appels, et un débogage laborieux.</li>
+<li><strong>Un mauvais passage à l’échelle.</strong> Au-delà de cent à deux cents lignes, un script devient difficile à lire, à tester et à maintenir : pas de modules, pas de véritables espaces de noms, des fonctions qui ne « retournent » que par la sortie standard ou un code, peu d’outils de test.</li>
+<li><strong>La lenteur du calcul.</strong> Chaque appel de commande coûte un <code>fork()</code>. Une boucle qui lance un sous-processus à chaque itération est plus lente de plusieurs ordres de grandeur qu’un langage compilé, et même que Python.</li>
+<li><strong>Une portabilité en trompe-l’œil.</strong> bash, POSIX <code>sh</code> et <code>dash</code> ne se comportent pas de la même façon, pas plus que les versions GNU et BSD de <code>sed</code>, <code>date</code> ou <code>readlink</code>. Un script qui fonctionne sur une machine doit être essayé sur les autres.</li>
+</ul>
+<h3 id="quand-changer-doutil">Quand changer d’outil</h3>
+<p>En pratique, quand un script dépasse la centaine de lignes, ou qu’il lui faut des tableaux d’enregistrements, de l’arithmétique sérieuse ou une vraie gestion d’erreurs, il vaut mieux le réécrire dans un langage généraliste. Bash convient tant que la tâche consiste à <em>ordonnancer des programmes existants</em> autour de flux de texte ; on passe à <code>awk</code>, Perl ou Python dès qu’il faut de la <em>logique</em> et des <em>données structurées</em>.</p>
+<h3 id="bash-ou-sh">Bash ou <code>sh</code> ?</h3>
+<p>Avec <code>#!/bin/sh</code> en première ligne, les extensions de bash sont interdites. Sur Debian et Ubuntu, <code>/bin/sh</code> est <code>dash</code>, qui n’en accepte aucune.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Fonctionnalité</th>
+<th>Spécifique à bash</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>tableaux <code>()</code></td>
+<td>oui</td>
+</tr>
+<tr class="even">
+<td><code>[[ ]]</code></td>
+<td>oui</td>
+</tr>
+<tr class="odd">
+<td><code>$'…'</code></td>
+<td>oui</td>
+</tr>
+<tr class="even">
+<td>substitution de processus <code>&lt;()</code></td>
+<td>oui</td>
+</tr>
+<tr class="odd">
+<td>arithmétique <code>(( ))</code></td>
+<td>oui</td>
+</tr>
+<tr class="even">
+<td>chaîne en place <code>&lt;&lt;&lt;</code></td>
+<td>oui</td>
+</tr>
+<tr class="odd">
+<td><code>declare</code></td>
+<td>oui (<code>local</code> existe en pratique dans <code>sh</code>)</td>
+</tr>
+<tr class="even">
+<td><code>local</code></td>
+<td>disponible partout en pratique, hors POSIX stricto sensu</td>
+</tr>
+<tr class="odd">
+<td>documents en place <code>&lt;&lt;</code>, <code>&lt;&lt;-</code></td>
+<td><strong>non</strong> (POSIX)</td>
+</tr>
+</tbody>
+</table>
+<p>On choisit donc <code>#!/usr/bin/env bash</code> dès qu’on utilise l’une de ces fonctionnalités, et <code>#!/bin/sh</code> seulement quand la portabilité est un objectif, en vérifiant alors le script avec <code>shellcheck -s sh</code>.</p>
+<h2 id="pour-aller-plus-loin">Pour aller plus loin</h2>
+<p><strong>Références normatives</strong></p>
+<ul>
+<li>Le manuel GNU Bash : <a href="https://www.gnu.org/software/bash/manual/" class="uri">https://www.gnu.org/software/bash/manual/</a></li>
+<li>La page de manuel : <code>man bash</code>, et <code>help</code> pour les commandes internes</li>
+<li>POSIX, <em>Shell Command Language</em> : <a href="https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html" class="uri">https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html</a></li>
+</ul>
+<p><strong>Guides de qualité</strong></p>
+<ul>
+<li>Greg’s Wiki, et en particulier <em>BashGuide</em>, <em>BashFAQ</em> et <em>BashPitfalls</em> : <a href="https://mywiki.wooledge.org/" class="uri">https://mywiki.wooledge.org/</a>, la meilleure source sur les pièges du shell</li>
+<li><em>Advanced Bash-Scripting Guide</em> : <a href="https://tldp.org/LDP/abs/html/" class="uri">https://tldp.org/LDP/abs/html/</a>, exhaustif, mais à lire avec prudence : certains exemples sont datés</li>
+<li><code>shellcheck</code> : <a href="https://www.shellcheck.net/" class="uri">https://www.shellcheck.net/</a></li>
+</ul>
+<p><strong>Livres</strong></p>
+<ul>
+<li>Brian W. Kernighan et Rob Pike, <em>The Unix Programming Environment</em>, Prentice Hall, 1984. L’ancêtre direct de cette partie, et le livre qui a fixé la façon d’en parler : le shell présenté comme un ordonnanceur de commandes, les filtres, puis la construction d’outils complets. Les exemples sont en <code>sh</code> et non en bash, et c’est instructif : presque tout fonctionne encore tel quel, et ce qui a changé se voit d’un coup d’œil.</li>
+<li>Dale Dougherty et Tim O’Reilly, <em>Unix Text Processing</em>, Hayden Books, 1987. Pour la suite du parcours plutôt que pour le shell lui-même : il mène la chaîne du texte jusqu’au document imprimé. La partie consacrée à groff le détaille, et sa version 1.0 est librement distribuable.</li>
+</ul>
+<p><strong>Les outils que bash ordonnance</strong></p>
+<ul>
+<li>GNU Coreutils : <a href="https://www.gnu.org/software/coreutils/manual/" class="uri">https://www.gnu.org/software/coreutils/manual/</a></li>
+<li>GNU Awk : <a href="https://www.gnu.org/software/gawk/manual/" class="uri">https://www.gnu.org/software/gawk/manual/</a></li>
+<li>GNU Sed : <a href="https://www.gnu.org/software/sed/" class="uri">https://www.gnu.org/software/sed/</a></li>
+</ul>
+
+<nav class="livre-nav"><a class="prec" href="chapitre-02-redirections-tubes.html">← Chapitre 2 — Redirections et tubes</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-2.html">Partie II — Les outils en ligne de commande →</a></nav>
+</div>{% endraw %}

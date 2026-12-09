@@ -1,0 +1,721 @@
+---
+layout: livre
+title: "Chapitre 5 — grep, sed et awk"
+permalink: /livre/chapitre-05-grep-sed-awk.html
+---
+{% raw %}<link rel="stylesheet" href="livre.css">
+<div class="livre tex2jax_ignore" lang="fr">
+<nav class="livre-nav"><a class="prec" href="chapitre-04-texte-interface.html">← Chapitre 4 — Le texte, les filtres et les motifs</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-06-fichiers-formats.html">Chapitre 6 — Fichiers, formats et objets →</a></nav>
+<h1 class="titre-livre page-title">Chapitre 5 — grep, sed et awk</h1>
+<p>Trois outils font l’essentiel du travail sur le texte, et chacun a son rôle : <code>grep</code> choisit les lignes à garder, <code>sed</code> les modifie, <code>awk</code> les découpe en champs pour calculer dessus. Chacun est un petit langage, et chacun a des limites qu’il vaut mieux connaître.</p>
+<h2 id="garder-ou-jeter-des-lignes-grep">5.1 Garder ou jeter des lignes : <code>grep</code></h2>
+<p><code>grep</code> pose une seule question à chaque ligne : correspond-elle au motif ? Son nom vient d’une commande de l’éditeur <code>ed</code> qui faisait déjà cela, <code>g/re/p</code> (<em>globally search a regular expression and print</em>). Cinquante ans plus tard, elle s’écrit toujours de la même façon.</p>
+<h3 id="les-options-utiles">Les options utiles</h3>
+<pre class="code"><code class="langage-bash">grep motif fichier              <span class="cm"># lignes correspondantes</span>
+grep -i motif fichier           <span class="cm"># insensible à la casse</span>
+grep -v motif fichier           <span class="cm"># inverser : les lignes qui ne correspondent pas</span>
+grep -n motif fichier           <span class="cm"># avec le numéro de ligne</span>
+grep -c motif fichier           <span class="cm"># compter les lignes correspondantes</span>
+grep -l motif <span class="sy">*.</span>txt             <span class="cm"># seulement les noms de fichiers</span>
+grep -L motif <span class="sy">*.</span>txt             <span class="cm"># les fichiers qui ne correspondent pas</span>
+grep -o motif fichier           <span class="cm"># seulement la partie correspondante</span>
+grep -w mot fichier             <span class="cm"># mot entier</span>
+grep -x ligne fichier           <span class="cm"># ligne entière</span>
+grep -q motif fichier           <span class="cm"># rien afficher, répondre par le code de retour</span>
+grep -r motif repertoire<span class="sy">/</span>       <span class="cm"># récursif</span>
+grep -E <span class="st">'a|b'</span> fichier           <span class="cm"># regex étendue</span>
+grep -F <span class="st">'chaîne'</span> fichier        <span class="cm"># chaîne littérale, pas de regex</span>
+grep -P <span class="st">'</span><span class="sp">\d</span><span class="st">+'</span> fichier           <span class="cm"># regex Perl</span>
+grep -A<span class="nb">3</span> -B<span class="nb">3</span> motif fichier      <span class="cm"># 3 lignes après, 3 avant</span>
+grep -C<span class="nb">3</span> motif fichier          <span class="cm"># 3 lignes de contexte des deux côtés</span>
+grep -m<span class="nb">5</span> motif fichier          <span class="cm"># s'arrêter après 5 correspondances</span>
+grep -f motifs<span class="sy">.</span>txt fichier      <span class="cm"># lire les motifs dans un fichier</span></code></pre>
+<p>Quatre de ces options méritent un exemple.</p>
+<p><strong><code>-q</code>, pour tester.</strong> <code>grep -q</code> n’affiche rien et renvoie 0 s’il a trouvé. C’est la bonne façon d’écrire un test dans un script, et il s’arrête à la première correspondance au lieu de lire tout le fichier :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">if</span> grep -q <span class="st">&quot;^PRETS=oui&quot;</span> /etc/application<span class="sy">.</span>conf<span class="sy">;</span> <span class="kw">then</span>
+    demarrer_le_service
+<span class="kw">fi</span></code></pre>
+<p><strong><code>-o</code>, pour extraire.</strong> Au lieu de la ligne, <code>grep -o</code> affiche la portion qui correspond, une par ligne. Associé à <code>-P</code>, cela remplace souvent un <code>sed</code> complet :</p>
+<pre class="code"><code class="langage-bash">grep -oP <span class="st">'</span><span class="sp">\b\d</span><span class="st">{1,3}(</span><span class="sp">\.\d</span><span class="st">{1,3}){3}</span><span class="sp">\b</span><span class="st">'</span> journal<span class="sy">.</span>log <span class="sy">|</span> sort -u   <span class="cm"># les IPv4 du journal</span>
+grep -oE <span class="st">'[[:alnum:]._%+-]+@[[:alnum:].-]+'</span> courriers<span class="sy">.</span>txt    <span class="cm"># les adresses</span></code></pre>
+<p><strong><code>-F</code>, pour chercher une chaîne littérale.</strong> Sans expression régulière à compiler, <code>grep -F</code> est nettement plus rapide, et il n’y a pas de surprise : un point reste un point.</p>
+<pre class="code"><code class="langage-bash">grep -F <span class="st">'198.51.100.1'</span> access<span class="sy">.</span>log   <span class="cm"># pas d'interprétation du point</span>
+grep -Ff ips_a_bannir<span class="sy">.</span>txt access<span class="sy">.</span>log  <span class="cm"># des milliers de motifs littéraux</span></code></pre>
+<p>La combinaison <code>-Ff</code> sert pour les longues listes de motifs : <code>grep</code> construit un seul automate pour tous les motifs du fichier et ne lit l’entrée qu’une fois. Comparer dix mille adresses à un journal d’un million de lignes prend quelques secondes, là où une boucle shell prendrait des heures.</p>
+<p><strong><code>-r</code> avec <code>--include</code>, pour fouiller un dépôt.</strong></p>
+<pre class="code"><code class="langage-bash">grep -rn --include<span class="sy">=</span><span class="st">'*.py'</span> <span class="st">'def traiter'</span> <span class="sy">.</span>
+grep -rn --exclude-dir<span class="sy">=.</span>git <span class="st">'TODO'</span> <span class="sy">.</span>
+grep -rl <span class="st">'ancienne_fonction'</span> src<span class="sy">/</span> <span class="sy">|</span> xargs sed -i <span class="st">'s/ancienne_fonction/nouvelle/g'</span></code></pre>
+<p>La dernière ligne fait un remplacement global dans un projet : <code>grep -rl</code> donne la liste des fichiers concernés, et <code>xargs sed -i</code> les modifie. Beaucoup d’éditeurs proposent la même chose dans un menu.</p>
+<h3 id="ce-que-grep-ne-fait-pas">Ce que <code>grep</code> ne fait pas</h3>
+<p><code>grep</code> travaille <strong>ligne par ligne</strong>. Un motif qui s’étend sur deux lignes lui échappe, et comme il ne garde aucun état, il ne peut pas afficher « la ligne qui suit la troisième occurrence », ni « les lignes entre tel marqueur et tel autre ».</p>
+<p>Pour cela, il faut <code>sed</code> ou <code>awk</code>. On peut résumer ainsi la répartition :</p>
+<table>
+<thead>
+<tr class="header">
+<th>Besoin</th>
+<th>Outil</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Garder ou jeter des lignes selon un motif</td>
+<td><code>grep</code></td>
+</tr>
+<tr class="even">
+<td>Modifier le contenu des lignes</td>
+<td><code>sed</code></td>
+</tr>
+<tr class="odd">
+<td>Travailler sur des plages entre deux marqueurs</td>
+<td><code>sed</code> ou <code>awk</code></td>
+</tr>
+<tr class="even">
+<td>Travailler champ par champ</td>
+<td><code>awk</code></td>
+</tr>
+<tr class="odd">
+<td>Compter, agréger, calculer</td>
+<td><code>awk</code></td>
+</tr>
+<tr class="even">
+<td>Mémoriser quelque chose d’une ligne à l’autre</td>
+<td><code>awk</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="les-variantes-modernes">Les variantes modernes</h3>
+<p><code>ripgrep</code> (<code>rg</code>), <code>ugrep</code> et <code>ag</code> sont des réécritures de <code>grep</code>, plus rapides sur une arborescence parce qu’ils travaillent en parallèle et tiennent compte de <code>.gitignore</code>. Pour chercher dans du code, ils valent la peine d’être installés.</p>
+<p>Dans un script destiné à durer, on garde pourtant <code>grep</code> : il est présent partout, son comportement est normalisé par POSIX, et il n’ignore aucun fichier de lui-même, ce qu’on attend d’un outil appelé par un programme.</p>
+<h2 id="éditer-un-flux-sed">5.2 Éditer un flux : <code>sed</code></h2>
+<p><code>sed</code> est un éditeur de texte sans écran. Il lit un flux, applique un programme d’édition à chaque ligne et écrit le résultat. Il descend directement de l’éditeur <code>ed</code>, dont il reprend la syntaxe des commandes, d’où son aspect concis et un peu hermétique.</p>
+<p>C’est le seul outil qui permette de modifier du texte au milieu d’un pipeline, sans fichier temporaire et sans charger le fichier en mémoire, quelle que soit la taille du flux.</p>
+<h3 id="le-modèle-dexécution">Le modèle d’exécution</h3>
+<p>Pour comprendre <code>sed</code>, il faut connaître la boucle qu’il exécute pour chaque ligne d’entrée :</p>
+<ol type="1">
+<li>lire la ligne suivante dans l’<strong>espace de travail</strong> (<em>pattern space</em>), sans son saut de ligne ;</li>
+<li>appliquer, dans l’ordre, chaque commande du programme dont l’adresse correspond ;</li>
+<li>afficher l’espace de travail, sauf si <code>-n</code> a été demandé ;</li>
+<li>vider l’espace de travail ;</li>
+<li>recommencer.</li>
+</ol>
+<p>Ce modèle explique la plupart des comportements surprenants de <code>sed</code>.</p>
+<p>D’abord, <strong>toutes les commandes travaillent sur le même espace de travail.</strong> <code>sed 's/a/b/; s/b/c/'</code> transforme <code>a</code> en <code>c</code>, parce que la deuxième substitution voit le résultat de la première. C’est voulu, mais on s’y laisse prendre quand on écrit deux substitutions à la suite sans y penser.</p>
+<p>Ensuite, <strong><code>sed</code> ne voit qu’une ligne à la fois</strong>, sauf si on utilise <code>N</code>, <code>n</code>, <code>H</code>, <code>G</code> ou <code>x</code>, décrits plus loin.</p>
+<p>Il existe un second tampon, l’<strong>espace de réserve</strong> (<em>hold space</em>), jamais affiché, qui est conservé d’une ligne à l’autre. C’est la seule mémoire de <code>sed</code>.</p>
+<figure class="figure"><img src="figures/cycle-sed.svg" alt="Le cycle de `sed` : espace de travail et espace de réserve" style="width:810px"><figcaption>Le cycle de `sed` : espace de travail et espace de réserve</figcaption></figure>
+<h3 id="la-substitution">La substitution</h3>
+<p>La commande <code>s</code> représente l’essentiel de l’usage de <code>sed</code>.</p>
+<pre class="code"><code class="langage-bash">sed <span class="st">'s/ancien/nouveau/'</span> fichier       <span class="cm"># première occurrence de chaque ligne</span>
+sed <span class="st">'s/ancien/nouveau/g'</span> fichier      <span class="cm"># toutes les occurrences</span>
+sed <span class="st">'s/ancien/nouveau/2'</span> fichier      <span class="cm"># la deuxième occurrence seulement</span>
+sed <span class="st">'s/ancien/nouveau/3g'</span> fichier     <span class="cm"># de la troisième à la fin</span>
+sed <span class="st">'s/ancien/nouveau/I'</span> fichier      <span class="cm"># insensible à la casse (GNU)</span>
+sed <span class="st">'s/ancien/nouveau/w trace.txt'</span> f  <span class="cm"># écrire les lignes modifiées dans un fichier</span>
+sed <span class="st">'s/ancien/nouveau/p'</span> fichier      <span class="cm"># afficher les lignes modifiées (avec -n)</span></code></pre>
+<p>Dans le remplacement, <code>&amp;</code> représente tout ce qui a été reconnu, et <code>\1</code> à <code>\9</code> les groupes capturés :</p>
+<pre class="code"><code>$ echo &quot;jean dupont&quot; | sed -E 's/(\w+) (\w+)/\2, \1/'
+dupont, jean</code></pre>
+<pre class="code"><code class="langage-bash">sed -E <span class="st">'s/[0-9]+/[&amp;]/g'</span> fichier         <span class="cm"># encadrer chaque nombre</span>
+sed -E <span class="st">'s/^/&gt; /'</span> message<span class="sy">.</span>txt            <span class="cm"># citer un message</span>
+sed -E <span class="st">'s/$/;/'</span> lignes<span class="sy">.</span>txt              <span class="cm"># ajouter un point-virgule</span></code></pre>
+<p>GNU sed ajoute les conversions de casse, qui respectent la locale, contrairement à <code>tr</code> :</p>
+<pre class="code"><code>$ echo &quot;café&quot; | sed 's/.*/\U&amp;/'
+CAFÉ</code></pre>
+<table>
+<thead>
+<tr class="header">
+<th>Séquence</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>\U</code>, <code>\L</code></td>
+<td>tout en majuscules, en minuscules, jusqu’à <code>\E</code></td>
+</tr>
+<tr class="even">
+<td><code>\u</code>, <code>\l</code></td>
+<td>le caractère suivant seulement</td>
+</tr>
+<tr class="odd">
+<td><code>\E</code></td>
+<td>fin de la conversion</td>
+</tr>
+</tbody>
+</table>
+<p>Le délimiteur de <code>s</code> n’est pas forcément <code>/</code>, ce qui rend lisibles les substitutions sur des chemins :</p>
+<pre class="code"><code class="langage-bash">sed <span class="st">'s|/usr/local/bin|/opt/bin|g'</span> script<span class="sy">.</span>sh      <span class="cm"># au lieu de s/\/usr\/local…</span>
+sed <span class="st">'s#http://#https://#g'</span> config<span class="sy">.</span>txt</code></pre>
+<h3 id="les-adresses">Les adresses</h3>
+<p>Chaque commande peut être restreinte à certaines lignes.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Adresse</th>
+<th>Sélectionne</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>5</code></td>
+<td>la ligne 5</td>
+</tr>
+<tr class="even">
+<td><code>$</code></td>
+<td>la dernière ligne</td>
+</tr>
+<tr class="odd">
+<td><code>5,10</code></td>
+<td>les lignes 5 à 10</td>
+</tr>
+<tr class="even">
+<td><code>5,$</code></td>
+<td>de la ligne 5 à la fin</td>
+</tr>
+<tr class="odd">
+<td><code>/motif/</code></td>
+<td>les lignes correspondant au motif</td>
+</tr>
+<tr class="even">
+<td><code>/debut/,/fin/</code></td>
+<td>de la première correspondance de <code>debut</code> à celle de <code>fin</code></td>
+</tr>
+<tr class="odd">
+<td><code>/motif/,+3</code></td>
+<td>la correspondance et les trois lignes suivantes (GNU)</td>
+</tr>
+<tr class="even">
+<td><code>0~3</code></td>
+<td>une ligne sur trois (GNU)</td>
+</tr>
+<tr class="odd">
+<td><code>1~2</code></td>
+<td>les lignes impaires (GNU)</td>
+</tr>
+<tr class="even">
+<td><code>/motif/!</code></td>
+<td>la négation : toutes les lignes <em>sauf</em> celles qui correspondent</td>
+</tr>
+</tbody>
+</table>
+<p>La plage entre deux motifs est la fonction la plus utile de <code>sed</code> au quotidien, et peu d’outils la proposent :</p>
+<pre class="code"><code>$ printf 'x\nDEBUT\na\nb\nFIN\ny\n' | sed -n '/DEBUT/,/FIN/p'
+DEBUT
+a
+b
+FIN</code></pre>
+<pre class="code"><code class="langage-bash">sed -n <span class="st">'/^</span><span class="sp">\[</span><span class="st">reseau</span><span class="sp">\]</span><span class="st">/,/^</span><span class="sp">\[</span><span class="st">/p'</span> config<span class="sy">.</span>ini     <span class="cm"># une section d'un fichier INI</span>
+sed -n <span class="st">'/BEGIN CERTIFICATE/,/END CERTIFICATE/p'</span> chaine<span class="sy">.</span>pem   <span class="cm"># un certificat</span>
+sed <span class="st">'/^#/d; /^$/d'</span> config<span class="sy">.</span>conf               <span class="cm"># ôter commentaires et lignes vides</span></code></pre>
+<h3 id="les-autres-commandes">Les autres commandes</h3>
+<pre class="code"><code class="langage-bash">sed -n <span class="st">'10,20p'</span> fichier        <span class="cm"># p : afficher</span>
+sed <span class="st">'5d'</span> fichier               <span class="cm"># d : supprimer</span>
+sed <span class="st">'2,5d'</span> fichier             <span class="cm"># supprimer une plage</span>
+sed <span class="st">'/motif/d'</span> fichier         <span class="cm"># supprimer par motif</span>
+sed <span class="st">'3i</span><span class="sp">\t</span><span class="st">exte'</span> fichier         <span class="cm"># i : insérer avant</span>
+sed <span class="st">'3a</span><span class="sp">\t</span><span class="st">exte'</span> fichier         <span class="cm"># a : ajouter après</span>
+sed <span class="st">'3c</span><span class="sp">\t</span><span class="st">exte'</span> fichier         <span class="cm"># c : remplacer la ligne</span>
+sed <span class="st">'/motif/q'</span> fichier         <span class="cm"># q : quitter, s'arrête de lire</span>
+sed <span class="st">'y/abc/xyz/'</span> fichier       <span class="cm"># y : translittérer, comme tr</span>
+sed -n <span class="st">'$='</span> fichier            <span class="cm"># = : afficher le numéro de ligne</span>
+sed -n <span class="st">'/motif/w extrait.txt'</span> f  <span class="cm"># w : écrire dans un fichier</span>
+sed <span class="st">'s/a/b/; T; s/c/d/'</span> f      <span class="cm"># T : brancher si la substitution a échoué</span></code></pre>
+<p><code>q</code> arrête <code>sed</code>, et donc la lecture. C’est la façon la plus rapide d’extraire le début d’un très gros fichier jusqu’à une condition, puisque la suite n’est pas lue :</p>
+<pre class="code"><code class="langage-bash">sed <span class="st">'1000q'</span> enorme<span class="sy">.</span>log            <span class="cm"># équivaut à head -1000, sans lire le reste</span>
+sed -n <span class="st">'/^FIN_ENTETE/q;p'</span> f<span class="sy">.</span>txt   <span class="cm"># tout jusqu'au marqueur, puis stop</span></code></pre>
+<p><code>w</code> répartit un flux entre plusieurs fichiers en une seule passe :</p>
+<pre class="code"><code>$ sed -n '/Paris/w paris.txt' p.csv
+$ cat paris.txt
+Alice;30;45000;Paris
+Carol;35;38000;Paris</code></pre>
+<h3 id="lédition-en-place">L’édition en place</h3>
+<pre class="code"><code class="langage-bash">sed -i <span class="st">'s/ancien/nouveau/g'</span> fichier<span class="sy">.</span>txt        <span class="cm"># modifier le fichier</span>
+sed -i<span class="sy">.</span>bak <span class="st">'s/http:/https:/g'</span> config<span class="sy">.</span>txt       <span class="cm"># avec une sauvegarde .bak</span>
+sed -i <span class="st">'s/a/b/g'</span> <span class="sy">*.</span>conf                        <span class="cm"># plusieurs fichiers</span></code></pre>
+<p><code>-i</code> ne fait pas partie de POSIX. GNU sed écrit un fichier temporaire, puis le renomme à la place de l’original, ce qui a trois conséquences :</p>
+<ul>
+<li>le fichier change d’inode, donc les liens physiques sont rompus ;</li>
+<li>les permissions et le propriétaire sont normalement préservés, mais pas les attributs étendus ni le contexte SELinux dans tous les cas ;</li>
+<li><strong><code>-i</code> sans sauvegarde est irréversible</strong>, et un motif mal écrit détruit le fichier sans avertissement.</li>
+</ul>
+<p>La bonne façon de faire est d’essayer d’abord sans <code>-i</code>, de regarder le résultat, puis seulement d’ajouter <code>-i</code>. On peut aussi écrire <code>-i.bak</code>, qui garde une copie de l’original.</p>
+<blockquote>
+<p><strong>Avertissement.</strong> <code>sed -i</code> sur un lien symbolique remplace le lien par un fichier régulier, sauf avec <code>--follow-symlinks</code>. Sur <code>/etc</code>, où beaucoup de fichiers sont des liens gérés par <code>alternatives</code> ou par <code>systemd</code>, c’est un vrai danger.</p>
+</blockquote>
+<h3 id="travailler-sur-plusieurs-lignes">Travailler sur plusieurs lignes</h3>
+<p>Six commandes permettent de travailler sur plusieurs lignes. C’est la partie difficile de <code>sed</code>, et on s’en sert rarement, mais pour certains traitements aucun autre outil n’est aussi direct.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Commande</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>n</code></td>
+<td>affiche l’espace de travail et lit la ligne suivante dedans</td>
+</tr>
+<tr class="even">
+<td><code>N</code></td>
+<td><strong>ajoute</strong> la ligne suivante à l’espace de travail, séparée par <code>\n</code></td>
+</tr>
+<tr class="odd">
+<td><code>D</code></td>
+<td>supprime jusqu’au premier <code>\n</code> et relance le cycle sans relire</td>
+</tr>
+<tr class="even">
+<td><code>h</code>, <code>H</code></td>
+<td>copie, ajoute l’espace de travail dans l’espace de réserve</td>
+</tr>
+<tr class="odd">
+<td><code>g</code>, <code>G</code></td>
+<td>copie, ajoute l’espace de réserve dans l’espace de travail</td>
+</tr>
+<tr class="even">
+<td><code>x</code></td>
+<td>échange les deux espaces</td>
+</tr>
+</tbody>
+</table>
+<p>D’abord, regrouper les lignes deux par deux avec <code>N</code> :</p>
+<pre class="code"><code>$ printf '1\n2\n3\n4\n' | sed -n 'N;s/\n/ /p'
+1 2
+3 4</code></pre>
+<p>Ensuite, un exemple classique : inverser l’ordre des lignes d’un fichier, comme le fait <code>tac</code>, avec l’espace de réserve pour seule mémoire :</p>
+<pre class="code"><code>$ printf '1\n2\n3\n' | sed -n '1!G;h;$p'
+3
+2
+1</code></pre>
+<p>Le programme se lit ainsi : sauf à la première ligne (<code>1!</code>), ajouter l’espace de réserve à l’espace de travail (<code>G</code>) ; copier le tout dans l’espace de réserve (<code>h</code>) ; à la dernière ligne seulement (<code>$</code>), afficher (<code>p</code>). Le fichier est accumulé à l’envers, puis affiché en une fois.</p>
+<p>Plus utile en pratique : recoller les lignes de continuation d’un fichier de configuration, avec une boucle et une étiquette :</p>
+<pre class="code"><code>$ printf 'a\\\nb\nc\n' | sed -e ':a' -e '/\\$/N; s/\\\n//; ta'
+ab
+c</code></pre>
+<p><code>:a</code> définit une étiquette, et <code>ta</code> y revient si la dernière substitution a réussi : une boucle, dans un éditeur de flux de 1974.</p>
+<blockquote>
+<p><strong>Note.</strong> Quand un programme <code>sed</code> dépasse trois lignes ou se met à utiliser l’espace de réserve, il vaut presque toujours mieux passer à <code>awk</code>. <code>sed</code> est très efficace pour les substitutions et les plages ; au-delà, sa concision le rend illisible, et il n’offre ni commentaires ni noms de variables pour aider le lecteur suivant.</p>
+</blockquote>
+<h3 id="sed-ou-awk"><code>sed</code> ou <code>awk</code> ?</h3>
+<pre class="code"><code class="langage-bash"><span class="cm"># remplacer le troisième champ d'un CSV : pénible en sed</span>
+sed -E <span class="st">'s/^(([^,]*,){2})[^,]*/</span><span class="sp">\1</span><span class="st">NOUVEAU/'</span> fichier<span class="sy">.</span>csv
+
+<span class="cm"># naturel en awk</span>
+awk -F<span class="st">','</span> <span class="st">'BEGIN{OFS=&quot;,&quot;} {$3=&quot;NOUVEAU&quot;; print}'</span> fichier<span class="sy">.</span>csv</code></pre>
+<p>La différence tient en une phrase : <code>sed</code> voit du <strong>texte</strong>, <code>awk</code> voit des <strong>enregistrements découpés en champs</strong>. Dès que la position d’une donnée compte, <code>awk</code> l’exprime directement, alors que <code>sed</code> doit la reconstruire avec des groupes de capture.</p>
+<h2 id="traiter-des-champs-awk">5.3 Traiter des champs : <code>awk</code></h2>
+<p><code>awk</code> n’est pas seulement un filtre : c’est un <strong>langage de programmation complet</strong>, spécialisé dans un type de données, les enregistrements découpés en champs. Alfred Aho, Peter Weinberger et Brian Kernighan l’ont écrit en 1977, et son nom vient de leurs initiales. Une refonte en 1985 lui a apporté les fonctions définies par l’utilisateur, les expressions régulières dynamiques et <code>getline</code>, que ce chapitre utilise largement. La dernière évolution notable date de 2023 : la prise en charge d’UTF-8 et du CSV, dans <code>gawk</code> comme dans l’awk de Kernighan.</p>
+<p>Il répond au problème soulevé dans la section <em>Le tube ne transporte que des octets</em> : un flux de texte n’a pas de structure déclarée. <code>awk</code> lui en donne une, à peu de frais, et permet aussitôt de calculer dessus.</p>
+<h3 id="le-modèle">Le modèle</h3>
+<p>Le modèle d’<code>awk</code> repose sur trois idées.</p>
+<p><strong>L’entrée est une suite d’enregistrements.</strong> Par défaut, un enregistrement est une ligne. Le séparateur est la variable <code>RS</code>, qu’on peut changer.</p>
+<p><strong>Chaque enregistrement est découpé en champs.</strong> Les champs sont <code>$1</code>, <code>$2</code>, etc., et <code>$0</code> est l’enregistrement entier. Le séparateur est <code>FS</code>, par défaut « toute suite d’espaces et de tabulations ». <code>NF</code> donne le nombre de champs : <code>$NF</code> désigne le dernier champ et <code>$(NF-1)</code> l’avant-dernier.</p>
+<p><strong>Un programme <code>awk</code> est une liste de règles <code>motif { action }</code>.</strong> Pour chaque enregistrement, <code>awk</code> évalue chaque motif et exécute l’action de ceux qui sont vrais. Un motif sans action signifie « afficher » ; une action sans motif s’applique à tous les enregistrements.</p>
+<pre class="code"><code class="langage-bash">awk <span class="st">'motif { action }'</span> fichier
+awk <span class="st">'{ action }'</span> fichier            <span class="cm"># pour chaque ligne</span>
+awk <span class="st">'motif'</span> fichier                 <span class="cm"># afficher les lignes qui correspondent</span>
+awk <span class="st">'BEGIN { action }'</span> fichier      <span class="cm"># avant toute lecture</span>
+awk <span class="st">'END { action }'</span> fichier        <span class="cm"># après la dernière ligne</span></code></pre>
+<p><code>BEGIN</code> et <code>END</code> sont deux motifs spéciaux qui servent à agréger : on initialise dans <code>BEGIN</code>, on accumule dans les règles, on affiche le résultat dans <code>END</code>.</p>
+<figure class="figure"><img src="figures/modele-awk.svg" alt="Le modèle d'`awk` : enregistrements, champs, règles, `BEGIN` et `END`" style="width:671px"><figcaption>Le modèle d'`awk` : enregistrements, champs, règles, `BEGIN` et `END`</figcaption></figure>
+<h3 id="les-variables-internes">Les variables internes</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Variable</th>
+<th>Rôle</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>$0</code></td>
+<td>l’enregistrement entier</td>
+</tr>
+<tr class="even">
+<td><code>$1</code>…<code>$NF</code></td>
+<td>les champs</td>
+</tr>
+<tr class="odd">
+<td><code>NF</code></td>
+<td>nombre de champs de l’enregistrement courant</td>
+</tr>
+<tr class="even">
+<td><code>NR</code></td>
+<td>numéro d’enregistrement depuis le début</td>
+</tr>
+<tr class="odd">
+<td><code>FNR</code></td>
+<td>numéro d’enregistrement dans le fichier courant</td>
+</tr>
+<tr class="even">
+<td><code>FILENAME</code></td>
+<td>nom du fichier courant</td>
+</tr>
+<tr class="odd">
+<td><code>FS</code></td>
+<td>séparateur de champs en entrée</td>
+</tr>
+<tr class="even">
+<td><code>OFS</code></td>
+<td>séparateur de champs en sortie</td>
+</tr>
+<tr class="odd">
+<td><code>RS</code></td>
+<td>séparateur d’enregistrements en entrée</td>
+</tr>
+<tr class="even">
+<td><code>ORS</code></td>
+<td>séparateur d’enregistrements en sortie</td>
+</tr>
+<tr class="odd">
+<td><code>SUBSEP</code></td>
+<td>séparateur des indices de tableau multiples</td>
+</tr>
+<tr class="even">
+<td><code>ENVIRON</code></td>
+<td>tableau des variables d’environnement</td>
+</tr>
+<tr class="odd">
+<td><code>CONVFMT</code>, <code>OFMT</code></td>
+<td>format de conversion nombre vers chaîne</td>
+</tr>
+</tbody>
+</table>
+<p><code>NR</code> et <code>FNR</code> sont les deux premières variables à retenir : leur différence permet l’idiome à deux fichiers présenté en fin de section.</p>
+<h3 id="sélectionner">Sélectionner</h3>
+<pre class="code"><code class="langage-bash">awk <span class="st">'$3 &gt; 40000'</span> emp<span class="sy">.</span>txt                  <span class="cm"># comparaison numérique</span>
+awk <span class="st">'$1 == &quot;Alice&quot;'</span> emp<span class="sy">.</span>txt               <span class="cm"># égalité de chaîne</span>
+awk <span class="st">'$4 ~ /^Par/'</span> emp<span class="sy">.</span>txt                 <span class="cm"># le champ correspond au motif</span>
+awk <span class="st">'$4 !~ /^Par/'</span> emp<span class="sy">.</span>txt                <span class="cm"># ne correspond pas</span>
+awk <span class="st">'/erreur/ &amp;&amp; !/ignorer/'</span> journal<span class="sy">.</span>log  <span class="cm"># combinaison booléenne</span>
+awk <span class="st">'NF == 0'</span> fichier                     <span class="cm"># les lignes vides</span>
+awk <span class="st">'NF &gt; 5'</span> fichier                      <span class="cm"># plus de cinq champs</span>
+awk <span class="st">'NR &gt;= 10 &amp;&amp; NR &lt;= 20'</span> fichier        <span class="cm"># une plage de lignes</span>
+awk <span class="st">'length($0) &gt; 80'</span> fichier             <span class="cm"># les lignes trop longues</span>
+awk <span class="st">'/DEBUT/,/FIN/'</span> fichier               <span class="cm"># une plage entre deux motifs</span>
+awk <span class="st">'END { print NR }'</span> fichier            <span class="cm"># compter les lignes, comme wc -l</span></code></pre>
+<p>En <code>awk</code>, le type d’une comparaison dépend des valeurs, ce qui est pratique mais demande de l’attention. <code>$3 &gt; 40000</code> compare des nombres si <code>$3</code> ressemble à un nombre, et des chaînes sinon. Un champ contenant <code>12 ans</code> vaudra 12 dans un contexte numérique. C’est le revers d’un texte sans types, sur lequel revient la section <em>Texte ou objets typés : bash et PowerShell</em>.</p>
+<h3 id="afficher">Afficher</h3>
+<p><code>print</code> sépare ses arguments par <code>OFS</code> et termine par <code>ORS</code> :</p>
+<pre class="code"><code class="langage-bash">awk <span class="st">'{print $1, $3}'</span> emp<span class="sy">.</span>txt           <span class="cm"># séparés par OFS (espace par défaut)</span>
+awk <span class="st">'{print $1 $3}'</span> emp<span class="sy">.</span>txt            <span class="cm"># collés, sans séparateur</span>
+awk -v <span class="va">OFS</span><span class="sy">=</span><span class="st">';'</span> <span class="st">'{print $1, $3}'</span> e<span class="sy">.</span>txt  <span class="cm"># séparateur personnalisé</span>
+awk <span class="st">'{print NR&quot;: &quot;$0}'</span> fichier         <span class="cm"># numéroter</span>
+awk <span class="st">'{print $NF}'</span> fichier              <span class="cm"># dernier champ</span>
+awk <span class="st">'{print &gt; &quot;sortie.txt&quot;}'</span> f         <span class="cm"># écrire dans un fichier</span>
+awk <span class="st">'{print &gt; ($4 &quot;.txt&quot;)}'</span> p<span class="sy">.</span>csv      <span class="cm"># un fichier par valeur du champ 4</span></code></pre>
+<p>La dernière forme ouvre autant de fichiers de sortie qu’il y a de valeurs distinctes et y répartit le flux : une ligne suffit pour découper un gros fichier par catégorie.</p>
+<p><code>printf</code> reprend la syntaxe du C et sert dès qu’il faut aligner :</p>
+<pre class="code"><code>$ awk -F';' 'BEGIN{printf &quot;%-10s %3s %9s\n&quot;,&quot;NOM&quot;,&quot;AGE&quot;,&quot;SALAIRE&quot;}
+             {printf &quot;%-10s %3d %9.2f\n&quot;,$1,$2,$3}' p.csv
+NOM        AGE   SALAIRE
+Alice       30  45000.00
+Bob         25  52000.00
+Carol       35  38000.00
+Dan         41  61000.00</code></pre>
+<table>
+<thead>
+<tr class="header">
+<th>Format</th>
+<th>Sens</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>%s</code></td>
+<td>chaîne</td>
+</tr>
+<tr class="even">
+<td><code>%d</code>, <code>%i</code></td>
+<td>entier</td>
+</tr>
+<tr class="odd">
+<td><code>%f</code>, <code>%.2f</code></td>
+<td>flottant, avec deux décimales</td>
+</tr>
+<tr class="even">
+<td><code>%e</code></td>
+<td>notation scientifique</td>
+</tr>
+<tr class="odd">
+<td><code>%x</code>, <code>%o</code></td>
+<td>hexadécimal, octal</td>
+</tr>
+<tr class="even">
+<td><code>%c</code></td>
+<td>caractère</td>
+</tr>
+<tr class="odd">
+<td><code>%%</code></td>
+<td>un pour cent littéral</td>
+</tr>
+<tr class="even">
+<td><code>%-10s</code></td>
+<td>aligné à gauche sur dix colonnes</td>
+</tr>
+<tr class="odd">
+<td><code>%*d</code></td>
+<td>largeur donnée par l’argument suivant</td>
+</tr>
+</tbody>
+</table>
+<h3 id="les-séparateurs">Les séparateurs</h3>
+<pre class="code"><code class="langage-bash">awk -F<span class="st">':'</span> <span class="st">'{print $1}'</span> /etc/passwd        <span class="cm"># séparateur simple</span>
+awk -F<span class="st">','</span> <span class="st">'{print $2}'</span> fichier<span class="sy">.</span>csv        <span class="cm"># CSV sans guillemets</span>
+awk -F<span class="st">'</span><span class="sp">\t</span><span class="st">'</span> <span class="st">'{print $2}'</span> fichier<span class="sy">.</span>tsv       <span class="cm"># tabulation</span>
+awk -F<span class="st">'[,;]'</span> <span class="st">'{print $2}'</span> fichier         <span class="cm"># une regex : virgule ou point-virgule</span>
+awk -F<span class="st">' *, *'</span> <span class="st">'{print $2}'</span> fichier        <span class="cm"># virgule entourée d'espaces</span>
+awk -v <span class="va">FS</span><span class="sy">=</span><span class="st">':'</span> -v <span class="va">OFS</span><span class="sy">=</span><span class="st">','</span> <span class="st">'{print $1,$6}'</span> /etc/passwd
+awk <span class="st">'BEGIN{FS=&quot;:&quot;} {print $1}'</span> /etc/passwd  <span class="cm"># équivalent</span></code></pre>
+<p>Le séparateur peut être une expression régulière complète, de plusieurs caractères si besoin, ce qui règle le cas de beaucoup de formats mal conçus :</p>
+<pre class="code"><code>$ echo &quot;aXXbXXc&quot; | awk -F'XX' '{print $2}'
+b</code></pre>
+<p>Un piège à connaître : changer <code>OFS</code> ne suffit pas à changer la sortie de <code>print</code>, car <code>awk</code> ne reconstruit <code>$0</code> que si un champ a été <strong>modifié</strong>. D’où l’idiome <code>$1=$1</code>, qui ne change rien mais force la reconstruction :</p>
+<pre class="code"><code>$ echo &quot;a:b:c&quot; | awk -F: -v OFS=- '{print}'
+a:b:c
+$ echo &quot;a:b:c&quot; | awk -F: -v OFS=- '{$1=$1; print}'
+a-b-c</code></pre>
+<p>Enfin, <code>RS</code> change la notion d’enregistrement. Le cas le plus utile est <code>RS=""</code>, qui active le <strong>mode paragraphe</strong> : un enregistrement est alors un bloc séparé par des lignes vides, et le saut de ligne devient un séparateur de champs en plus de <code>FS</code>.</p>
+<pre class="code"><code>$ printf 'a1\na2\n\nb1\nb2\n' | awk -v RS= '{print NR&quot;: &quot;$1&quot;/&quot;$2}'
+1: a1/a2
+2: b1/b2</code></pre>
+<p>Ce mode convient à tous les formats où l’unité est un bloc et non une ligne : un fichier <code>.ini</code>, un courriel, un en-tête HTTP ou la sortie de <code>lspci -v</code>.</p>
+<h3 id="calculer-et-agréger">Calculer et agréger</h3>
+<p>Parmi les filtres, <code>awk</code> est le seul à savoir calculer.</p>
+<pre class="code"><code class="langage-bash">awk <span class="st">'{s += $3} END {print &quot;Total :&quot;, s}'</span> emp<span class="sy">.</span>txt
+awk <span class="st">'{s += $3} END {print &quot;Moyenne :&quot;, s/NR}'</span> emp<span class="sy">.</span>txt
+awk <span class="st">'NR==1 || $3&gt;max {max=$3; qui=$1} END {print qui, max}'</span> emp<span class="sy">.</span>txt
+awk <span class="st">'{s += $3; s2 += $3*$3} END {print sqrt(s2/NR - (s/NR)^2)}'</span> emp<span class="sy">.</span>txt
+awk <span class="st">'{if (min==&quot;&quot; || $3&lt;min) min=$3} END {print min}'</span> emp<span class="sy">.</span>txt</code></pre>
+<p>Les variables n’ont pas besoin d’être déclarées : une variable non initialisée vaut 0 dans un contexte numérique et la chaîne vide dans un contexte de chaîne. C’est ce qui permet d’écrire <code>s += $3</code> sans préambule, mais aussi ce qui fait qu’une faute de frappe dans un nom de variable ne produit aucune erreur, juste un zéro. <code>gawk --lint</code> signale ces cas.</p>
+<p>Les fonctions mathématiques disponibles sont <code>sqrt</code>, <code>exp</code>, <code>log</code>, <code>sin</code>, <code>cos</code>, <code>atan2</code>, <code>int</code>, <code>rand</code> et <code>srand</code>.</p>
+<h3 id="les-tableaux-associatifs">Les tableaux associatifs</h3>
+<p>En <code>awk</code>, tous les tableaux sont associatifs : les indices sont des chaînes. Ce sont eux qui permettent d’analyser des données, et pas seulement de les filtrer.</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># compter les occurrences de chaque valeur</span>
+awk <span class="st">'{n[$1]++} END {for (k in n) print k, n[k]}'</span> fichier
+
+<span class="cm"># somme par catégorie</span>
+awk -F<span class="st">';'</span> <span class="st">'{s[$4] += $3} END {for (v in s) print v, s[v]}'</span> p<span class="sy">.</span>csv
+
+<span class="cm"># dédoublonner sans trier, en gardant l'ordre d'apparition</span>
+awk <span class="st">'!vu[$0]++'</span> fichier
+
+<span class="cm"># dédoublonner sur une clé</span>
+awk <span class="st">'!vu[$1]++'</span> fichier
+
+<span class="cm"># tester l'appartenance</span>
+awk <span class="st">'$1 in connus { print &quot;déjà vu :&quot;, $1 }'</span> fichier</code></pre>
+<p>L’idiome <code>awk '!vu[$0]++'</code> se rencontre partout. À la première apparition d’une ligne, <code>vu[$0]</code> vaut 0, <code>!0</code> est vrai et la ligne est affichée, puis <code>++</code> la marque. Aux apparitions suivantes, <code>vu[$0]</code> n’est plus nul, <code>!</code> le rend faux et la ligne est ignorée. On obtient un <code>sort -u</code> qui garde l’ordre d’origine et ne lit le fichier qu’une fois.</p>
+<p>Un rapport par catégorie tient en une commande :</p>
+<pre class="code"><code>$ awk -F';' '{s[$4]+=$3; n[$4]++}
+             END {for (v in s) printf &quot;%-8s %2d %8.0f\n&quot;, v, n[v], s[v]/n[v]}' p.csv \
+  | sort
+Lille     1    61000
+Lyon      1    52000
+Paris     2    41500</code></pre>
+<p>On obtient la ville, l’effectif et le salaire moyen. En SQL, ce serait <code>SELECT ville, COUNT(*), AVG(salaire) FROM … GROUP BY ville</code> ; dans un tableur, un tableau croisé dynamique.</p>
+<blockquote>
+<p><strong>Note.</strong> L’ordre de parcours de <code>for (k in tableau)</code> n’est <strong>pas défini</strong>. Il ne faut pas en dépendre : on envoie la sortie dans <code>sort</code>, comme ci-dessus, ou on utilise <code>PROCINFO["sorted_in"]</code> de gawk. Un script qui semble trier correctement par hasard ne le fera plus sur une autre version d’<code>awk</code>.</p>
+</blockquote>
+<p>Les tableaux à plusieurs indices existent, via <code>SUBSEP</code> :</p>
+<pre class="code"><code>$ awk -F';' '{c[$4, ($2&gt;30 ? &quot;senior&quot; : &quot;junior&quot;)]++}
+             END {for (k in c) {split(k, p, SUBSEP); print p[1], p[2], c[k]}}' p.csv \
+  | sort
+Lille senior 1
+Lyon junior 1
+Paris junior 1
+Paris senior 1</code></pre>
+<p><code>awk</code> concatène les indices avec <code>SUBSEP</code>, et <code>split</code> les sépare au retour : on obtient un tableau croisé à deux dimensions en trois lignes.</p>
+<h3 id="les-fonctions-de-chaîne">Les fonctions de chaîne</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Fonction</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>length(s)</code></td>
+<td>longueur</td>
+</tr>
+<tr class="even">
+<td><code>substr(s, i, n)</code></td>
+<td>sous-chaîne depuis la position <code>i</code> (à partir de 1)</td>
+</tr>
+<tr class="odd">
+<td><code>index(s, t)</code></td>
+<td>position de <code>t</code> dans <code>s</code>, ou 0</td>
+</tr>
+<tr class="even">
+<td><code>split(s, t, sep)</code></td>
+<td>découpe <code>s</code> dans le tableau <code>t</code>, rend le nombre d’éléments</td>
+</tr>
+<tr class="odd">
+<td><code>sub(re, r)</code></td>
+<td>remplace la première occurrence dans <code>$0</code></td>
+</tr>
+<tr class="even">
+<td><code>gsub(re, r, cible)</code></td>
+<td>remplace toutes les occurrences, rend le compte</td>
+</tr>
+<tr class="odd">
+<td><code>match(s, re)</code></td>
+<td>position de la correspondance, et fixe <code>RSTART</code>, <code>RLENGTH</code></td>
+</tr>
+<tr class="even">
+<td><code>sprintf(fmt, …)</code></td>
+<td>formate dans une chaîne</td>
+</tr>
+<tr class="odd">
+<td><code>toupper(s)</code>, <code>tolower(s)</code></td>
+<td>changement de casse</td>
+</tr>
+<tr class="even">
+<td><code>gensub(re, r, h, s)</code></td>
+<td>substitution qui <strong>rend</strong> le résultat (gawk)</td>
+</tr>
+</tbody>
+</table>
+<pre class="code"><code class="langage-bash">awk <span class="st">'{gsub(/[0-9]/, &quot;#&quot;); print}'</span> fichier         <span class="cm"># masquer les chiffres</span>
+awk <span class="st">'{print substr($0, 1, 40)}'</span> fichier           <span class="cm"># tronquer à 40 caractères</span>
+awk <span class="st">'{n = gsub(/a/, &quot;a&quot;); print n, $0}'</span> fichier   <span class="cm"># compter les « a » par ligne</span>
+awk <span class="st">'{split($0, m, &quot;-&quot;); print m[3]&quot;/&quot;m[2]&quot;/&quot;m[1]}'</span> dates<span class="sy">.</span>txt  <span class="cm"># ISO vers français</span></code></pre>
+<p><code>gensub</code> n’existe que dans gawk. Il corrige un défaut de <code>sub</code> et <code>gsub</code>, qui modifient leur cible au lieu de renvoyer un résultat, ce qui empêche de les composer.</p>
+<pre class="code"><code>$ echo &quot;a-b-c&quot; | awk '{print gensub(/-/, &quot;+&quot;, &quot;g&quot;)}'
+a+b+c</code></pre>
+<h3 id="les-fonctions-définies-par-lutilisateur">Les fonctions définies par l’utilisateur</h3>
+<p><code>awk</code> accepte des fonctions avec paramètres, ce qui en fait un vrai langage.</p>
+<pre class="code"><code>$ awk -F';' 'function impot(s) { return s &gt; 50000 ? s*0.3 : s*0.2 }
+             {printf &quot;%s %.0f\n&quot;, $1, impot($3)}' p.csv
+Alice 9000
+Bob 15600
+Carol 7600
+Dan 18300</code></pre>
+<p>Particularité à connaître : il n’y a pas de variables locales. Par convention, on déclare les variables de travail comme des paramètres supplémentaires, que l’appelant ne fournit pas :</p>
+<pre class="code"><code class="langage-awk"><span class="fn">function joindre</span><span class="sy">(</span>tab<span class="sy">,</span> n<span class="sy">,</span> sep<span class="sy">,</span>    i<span class="sy">,</span> r<span class="sy">)</span> <span class="sy">{</span>    <span class="cm"># i et r sont locaux par convention</span>
+    r <span class="sy">=</span> tab<span class="sy">[</span><span class="nb">1</span><span class="sy">]</span>
+    <span class="kw">for</span> <span class="sy">(</span>i <span class="sy">=</span> <span class="nb">2</span><span class="sy">;</span> i <span class="sy">&lt;=</span> n<span class="sy">;</span> i<span class="sy">++)</span> r <span class="sy">=</span> r sep tab<span class="sy">[</span>i<span class="sy">]</span>
+    <span class="kw">return</span> r
+<span class="sy">}</span></code></pre>
+<p>Les espaces avant <code>i, r</code> n’ont aucun effet ; ils signalent au lecteur que ces deux paramètres servent de variables locales. C’est une convention, pas une règle du langage.</p>
+<h3 id="les-structures-de-contrôle">Les structures de contrôle</h3>
+<pre class="code"><code class="langage-awk"><span class="kw">if</span> <span class="sy">(</span>condition<span class="sy">)</span> <span class="sy">{</span> … <span class="sy">}</span> <span class="kw">else</span> <span class="sy">{</span> … <span class="sy">}</span>
+<span class="kw">for</span> <span class="sy">(</span>i <span class="sy">=</span> <span class="nb">1</span><span class="sy">;</span> i <span class="sy">&lt;=</span> NF<span class="sy">;</span> i<span class="sy">++)</span> <span class="sy">{</span> … <span class="sy">}</span>
+<span class="kw">for</span> <span class="sy">(</span>cle <span class="kw">in</span> tableau<span class="sy">)</span> <span class="sy">{</span> … <span class="sy">}</span>
+<span class="kw">while</span> <span class="sy">(</span>condition<span class="sy">)</span> <span class="sy">{</span> … <span class="sy">}</span>
+<span class="kw">do</span> <span class="sy">{</span> … <span class="sy">}</span> <span class="kw">while</span> <span class="sy">(</span>condition<span class="sy">)</span>
+<span class="kw">next</span>          <span class="cm"># passer à l'enregistrement suivant</span>
+nextfile      <span class="cm"># passer au fichier suivant (gawk)</span>
+<span class="kw">exit</span> code     <span class="cm"># arrêter, en exécutant END</span>
+<span class="kw">break</span><span class="sy">,</span> <span class="kw">continue</span></code></pre>
+<p><code>next</code> rend les programmes <code>awk</code> plus lisibles : au lieu d’imbriquer des conditions, on passe à l’enregistrement suivant dès que possible.</p>
+<pre class="code"><code class="langage-awk"><span class="st">/^#/</span>   <span class="sy">{</span> <span class="kw">next</span> <span class="sy">}</span>           <span class="cm"># ignorer les commentaires</span>
+NF <span class="sy">==</span> <span class="nb">0</span> <span class="sy">{</span> <span class="kw">next</span> <span class="sy">}</span>          <span class="cm"># ignorer les lignes vides</span>
+         <span class="sy">{</span> <span class="fn">traiter()</span> <span class="sy">}</span>    <span class="cm"># tout le reste</span></code></pre>
+<h3 id="entrées-et-sorties-extérieures">Entrées et sorties extérieures</h3>
+<p><code>awk</code> peut aussi lire et écrire ailleurs que dans son flux, et donc piloter d’autres commandes :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># lire la sortie d'une commande</span>
+awk <span class="st">'BEGIN { &quot;date +%Y&quot; | getline annee; print &quot;annee=&quot; annee }'</span>
+
+<span class="cm"># lire un fichier ligne par ligne</span>
+awk <span class="st">'BEGIN { while ((getline l &lt; &quot;liste.txt&quot;) &gt; 0) print &quot;lu: &quot; l }'</span>
+
+<span class="cm"># écrire dans une commande</span>
+awk <span class="st">'{print $1 | &quot;sort&quot;} END {close(&quot;sort&quot;)}'</span> fichier
+
+<span class="cm"># écrire sur stderr</span>
+awk <span class="st">'{if (NF != 3) print &quot;ligne &quot; NR &quot; malformée&quot; &gt; &quot;/dev/stderr&quot;}'</span> fichier
+
+<span class="cm"># lire l'environnement</span>
+awk <span class="st">'BEGIN { print ENVIRON[&quot;HOME&quot;] }'</span></code></pre>
+<pre class="code"><code>$ awk 'BEGIN{ &quot;date +%Y&quot; | getline a; print &quot;annee=&quot;a }'
+annee=2026</code></pre>
+<p>Quand on ouvre beaucoup de flux, il faut les fermer avec <code>close()</code> : le nombre de descripteurs ouverts en même temps est limité, et un script qui écrit dans mille fichiers atteindra cette limite.</p>
+<h3 id="lidiome-à-deux-fichiers">L’idiome à deux fichiers</h3>
+<p>C’est sans doute l’idiome le plus utile. <code>NR == FNR</code> n’est vrai que pendant la lecture du <strong>premier</strong> fichier, puisque <code>FNR</code> repart à 1 au fichier suivant. On charge donc le premier fichier dans un tableau, puis on traite le second.</p>
+<pre class="code"><code>$ awk 'NR==FNR { sal[$1]=$2; next } $1 in sal { print $2, sal[$1] }' \
+      sal.txt e2.txt
+Alice 45000
+Carol 52000</code></pre>
+<p>On obtient une jointure sans tri préalable, en une ligne, avec un contrôle complet de la sortie. Les variantes viennent facilement :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># lignes de b.txt absentes de a.txt</span>
+awk <span class="st">'NR==FNR {vu[$0]; next} !($0 in vu)'</span> a<span class="sy">.</span>txt b<span class="sy">.</span>txt
+
+<span class="cm"># filtrer un journal avec une liste d'adresses</span>
+awk <span class="st">'NR==FNR {bloque[$1]; next} $1 in bloque'</span> liste<span class="sy">.</span>txt access<span class="sy">.</span>log
+
+<span class="cm"># enrichir un fichier avec un dictionnaire</span>
+awk -F<span class="st">';'</span> <span class="st">'NR==FNR {lib[$1]=$2; next} {print $0 &quot;;&quot; lib[$1]}'</span> codes<span class="sy">.</span>csv data<span class="sy">.</span>csv</code></pre>
+<h3 id="deux-exemples-complets">Deux exemples complets</h3>
+<p><strong>Analyser un journal web.</strong> Compter les requêtes par code de réponse, avec le volume transféré, en une seule lecture du fichier :</p>
+<pre class="code"><code class="langage-bash">awk <span class="st">'{codes[$9]++; octets[$9] += $10}</span>
+<span class="st">     END {printf &quot;%-6s %8s %12s</span><span class="sp">\n</span><span class="st">&quot;, &quot;CODE&quot;, &quot;NOMBRE&quot;, &quot;OCTETS&quot;</span>
+<span class="st">          for (c in codes) printf &quot;%-6s %8d %12d</span><span class="sp">\n</span><span class="st">&quot;, c, codes[c], octets[c]}'</span> <span class="sy">\</span>
+    access<span class="sy">.</span>log <span class="sy">|</span> sort -k<span class="nb">1</span><span class="sy">,</span><span class="nb">1</span></code></pre>
+<p>Avec <code>grep</code>, <code>sort</code> et <code>uniq</code>, il faudrait une passe par code de réponse. <code>awk</code> fait tout en une passe, parce qu’il garde des valeurs en mémoire.</p>
+<p><strong>Convertir un relevé en table.</strong> Un fichier à largeur fixe, avec en-tête et pied de page à ignorer, vers du CSV propre :</p>
+<pre class="code"><code class="langage-bash">awk <span class="st">'NR &lt;= 2 || /^-+$/ || /^Total/ { next }</span>
+<span class="st">     { date = substr($0, 1, 10)</span>
+<span class="st">       libelle = substr($0, 12, 30)</span>
+<span class="st">       montant = substr($0, 42, 12)</span>
+<span class="st">       gsub(/^ +| +$/, &quot;&quot;, libelle)</span>
+<span class="st">       gsub(/[ ,]/, &quot;&quot;, montant)</span>
+<span class="st">       printf &quot;%s,</span><span class="sp">\&quot;</span><span class="st">%s</span><span class="sp">\&quot;</span><span class="st">,%s</span><span class="sp">\n</span><span class="st">&quot;, date, libelle, montant }'</span> releve<span class="sy">.</span>txt</code></pre>
+<p>Sélection par des règles, extraction par position, nettoyage avec <code>gsub</code>, sortie formatée : dans un langage généraliste, on installerait une bibliothèque pour ce genre de tâche, alors qu’il suffit ici de sept lignes d’<code>awk</code>, déjà présent sur le système.</p>
+<h3 id="les-variantes-dawk">Les variantes d’<code>awk</code></h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Implémentation</th>
+<th>Statut</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>gawk</code></td>
+<td>GNU awk, le plus riche ; par défaut sur la plupart des distributions</td>
+</tr>
+<tr class="even">
+<td><code>mawk</code></td>
+<td>très rapide, POSIX strict, souvent <code>awk</code> sur Debian</td>
+</tr>
+<tr class="odd">
+<td><code>busybox awk</code></td>
+<td>minimal, pour l’embarqué</td>
+</tr>
+<tr class="even">
+<td><code>onetrue awk</code>, <code>bwk</code></td>
+<td>l’awk original de Kernighan, maintenu, support UTF-8 depuis 2023</td>
+</tr>
+</tbody>
+</table>
+<p>Sur Fedora, <code>awk</code> est <code>gawk</code>, en version 5.3 au moment où ces lignes sont écrites. Certaines fonctions qu’on utilise sans y penser n’existent que dans gawk : <code>gensub</code>, <code>PROCINFO["sorted_in"]</code>, <code>nextfile</code>, <code>--lint</code>, les vrais tableaux à plusieurs dimensions et les grands nombres avec <code>-M</code>. Un script destiné à plusieurs systèmes se vérifie avec <code>gawk --posix</code> ou avec <code>mawk</code>.</p>
+<h3 id="quand-passer-à-un-autre-langage">Quand passer à un autre langage</h3>
+<p>Comme <code>awk</code> est un langage complet, on peut être tenté d’y écrire n’importe quoi. Trois signes indiquent qu’il vaut mieux changer d’outil :</p>
+<ul>
+<li>le programme dépasse une cinquantaine de lignes et gagnerait à être découpé en plusieurs fichiers ;</li>
+<li>il faut des structures de données plus riches qu’un tableau associatif plat ;</li>
+<li>il faut lire un format comme JSON, XML ou YAML, qui demande un analyseur et non un simple découpage. Le CSV avec guillemets fait exception depuis que <code>gawk --csv</code> sait le lire.</li>
+</ul>
+<p>Dans ces trois cas, Python ou Perl sont plus lisibles et plus faciles à maintenir. Mais le seuil est plus haut qu’on ne le croit : bien des scripts Python d’une centaine de lignes pourraient s’écrire en dix lignes d’<code>awk</code>.</p>
+
+<nav class="livre-nav"><a class="prec" href="chapitre-04-texte-interface.html">← Chapitre 4 — Le texte, les filtres et les motifs</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-06-fichiers-formats.html">Chapitre 6 — Fichiers, formats et objets →</a></nav>
+</div>{% endraw %}

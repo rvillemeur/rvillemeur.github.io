@@ -1,0 +1,201 @@
+---
+layout: livre
+title: "Chapitre 6 — Fichiers, formats et objets"
+permalink: /livre/chapitre-06-fichiers-formats.html
+---
+{% raw %}<link rel="stylesheet" href="livre.css">
+<div class="livre tex2jax_ignore" lang="fr">
+<nav class="livre-nav"><a class="prec" href="chapitre-05-grep-sed-awk.html">← Chapitre 5 — grep, sed et awk</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-07-piloter-systeme.html">Chapitre 7 — Piloter le système →</a></nav>
+<h1 class="titre-livre page-title">Chapitre 6 — Fichiers, formats et objets</h1>
+<p>Tout n’est pas du texte : il y a aussi des fichiers à trouver, des archives, des binaires, et des données structurées (JSON, CSV, YAML) qui demandent un vrai analyseur.</p>
+<h2 id="fichiers-archives-et-binaires">6.1 Fichiers, archives et binaires</h2>
+<p>Le texte est rangé dans des fichiers, qu’il faut trouver, comparer, archiver, et parfois inspecter alors qu’ils ne contiennent pas de texte du tout.</p>
+<h3 id="trouver-find">Trouver : <code>find</code></h3>
+<p><code>find</code> parcourt une arborescence et évalue une expression sur chaque entrée. Il ne lit pas l’entrée standard, il produit un flux : c’est le point de départ de la plupart des pipelines qui manipulent des fichiers.</p>
+<pre class="code"><code class="langage-bash">find /etc -type f -name <span class="st">'*.conf'</span>           <span class="cm"># par nom</span>
+find <span class="sy">.</span> -iname <span class="st">'*.JPG'</span>                      <span class="cm"># sans tenir compte de la casse</span>
+find <span class="sy">.</span> -type d -empty                      <span class="cm"># répertoires vides</span>
+find <span class="sy">.</span> -type l -xtype l                    <span class="cm"># liens symboliques cassés</span>
+find <span class="sy">.</span> -mtime -<span class="nb">1</span>                           <span class="cm"># modifiés depuis moins d'un jour</span>
+find <span class="sy">.</span> -mmin -<span class="nb">30</span>                           <span class="cm"># modifiés depuis moins de 30 minutes</span>
+find <span class="sy">.</span> -newer reference<span class="sy">.</span>txt                <span class="cm"># plus récents qu'un fichier donné</span>
+find <span class="sy">.</span> -size <span class="sy">+</span>100M                         <span class="cm"># plus de 100 Mio</span>
+find <span class="sy">.</span> -user alice -perm -o<span class="sy">+</span>w              <span class="cm"># à alice et accessibles en écriture à tous</span>
+find <span class="sy">.</span> -maxdepth <span class="nb">2</span> -mindepth <span class="nb">1</span>             <span class="cm"># borner la profondeur</span>
+find <span class="sy">.</span> -name <span class="st">'*.o'</span> -delete                 <span class="cm"># supprimer</span>
+find <span class="sy">.</span> -name <span class="st">'*.log'</span> -printf <span class="st">'%s %p</span><span class="sp">\n</span><span class="st">'</span>     <span class="cm"># format personnalisé</span>
+find <span class="sy">.</span> -path <span class="st">'./cache'</span> -prune -o -print    <span class="cm"># exclure une branche</span></code></pre>
+<p>Trois points demandent un peu plus d’explication.</p>
+<p><strong>Les actions.</strong> <code>find</code> peut exécuter lui-même une commande, sous deux formes qui ne sont pas équivalentes :</p>
+<pre class="code"><code class="langage-bash">find <span class="sy">.</span> -name <span class="st">'*.tmp'</span> -exec rm {} <span class="sy">\;</span>        <span class="cm"># un processus rm par fichier</span>
+find <span class="sy">.</span> -name <span class="st">'*.tmp'</span> -exec rm {} <span class="sy">+</span>         <span class="cm"># regroupe, comme xargs</span>
+find <span class="sy">.</span> -name <span class="st">'*.tmp'</span> -print<span class="nb">0</span> <span class="sy">|</span> xargs -<span class="nb">0</span> rm <span class="cm"># équivalent, avec parallélisme possible</span></code></pre>
+<p>La forme <code>+</code> regroupe les arguments comme <code>xargs</code>, et il faut la préférer à <code>\;</code> dès qu’il y a plus de quelques fichiers. <code>-execdir</code> exécute la commande depuis le répertoire du fichier, ce qui évite certaines attaques par lien symbolique.</p>
+<p><strong>Le format de <code>-printf</code>.</strong> Il fait produire à <code>find</code> un texte directement exploitable :</p>
+<pre class="code"><code>$ find . -maxdepth 1 -name '*.txt' -printf '%s %p\n' | sort -rn | head -3
+43 ./emp.txt
+42 ./paris.txt
+22 ./e2.txt</code></pre>
+<p><code>%s</code> donne la taille, <code>%p</code> le chemin, <code>%T@</code> la date en secondes, <code>%u</code> le propriétaire, <code>%m</code> les permissions en octal. <code>find</code> produit alors une table, et le reste du pipeline l’analyse.</p>
+<p><strong>L’ordre des opérateurs.</strong> L’expression de <code>find</code> est booléenne : <code>-a</code> est implicite, <code>-o</code> signifie « ou », <code>!</code> la négation, et les parenthèses doivent être échappées. Comme <code>-print</code> est une action qui renvoie vrai, l’ordre change le résultat :</p>
+<pre class="code"><code class="langage-bash">find <span class="sy">.</span> -name <span class="st">'*.c'</span> -o -name <span class="st">'*.h'</span> -print       <span class="cm"># n'affiche que les .h</span>
+find <span class="sy">.</span> <span class="sy">\(</span> -name <span class="st">'*.c'</span> -o -name <span class="st">'*.h'</span> <span class="sy">\)</span> -print <span class="cm"># affiche les deux</span></code></pre>
+<p>C’est l’erreur la plus courante avec <code>find</code>, et rien ne la signale.</p>
+<blockquote>
+<p><strong>Note.</strong> <code>-size</code> arrondit à l’unité supérieure. <code>find . -size -1k</code> ne renvoie rien, même pour un fichier de six octets, parce que six octets occupent « un bloc de 1 Kio », qui n’est pas strictement inférieur à 1. Pour raisonner en octets exacts, il faut écrire <code>-size -1024c</code>.</p>
+</blockquote>
+<p><code>locate</code> et <code>plocate</code> répondent à la même question en consultant une base de données reconstruite régulièrement : la réponse est instantanée, mais peut être périmée. <code>which</code>, <code>type</code> et <code>command -v</code> cherchent dans <code>PATH</code>, ce qui est une autre question, traitée dans la première partie.</p>
+<h3 id="comparer-diff-comm-cmp">Comparer : <code>diff</code>, <code>comm</code>, <code>cmp</code></h3>
+<p>Chacun de ces trois outils répond à une question différente.</p>
+<p><code>diff</code> répond à « quelles modifications transforment A en B ? » :</p>
+<pre class="code"><code>$ diff -u A B
+--- A   2026-12-03 02:24:17.596652712 +0000
++++ B   2026-12-03 02:24:17.596652712 +0000
+@@ -1,3 +1,3 @@
+-a
+ b
+ c
++d</code></pre>
+<pre class="code"><code class="langage-bash">diff -u ancien nouveau <span class="sy">&gt;</span> correctif<span class="sy">.</span>patch   <span class="cm"># format unifié, le standard</span>
+diff -r rep1<span class="sy">/</span> rep2<span class="sy">/</span>                        <span class="cm"># récursif</span>
+diff -q rep1<span class="sy">/</span> rep2<span class="sy">/</span>                        <span class="cm"># seulement les noms qui diffèrent</span>
+diff -w ancien nouveau                     <span class="cm"># ignorer les espaces</span>
+diff -y ancien nouveau                     <span class="cm"># côte à côte</span>
+diff <span class="sy">&lt;(</span>sort a<span class="sy">.</span>txt<span class="sy">)</span> <span class="sy">&lt;(</span>sort b<span class="sy">.</span>txt<span class="sy">)</span>           <span class="cm"># comparer après tri</span>
+patch -p<span class="nb">1</span> <span class="sy">&lt;</span> correctif<span class="sy">.</span>patch                <span class="cm"># appliquer</span></code></pre>
+<p>Le format unifié de <code>diff</code> est l’un des formats texte les plus utilisés en informatique : c’est celui de <code>patch</code>, de <code>git</code>, des revues de code, et des listes de diffusion du noyau depuis trente ans. Il se lit facilement et se traite aussi bien par programme, et il est toujours là alors que bien des formats binaires ont disparu.</p>
+<p><code>comm</code> répond à « qu’ont-ils en commun ? », sur deux fichiers <strong>triés</strong>, en trois colonnes : propre à A, propre à B, commun.</p>
+<pre class="code"><code>$ comm -13 A B
+d</code></pre>
+<pre class="code"><code class="langage-bash">comm -<span class="nb">12</span> a<span class="sy">.</span>txt b<span class="sy">.</span>txt      <span class="cm"># seulement les lignes communes</span>
+comm -<span class="nb">23</span> a<span class="sy">.</span>txt b<span class="sy">.</span>txt      <span class="cm"># seulement celles propres à A</span>
+comm -<span class="nb">13</span> a<span class="sy">.</span>txt b<span class="sy">.</span>txt      <span class="cm"># seulement celles propres à B</span></code></pre>
+<p>Les options numériques masquent des colonnes, ce qui donne les trois opérations d’ensemble : intersection, différence, différence inverse. C’est plus rapide et plus clair qu’un <code>grep -vf</code>.</p>
+<p><code>cmp</code> répond à « sont-ils identiques, octet pour octet ? » et s’arrête à la première différence :</p>
+<pre class="code"><code>$ cmp A B
+A B differ: byte 1, line 1
+$ echo $?
+1</code></pre>
+<p>Sur deux fichiers binaires de plusieurs gigaoctets, c’est <code>cmp -s</code> qu’il faut utiliser : <code>diff</code> essaierait de calculer la plus longue sous-suite commune et y passerait la journée.</p>
+<h3 id="archiver-et-comprimer">Archiver et comprimer</h3>
+<p>Unix sépare deux opérations que les formats courants sous Windows réunissent : <strong>archiver</strong>, c’est-à-dire réunir plusieurs fichiers en un seul, et <strong>comprimer</strong>, c’est-à-dire réduire la taille d’un flux. <code>tar</code> archive ; <code>gzip</code>, <code>xz</code> et <code>zstd</code> compriment ; le tube les relie.</p>
+<pre class="code"><code class="langage-bash">tar -cf archive<span class="sy">.</span>tar repertoire<span class="sy">/</span>            <span class="cm"># archiver, sans compression</span>
+tar -czf archive<span class="sy">.</span>tar<span class="sy">.</span>gz repertoire<span class="sy">/</span>        <span class="cm"># avec gzip</span>
+tar -cJf archive<span class="sy">.</span>tar<span class="sy">.</span>xz repertoire<span class="sy">/</span>        <span class="cm"># avec xz : plus lent, plus compact</span>
+tar --zstd -cf archive<span class="sy">.</span>tar<span class="sy">.</span>zst repertoire<span class="sy">/</span> <span class="cm"># avec zstd : rapide et efficace</span>
+tar -tf archive<span class="sy">.</span>tar<span class="sy">.</span>gz                     <span class="cm"># lister le contenu</span>
+tar -xf archive<span class="sy">.</span>tar<span class="sy">.</span>gz                     <span class="cm"># extraire</span>
+tar -xf archive<span class="sy">.</span>tar<span class="sy">.</span>gz -C /dest            <span class="cm"># extraire ailleurs</span>
+tar -xf archive<span class="sy">.</span>tar<span class="sy">.</span>gz chemin/fichier      <span class="cm"># extraire un seul membre</span>
+tar --exclude<span class="sy">=</span><span class="st">'*.o'</span> -czf a<span class="sy">.</span>tgz src<span class="sy">/</span>        <span class="cm"># exclure un motif</span></code></pre>
+<pre class="code"><code>$ tar --zstd -cf t.tar.zst A B &amp;&amp; tar --zstd -tf t.tar.zst
+A
+B</code></pre>
+<p><code>tar</code> sait lire l’entrée standard et écrire sur la sortie standard, et c’est ce qui le rend si utile. Par exemple, pour copier une arborescence vers une autre machine sans fichier intermédiaire :</p>
+<pre class="code"><code class="langage-bash">tar -cf - repertoire<span class="sy">/</span> <span class="sy">|</span> ssh distant <span class="st">'tar -xf - -C /destination'</span></code></pre>
+<p>Ou pour sauvegarder en comprimant et en chiffrant au passage :</p>
+<pre class="code"><code class="langage-bash">tar -cf - /home/alice <span class="sy">|</span> zstd -<span class="nb">19</span> <span class="sy">|</span> gpg -c <span class="sy">&gt;</span> sauvegarde<span class="sy">.</span>tar<span class="sy">.</span>zst<span class="sy">.</span>gpg</code></pre>
+<p>Aucun de ces programmes ne connaît les autres. C’est le principe vu dans la première partie, appliqué à des octets qui ne sont plus du texte.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Compresseur</th>
+<th>Compromis</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>gzip</code></td>
+<td>universel, rapide, compression modeste</td>
+</tr>
+<tr class="even">
+<td><code>bzip2</code></td>
+<td>plus compact que gzip, lent, en voie d’abandon</td>
+</tr>
+<tr class="odd">
+<td><code>xz</code></td>
+<td>très compact, compression très lente, décompression correcte</td>
+</tr>
+<tr class="even">
+<td><code>zstd</code></td>
+<td>rapide à la compression et à la décompression, compact ; le choix actuel</td>
+</tr>
+<tr class="odd">
+<td><code>lz4</code></td>
+<td>extrêmement rapide, compression faible ; pour un flux en direct</td>
+</tr>
+</tbody>
+</table>
+<p>Les variantes <code>z</code> des outils texte évitent de décomprimer à la main : <code>zgrep</code>, <code>zless</code>, <code>zcat</code>, <code>zdiff</code>, et leurs équivalents pour <code>xz</code> et <code>zstd</code>.</p>
+<pre class="code"><code class="langage-bash">zgrep <span class="st">&quot;ERREUR&quot;</span> /var/log/journal-<span class="sy">*.</span>gz       <span class="cm"># chercher dans les journaux archivés</span>
+zstdcat sauvegarde<span class="sy">.</span>zst <span class="sy">|</span> tar -tf -         <span class="cm"># lister sans décomprimer sur disque</span></code></pre>
+<h3 id="inspecter-un-binaire">Inspecter un binaire</h3>
+<p>Trois outils permettent de lire ce qui n’est pas du texte, chacun pour un usage précis.</p>
+<p><code>od</code>, l’outil historique de POSIX, est le plus pratique pour voir les caractères invisibles :</p>
+<pre class="code"><code>$ printf 'a\tb\r\n' | od -c
+0000000   a  \t   b  \r  \n
+0000005</code></pre>
+<pre class="code"><code class="langage-bash">od -c fichier<span class="sy">.</span>txt            <span class="cm"># caractères avec échappements</span>
+od -An -tx<span class="nb">1</span> -N<span class="nb">8</span> fichier<span class="sy">.</span>png  <span class="cm"># les huit premiers octets, en hexadécimal</span>
+od -An -c fichier            <span class="cm"># sans les adresses</span></code></pre>
+<p><code>xxd</code> affiche l’hexadécimal avec l’ASCII en regard, et sait faire le chemin inverse :</p>
+<pre class="code"><code>$ printf '\x89PNG' | xxd
+00000000: 8950 4e47                                .PNG</code></pre>
+<pre class="code"><code class="langage-bash">xxd -l <span class="nb">64</span> fichier<span class="sy">.</span>bin        <span class="cm"># les 64 premiers octets</span>
+xxd -s <span class="nb">256</span> fichier<span class="sy">.</span>bin       <span class="cm"># à partir de l'offset 256</span>
+xxd -p fichier<span class="sy">.</span>bin           <span class="cm"># hexadécimal brut</span>
+xxd fichier <span class="sy">&gt;</span> dump<span class="sy">.</span>hex       <span class="cm"># extraire</span>
+xxd -r dump<span class="sy">.</span>hex <span class="sy">&gt;</span> fichier    <span class="cm"># reconstruire après édition</span></code></pre>
+<p>L’aller-retour <code>xxd</code> puis <code>xxd -r</code> est la façon la plus simple de modifier un octet d’un fichier binaire avec un éditeur de texte.</p>
+<p><code>strings</code> extrait d’un binaire les suites de caractères imprimables. C’est le premier réflexe devant un fichier inconnu :</p>
+<pre class="code"><code class="langage-bash">strings executable <span class="sy">|</span> grep -i version
+strings document<span class="sy">.</span>pdf <span class="sy">|</span> less
+strings -n <span class="nb">8</span> fichier<span class="sy">.</span>bin <span class="sy">|</span> sort -u</code></pre>
+<p><code>file</code> donne le type d’un fichier d’après son contenu, et non d’après son extension, qui n’est qu’une convention sous Unix :</p>
+<pre class="code"><code class="langage-bash">file <span class="sy">*</span>                       <span class="cm"># type de chaque fichier</span>
+file -i document             <span class="cm"># type MIME</span>
+file -z archive<span class="sy">.</span>gz           <span class="cm"># regarder à l'intérieur de la compression</span></code></pre>
+<h3 id="les-métadonnées">Les métadonnées</h3>
+<p>Les métadonnées des fichiers sont elles aussi disponibles sous forme de texte, et donc exploitables avec les mêmes outils :</p>
+<pre class="code"><code>$ stat -c '%s %n %U %a' A
+6 A me 644</code></pre>
+<pre class="code"><code class="langage-bash">stat -c <span class="st">'%y %n'</span> <span class="sy">*</span>                <span class="cm"># date de modification et nom</span>
+du -sh repertoire<span class="sy">/</span>               <span class="cm"># taille occupée</span>
+du -h --max-depth<span class="sy">=</span><span class="nb">1</span> <span class="sy">.</span> <span class="sy">|</span> sort -h  <span class="cm"># les sous-répertoires, du plus petit au plus grand</span>
+df -h                            <span class="cm"># espace libre par système de fichiers</span>
+lsof -p <span class="va">$$</span>                       <span class="cm"># fichiers ouverts par un processus</span></code></pre>
+<p>L’option <code>-c</code> de <code>stat</code> prend un format, comme <code>find -printf</code>. Beaucoup d’outils offrent ainsi un moyen de mettre en forme leur sortie, parce que leurs auteurs savaient qu’elle serait lue par d’autres programmes.</p>
+<h2 id="lire-les-formats-structurés">6.2 Lire les formats structurés</h2>
+<p>Un flux de texte ne porte ni types ni noms de champs : <code>sort</code> ne sait pas qu’une colonne contient des nombres, et <code>$11</code> ne désigne l’adresse IP que tant que le format du journal ne change pas. La section <em>Texte ou objets typés : bash et PowerShell</em> compare ce coût à celui d’un pipeline d’objets. Depuis une quinzaine d’années, des outils ont ajouté des formats structurés au pipeline Unix, un format après l’autre, sans rien changer au tube.</p>
+<p><strong><code>jq</code> pour JSON.</strong> Il est devenu indispensable, parce que beaucoup de commandes récentes produisent du JSON.</p>
+<pre class="code"><code>$ lsblk -J -o NAME,SIZE | jq -r '.blockdevices[] | &quot;\(.name) \(.size)&quot;'
+zram0 8G
+nvme0n1 476.9G</code></pre>
+<pre class="code"><code class="langage-bash">curl -s https<span class="sy">:</span>//api<span class="sy">.</span>exemple<span class="sy">.</span>org/v<span class="nb">1</span>/objets <span class="sy">\</span>
+  <span class="sy">|</span> jq -r <span class="st">'.items[] | select(.actif) | [.id, .nom] | @tsv'</span> <span class="sy">\</span>
+  <span class="sy">|</span> sort -k<span class="nb">2</span>
+echo <span class="st">'[{&quot;a&quot;:1,&quot;b&quot;:&quot;x&quot;},{&quot;a&quot;:2,&quot;b&quot;:&quot;y&quot;}]'</span> <span class="sy">|</span> jq -r <span class="st">'.[] | [.a,.b] | @csv'</span></code></pre>
+<p><code>jq</code> analyse vraiment le JSON, sans expression régulière, en extrait des champs typés, puis <strong>revient au texte</strong> avec <code>@tsv</code> ou <code>@csv</code> pour passer la main à <code>sort</code>, <code>awk</code> et <code>column</code>. Le pipeline n’est typé que là où c’est nécessaire.</p>
+<p><strong><code>mlr</code> (Miller) pour CSV, TSV et JSON.</strong> Miller reprend <code>awk</code>, <code>cut</code>, <code>sort</code> et <code>join</code> pour des enregistrements dont les champs ont un nom :</p>
+<pre class="code"><code class="langage-bash">mlr --icsv --opprint cat donnees<span class="sy">.</span>csv
+mlr --icsv --ojson put <span class="st">'$total = $prix * $quantite'</span> ventes<span class="sy">.</span>csv
+mlr --icsv stats1 -a mean<span class="sy">,</span>max -f salaire -g ville employes<span class="sy">.</span>csv
+mlr --icsv join -j id -f clients<span class="sy">.</span>csv commandes<span class="sy">.</span>csv</code></pre>
+<p>Les champs sont désignés par leur <strong>nom</strong>, les guillemets du CSV sont gérés correctement, et la jointure ne demande pas de tri. On ne dépend plus de la position d’une colonne.</p>
+<p><strong><code>yq</code> pour YAML</strong>, avec la syntaxe de <code>jq</code> ; <strong><code>xmlstarlet</code></strong> pour XML ; <strong><code>xsv</code></strong> et <strong><code>csvkit</code></strong> pour les gros CSV ; <strong><code>dasel</code></strong> pour plusieurs formats à la fois.</p>
+<p><strong><code>nushell</code> pour aller plus loin.</strong> Nushell est un shell dont le pipeline transporte des tables typées : l’approche de PowerShell, appliquée à Unix.</p>
+<pre class="code"><code class="langage-nu">ls | where size &gt; 1mb | sort-by modified | first 5
+open donnees.csv | group-by ville | transpose ville lignes
+sys | get host.name</code></pre>
+<p>Il lit du JSON, du CSV, du TOML, du YAML et du SQLite sous forme de tables, et sait appeler les commandes externes en convertissant leur texte. C’est la tentative la plus aboutie dans cette direction.</p>
+<p>En pratique, on garde le texte pour relier les étages, et on utilise un vrai analyseur dès que le format en a un : du JSON se lit avec <code>jq</code> plutôt qu’avec <code>grep</code>, du CSV à guillemets avec <code>mlr</code> plutôt qu’avec <code>cut</code>, du XML avec <code>xmlstarlet</code> plutôt qu’avec <code>sed</code>. Le texte sert de langue commune entre les étages, sans être forcément le format de travail à l’intérieur de chacun.</p>
+<blockquote>
+<p><strong>Note.</strong> <code>mlr --icsv join …</code> produit du DKVP, et non du CSV : <code>--icsv</code> ne fixe que le format d’entrée. Pour obtenir du CSV en sortie, il faut <code>--c2c</code> ou <code>--ocsv</code>.</p>
+</blockquote>
+
+<nav class="livre-nav"><a class="prec" href="chapitre-05-grep-sed-awk.html">← Chapitre 5 — grep, sed et awk</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-07-piloter-systeme.html">Chapitre 7 — Piloter le système →</a></nav>
+</div>{% endraw %}

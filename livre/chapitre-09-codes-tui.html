@@ -1,0 +1,955 @@
+---
+layout: livre
+title: "Chapitre 9 — Codes de contrôle et interfaces texte"
+permalink: /livre/chapitre-09-codes-tui.html
+---
+{% raw %}<link rel="stylesheet" href="livre.css">
+<div class="livre tex2jax_ignore" lang="fr">
+<nav class="livre-nav"><a class="prec" href="chapitre-08-tty.html">← Chapitre 8 — Du télétype au pseudo-terminal</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-10-emacs.html">Chapitre 10 — Emacs : tout faire dans un seul programme →</a></nav>
+<h1 class="titre-livre page-title">Chapitre 9 — Codes de contrôle et interfaces texte</h1>
+<p>Jusqu’ici, le terminal empilait des lignes. Ce chapitre montre comment on <em>place</em> le texte au lieu de l’empiler, ce que cela permet, c’est-à-dire les interfaces en mode texte, puis étudie le premier et le plus durable de ces programmes : <code>vi</code>.</p>
+<h2 id="les-codes-de-contrôle-placer-le-texte">9.1 Les codes de contrôle : placer le texte</h2>
+<p>Reprenons le partage décrit à la section <em>Le télétype et l’origine du terminal</em> : le noyau gère la ligne, l’écran est l’affaire de l’application. L’application n’a donc qu’un canal, le flux d’octets de sortie, pour tout transmettre : le contenu <em>et</em> sa mise en place.</p>
+<p>Dans ce flux unique, certains octets ne sont pas du texte mais des <strong>ordres</strong>. Il n’y a ni canal de contrôle séparé, ni protocole annexe, ni négociation : les ordres sont simplement reconnaissables dans le flux.</p>
+<h3 id="les-caractères-de-contrôle-c0">Les caractères de contrôle C0</h3>
+<p>Les trente-deux premiers octets d’ASCII, de <code>00</code> à <code>1F</code>, ne représentent pas de glyphes. Ils sont exécutés immédiatement, sans former de séquence. <code>DEL</code> (<code>7F</code>) est un caractère de contrôle de plus, mais il est rangé à l’autre bout de la table. Les plus utiles :</p>
+<table>
+<thead>
+<tr class="header">
+<th>Octet</th>
+<th>Sigle</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>07</code></td>
+<td>BEL</td>
+<td>sonnerie (bip ou flash visuel)</td>
+</tr>
+<tr class="even">
+<td><code>08</code></td>
+<td>BS</td>
+<td>recul du curseur d’une colonne</td>
+</tr>
+<tr class="odd">
+<td><code>09</code></td>
+<td>HT</td>
+<td>tabulation horizontale</td>
+</tr>
+<tr class="even">
+<td><code>0A</code></td>
+<td>LF</td>
+<td>saut de ligne</td>
+</tr>
+<tr class="odd">
+<td><code>0D</code></td>
+<td>CR</td>
+<td>retour chariot, colonne 1</td>
+</tr>
+<tr class="even">
+<td><code>1B</code></td>
+<td>ESC</td>
+<td>débute une séquence d’échappement</td>
+</tr>
+<tr class="odd">
+<td><code>7F</code></td>
+<td>DEL</td>
+<td>ignoré ; historiquement, effacement de ruban</td>
+</tr>
+</tbody>
+</table>
+<p>Tous décrivent une machine à écrire. <code>CR</code> ramène le chariot, <code>LF</code> fait avancer le papier d’une ligne, <code>BEL</code> sonne une cloche réelle. La distinction entre <code>CR</code> et <code>LF</code>, qui empoisonne encore les échanges de fichiers texte entre systèmes, est le souvenir de deux opérations mécaniques distinctes.</p>
+<h3 id="lanatomie-dune-séquence">L’anatomie d’une séquence</h3>
+<p>Au-delà de ces ordres élémentaires, tout passe par une séquence introduite par <code>ESC</code>. La forme de très loin la plus courante est la <strong>séquence de contrôle</strong>, introduite par <code>CSI</code> (<em>Control Sequence Introducer</em>), qui s’écrit <code>ESC [</code> :</p>
+<pre class="code"><code>ESC  [  n ; m  lettre
+ │   │    │      └── l'octet final : l'ACTION
+ │   │    └───────── les paramètres, séparés par « ; »
+ │   └────────────── CSI
+ └────────────────── l'introducteur, octet 0x1B</code></pre>
+<p>Toutes les séquences ont ce squelette ; seuls changent la lettre finale et les paramètres.</p>
+<figure class="figure"><img src="figures/symetrie-sequences.svg" alt="La symétrie des séquences d'échappement : entrée et sortie" style="width:731px"><figcaption>La symétrie des séquences d'échappement : entrée et sortie</figcaption></figure>
+<p>En pratique, on écrit <code>ESC</code> avec <code>\e</code> dans <code>printf</code> (ou <code>\033</code>, ou <code>\x1b</code>) :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">[31mTexte en rouge</span><span class="sp">\e</span><span class="st">[0m</span><span class="sp">\n</span><span class="st">'</span>   <span class="cm"># couleur, puis retour à la normale</span>
+<span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">[5;10H'</span>                      <span class="cm"># curseur ligne 5, colonne 10</span>
+<span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">[2K'</span>                         <span class="cm"># effacer la ligne courante</span>
+<span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">[2J</span><span class="sp">\e</span><span class="st">[H'</span>                     <span class="cm"># effacer l'écran, curseur en haut</span></code></pre>
+<p>La dernière ligne est presque ce que fait <code>clear</code>. Presque, parce que <code>clear</code> ne choisit pas ses séquences : il les lit dans la fiche terminfo du terminal courant. Sur un <code>xterm-256color</code> d’aujourd’hui, il envoie <code>\e[H\e[2J\e[3J</code> : le curseur en haut d’abord, puis l’effacement de l’écran, puis <code>\e[3J</code>, qui vide aussi l’historique de défilement. Sur la fiche <code>vt100</code>, il se réduit à <code>\e[H\e[J</code>, car ce terminal n’avait pas d’historique à vider.</p>
+<blockquote>
+<p><strong>Note.</strong> La touche <code>Échap</code> et la combinaison <code>Ctrl-[</code> envoient le même octet, <code>0x1B</code>. Ce n’est pas une coïncidence : dans la table ASCII, <code>Ctrl</code> plus une lettre efface les deux bits de poids fort, et <code>[</code> vaut <code>0x5B</code>. C’est aussi pourquoi <code>Ctrl-C</code> vaut 3, <code>Ctrl-D</code> vaut 4 et <code>Ctrl-Z</code> vaut 26.</p>
+</blockquote>
+<h3 id="le-répertoire-utile">Le répertoire utile</h3>
+<p>Les séquences se comptent par centaines ; celles qu’on rencontre réellement tiennent dans trois tableaux.</p>
+<p><strong>Déplacer le curseur.</strong> Le défaut du paramètre <code>Ps</code> est 1.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Séquence</th>
+<th>Sigle</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>CSI Ps A</code></td>
+<td>CUU</td>
+<td>curseur haut de <code>Ps</code> lignes</td>
+</tr>
+<tr class="even">
+<td><code>CSI Ps B</code></td>
+<td>CUD</td>
+<td>curseur bas</td>
+</tr>
+<tr class="odd">
+<td><code>CSI Ps C</code></td>
+<td>CUF</td>
+<td>curseur droite</td>
+</tr>
+<tr class="even">
+<td><code>CSI Ps D</code></td>
+<td>CUB</td>
+<td>curseur gauche</td>
+</tr>
+<tr class="odd">
+<td><code>CSI Ps G</code></td>
+<td>CHA</td>
+<td>colonne absolue <code>Ps</code></td>
+</tr>
+<tr class="even">
+<td><code>CSI Ps d</code></td>
+<td>VPA</td>
+<td>ligne absolue <code>Ps</code></td>
+</tr>
+<tr class="odd">
+<td><code>CSI l ; c H</code></td>
+<td>CUP</td>
+<td>position ligne <code>l</code>, colonne <code>c</code> (défaut 1;1)</td>
+</tr>
+<tr class="even">
+<td><code>ESC 7</code> / <code>ESC 8</code></td>
+<td>DECSC / DECRC</td>
+<td>sauver / restaurer curseur et attributs</td>
+</tr>
+</tbody>
+</table>
+<p>Quand le curseur atteint le bord, il s’arrête. Il n’y a pas d’erreur.</p>
+<p><strong>Effacer et faire défiler.</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Séquence</th>
+<th>Sigle</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>CSI Ps J</code></td>
+<td>ED</td>
+<td>effacer : <code>0</code> curseur→fin, <code>1</code> début→curseur, <code>2</code> tout l’écran, <code>3</code> + l’historique</td>
+</tr>
+<tr class="even">
+<td><code>CSI Ps K</code></td>
+<td>EL</td>
+<td>effacer la ligne : <code>0</code> →fin, <code>1</code> début→, <code>2</code> toute</td>
+</tr>
+<tr class="odd">
+<td><code>CSI Ps L</code> / <code>CSI Ps M</code></td>
+<td>IL / DL</td>
+<td>insérer / supprimer <code>Ps</code> lignes</td>
+</tr>
+<tr class="even">
+<td><code>CSI Ps @</code> / <code>CSI Ps P</code></td>
+<td>ICH / DCH</td>
+<td>insérer <code>Ps</code> blancs / supprimer <code>Ps</code> caractères</td>
+</tr>
+<tr class="odd">
+<td><code>CSI h ; b r</code></td>
+<td>DECSTBM</td>
+<td>définir la région de défilement, lignes <code>h</code> à <code>b</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>DECSTBM</code> est la séquence qui permet les lignes d’état fixes : on restreint le défilement aux lignes centrales, et le haut et le bas de l’écran ne bougent plus.</p>
+<p><strong>Changer le rendu : SGR</strong>, pour <code>CSI Pm m</code>. Les paramètres se cumulent, séparés par <code>;</code>.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th><code>Ps</code></th>
+<th>Effet</th>
+<th><code>Ps</code></th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>0</code></td>
+<td>réinitialiser tous les attributs</td>
+<td><code>30</code>–<code>37</code></td>
+<td>couleur de texte (8 couleurs)</td>
+</tr>
+<tr class="even">
+<td><code>1</code></td>
+<td>gras / intense</td>
+<td><code>40</code>–<code>47</code></td>
+<td>couleur de fond</td>
+</tr>
+<tr class="odd">
+<td><code>2</code></td>
+<td>atténué</td>
+<td><code>90</code>–<code>97</code></td>
+<td>texte, 8 couleurs vives</td>
+</tr>
+<tr class="even">
+<td><code>3</code></td>
+<td>italique</td>
+<td><code>100</code>–<code>107</code></td>
+<td>fond, 8 couleurs vives</td>
+</tr>
+<tr class="odd">
+<td><code>4</code></td>
+<td>souligné</td>
+<td><code>38;5;n</code></td>
+<td>texte, palette 256 couleurs</td>
+</tr>
+<tr class="even">
+<td><code>5</code></td>
+<td>clignotant</td>
+<td><code>38;2;r;g;b</code></td>
+<td>texte, couleur RVB 24 bits</td>
+</tr>
+<tr class="odd">
+<td><code>7</code></td>
+<td>inversé (vidéo inverse)</td>
+<td><code>48;5;n</code></td>
+<td>fond, palette 256</td>
+</tr>
+<tr class="even">
+<td><code>9</code></td>
+<td>barré</td>
+<td><code>39</code> / <code>49</code></td>
+<td>couleur de texte / de fond par défaut</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Changer de mode.</strong> <code>CSI Pm h</code> active, <code>CSI Pm l</code> désactive ; les modes privés DEC et xterm portent un <code>?</code>. Ce sont eux que les applications plein écran utilisent :</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Séquence</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>CSI ? 25 h</code> / <code>l</code></td>
+<td>curseur visible / masqué</td>
+</tr>
+<tr class="even">
+<td><code>CSI ? 7 h</code> / <code>l</code></td>
+<td>retour à la ligne automatique activé / coupé</td>
+</tr>
+<tr class="odd">
+<td><code>CSI ? 1 h</code> / <code>l</code></td>
+<td>touches curseur en mode application / normal</td>
+</tr>
+<tr class="even">
+<td><code>CSI ? 1049 h</code> / <code>l</code></td>
+<td>passer à l’<strong>écran alternatif</strong> / revenir</td>
+</tr>
+<tr class="odd">
+<td><code>CSI ? 1000 h</code>, <code>1002</code>, <code>1003</code></td>
+<td>rapports souris : clic, clic-glisser, tout mouvement</td>
+</tr>
+<tr class="even">
+<td><code>CSI ? 1006 h</code></td>
+<td>encodage souris SGR</td>
+</tr>
+<tr class="odd">
+<td><code>CSI ? 2004 h</code></td>
+<td>collage entre crochets (<em>bracketed paste</em>)</td>
+</tr>
+</tbody>
+</table>
+<p><code>1049</code> est la séquence qui rend <code>vim</code> et <code>less</code> propres : ils sauvegardent l’écran de l’utilisateur, travaillent sur un écran vierge, et le restaurent en sortant. L’invite réapparaît exactement comme on l’avait laissée.</p>
+<p>Au-delà de <code>CSI</code>, deux autres familles sont utiles à connaître. <code>OSC</code> (<code>ESC ]</code>) porte les chaînes système : titre de fenêtre, palette, hyperliens, presse-papiers. <code>DCS</code> (<code>ESC P</code>) porte les charges utiles longues, dont les graphismes Sixel.</p>
+<pre class="code"><code class="langage-bash"><span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">]0;mon titre</span><span class="sp">\a</span><span class="st">'</span>              <span class="cm"># titre de la fenêtre (OSC 0)</span>
+<span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">]8;;https://exemple.org</span><span class="sp">\e\\</span><span class="st">cliquez</span><span class="sp">\e</span><span class="st">]8;;</span><span class="sp">\e\\\n</span><span class="st">'</span>   <span class="cm"># hyperlien</span></code></pre>
+<h3 id="lautomate-il-nexiste-aucune-sortie-erreur">L’automate : il n’existe aucune sortie « erreur »</h3>
+<p>Comment un terminal fait-il le tri entre texte et commandes dans ce flux unique ? Il fait tourner une machine à états : l’automate que Paul Williams a dégagé des terminaux DEC, et que presque tous les émulateurs modernes implémentent.</p>
+<figure class="figure"><img src="figures/automate-terminal.svg" alt="L'automate d'analyse du terminal : aucune sortie « erreur »" style="width:759px"><figcaption>L'automate d'analyse du terminal : aucune sortie « erreur »</figcaption></figure>
+<p>Les états sont peu nombreux : <strong>Sol</strong> (<em>ground</em>, l’état de repos), <strong>Échappement</strong> (on a vu <code>ESC</code>), <strong>CSI entrée</strong>, <strong>CSI paramètres</strong>, <strong>CSI intermédiaires</strong>, <strong>CSI ignore</strong>, <strong>Chaîne</strong> (pour <code>OSC</code> et <code>DCS</code>). Et les dispositions ne sont que trois : <strong>imprimer</strong>, <strong>exécuter</strong>, <strong>collecter</strong>.</p>
+<p>Chaque octet provoque une transition <strong>définie</strong>, et aucune transition ne mène à une erreur :</p>
+<ul>
+<li>au Sol, un octet <code>20</code>–<code>7E</code> est imprimé, un octet <code>00</code>–<code>1F</code> est exécuté ;</li>
+<li>dans une séquence, un octet final <code>40</code>–<code>7E</code> exécute la commande (ou la <strong>laisse tomber</strong> si elle est inconnue), et tout retombe au Sol ;</li>
+<li>une séquence malformée est <strong>abandonnée sans effet</strong>, et retombe au Sol ;</li>
+<li><code>ESC</code> (<code>1B</code>) depuis n’importe quel état recommence une séquence ;</li>
+<li><code>CAN</code> (<code>18</code>) et <code>SUB</code> (<code>1A</code>) annulent la séquence en cours et ramènent au Sol ;</li>
+<li>en UTF-8, un octet invalide est remplacé par le caractère de remplacement U+FFFD.</li>
+</ul>
+<p>Ce choix est nécessaire. Un récepteur qui planterait à la première surprise ne survivrait pas sur une interface publique, où l’émetteur n’est ni connu ni versionné : les émulateurs doivent interpréter des flux produits par n’importe quel programme écrit depuis quarante ans, et réciproquement.</p>
+<p>C’est aussi pourquoi un <code>cat</code> sur un fichier binaire dérègle l’affichage sans jamais faire tomber le terminal : les octets ont été interprétés comme des ordres, parfois absurdes, mais chacun avait une transition.</p>
+<h3 id="la-symétrie-une-grammaire-deux-sens">La symétrie : une grammaire, deux sens</h3>
+<p>La même grammaire sert dans l’autre sens. Les touches spéciales (flèches, fonctions, <code>Suppr</code>) n’ont pas d’octet ASCII. Le terminal les encode donc en séquences, avec exactement la même syntaxe :</p>
+<table>
+<thead>
+<tr class="header">
+<th>Séquence reçue</th>
+<th>Signification</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>ESC [ A/B/C/D</code></td>
+<td>flèches, mode normal</td>
+</tr>
+<tr class="even">
+<td><code>ESC O A/B/C/D</code></td>
+<td>flèches, mode application (<code>DECCKM</code>)</td>
+</tr>
+<tr class="odd">
+<td><code>ESC [ 1~</code> … <code>6~</code></td>
+<td>Origine, Insér., Suppr., Fin, Page préc./suiv.</td>
+</tr>
+<tr class="even">
+<td><code>ESC [ 11~</code> … <code>24~</code></td>
+<td>F1 à F12</td>
+</tr>
+<tr class="odd">
+<td><code>ESC [ &lt; b ; x ; y M</code></td>
+<td>événement souris, encodage SGR</td>
+</tr>
+<tr class="even">
+<td><code>ESC [ 200~</code> … <code>ESC [ 201~</code></td>
+<td>début et fin de collage entre crochets</td>
+</tr>
+<tr class="odd">
+<td><code>ESC [ I</code> / <code>ESC [ O</code></td>
+<td>la fenêtre gagne / perd le focus</td>
+</tr>
+</tbody>
+</table>
+<p>Une touche ordinaire arrive en un seul octet ; seules les touches spéciales et les rapports deviennent des séquences. La paire suivante le montre bien :</p>
+<pre class="code"><code>ESC [ 6 ; 10 H     ordre   : place le curseur en (6,10)
+ESC [ 6 ; 10 R     constat : le curseur EST en (6,10)</code></pre>
+<p>Même syntaxe, mêmes paramètres ; seule la lettre finale change. Vers l’écran, le registre est impératif (« fais ceci ») ; vers le programme, il est constatif (« ceci vient d’arriver »).</p>
+<p>D’où la possibilité du <strong>sondage dans le flux</strong> : l’application écrit une question dans son flux de sortie, et lit la réponse dans son flux d’entrée, comme si l’utilisateur l’avait tapée.</p>
+<h3 id="trois-façons-de-mesurer-le-terminal">Trois façons de mesurer le terminal</h3>
+<p>C’est par ce sondage qu’un programme peut apprendre la taille réelle de l’écran. La méthode la plus directe consiste à envoyer le curseur dans le coin inférieur droit, où il s’arrêtera au bord, puis à demander sa position.</p>
+<pre class="code"><code class="langage-bash"><span class="cm">#!/usr/bin/env bash</span>
+<span class="cm"># Déplacer le curseur en (999,999) : il butera sur le coin.</span>
+<span class="cm"># Puis CSI 6 n : le terminal répond \e[LIGNE;COLONNER sur l'entrée standard.</span>
+<span class="cm"># read -s : sans écho ; -d R : lire jusqu'au « R » ; -p : écrire l'invite.</span>
+<span class="va">IFS</span><span class="sy">=</span><span class="st">';'</span> <span class="kw">read</span> -sdR -p $<span class="st">'</span><span class="sp">\e</span><span class="st">[999;999H</span><span class="sp">\e</span><span class="st">[6n'</span> ROW COL
+
+<span class="cm"># La réponse commence par « \e[ » : on la retire par expansion de paramètre.</span>
+<span class="cm"># ${VAR#*[} supprime la plus courte amorce se terminant par « [ ».</span>
+<span class="va">rows</span><span class="sy">=</span><span class="va">${ROW#*[}</span>
+<span class="va">cols</span><span class="sy">=</span><span class="va">$COL</span>
+
+<span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">[0m'</span>
+echo <span class="st">&quot;Largeur du terminal : $cols&quot;</span>
+echo <span class="st">&quot;Hauteur du terminal : $rows&quot;</span></code></pre>
+<p>Ce script est un condensé de la première partie et de ce chapitre : une expansion de paramètre, un <code>read</code> en mode brut, une invite écrite sur la sortie d’erreur, et une séquence de contrôle qui sert d’ordre <em>et</em> de question.</p>
+<p>Il réclame bash, et la ligne <code>#!</code> le dit. Les options <code>-s</code> et <code>-d</code> de <code>read</code> ne sont pas dans POSIX, pas plus que la notation <code>$'…'</code>. Sous <code>dash</code>, qui est le <code>/bin/sh</code> de Debian et d’Ubuntu, le script s’arrête à la première ligne utile sur <code>read: Illegal option -s</code>.</p>
+<p>Il réclame aussi un vrai terminal en face. Si l’entrée standard est un fichier ou un tube, personne ne répond au <code>CSI 6 n</code>, et le <code>read</code> attend sans fin. En production, on borne l’attente : <code>read -t 1</code> rend un code non nul au bout d’une seconde, et le script peut alors se rabattre sur <code>stty size</code> ou sur <code>$LINES</code> et <code>$COLUMNS</code>.</p>
+<p>Deux méthodes plus courtes existent ; les trois échouent dans des cas différents.</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># 1. Par le noyau, qui tient rows et columns dans termios (POSIX, partout).</span>
+<span class="kw">read</span> -r LIGNES COLONNES <span class="sy">&lt;</span> <span class="sy">&lt;(</span>stty size<span class="sy">)</span>
+
+<span class="cm"># 2. Par bash lui-même (bash 4+). checkwinsize peuple LINES et COLUMNS</span>
+<span class="cm">#    à chaque commande ; (:;:) sert de commande factice.</span>
+<span class="kw">shopt</span> -s checkwinsize<span class="sy">;</span> <span class="sy">(:;:)</span>
+echo <span class="st">&quot;$LINES x $COLUMNS&quot;</span></code></pre>
+<p>Le sondage par curseur fonctionne même quand <code>termios</code> donne des valeurs fausses : <code>rows</code> et <code>columns</code> ne sont que deux variables que personne ne vérifie. <code>stty size</code> est portable et instantané. <code>checkwinsize</code> ne coûte rien, mais il est propre à bash.</p>
+<p>Reste à réagir aux changements. C’est le rôle de <code>SIGWINCH</code> :</p>
+<pre class="code"><code class="langage-bash"><span class="fn">taille()</span> { <span class="kw">read</span> -r LIGNES COLONNES <span class="sy">&lt;</span> <span class="sy">&lt;(</span>stty size<span class="sy">);</span> }
+<span class="kw">trap</span> taille WINCH
+taille</code></pre>
+<p>Avec ces trois lignes, le programme suit le redimensionnement de la fenêtre. La première partie avait présenté <code>trap</code> pour le nettoyage ; c’en est un autre usage.</p>
+<h3 id="le-catalogue-des-dialectes-terminfo">Le catalogue des dialectes : <code>terminfo</code></h3>
+<p>Tous les terminaux ne parlent pas exactement le même dialecte. Les émulateurs modernes convergent largement vers xterm, mais leurs capacités diffèrent encore : nombre de couleurs, séquences des touches de fonction, écran alternatif disponible ou non.</p>
+<p>La base <strong>terminfo</strong> est le catalogue de ces différences. Elle vit sous <code>/usr/share/terminfo</code>, et la variable d’environnement <code>TERM</code> indique quelle fiche s’applique au terminal courant.</p>
+<pre class="code"><code class="langage-bash">echo <span class="va">$TERM</span>                 <span class="cm"># xterm-256color, tmux-256color, linux…</span>
+infocmp <span class="sy">|</span> head -<span class="nb">20</span>         <span class="cm"># la fiche du terminal courant</span>
+infocmp -<span class="nb">1</span> <span class="sy">|</span> wc -l         <span class="cm"># combien de capacités sont décrites</span>
+tput cols                  <span class="cm"># interroger : largeur</span>
+tput smcup                 <span class="cm"># entrer dans l'écran alternatif</span>
+tput sgr0                  <span class="cm"># réinitialiser les attributs</span></code></pre>
+<p><code>tput(1)</code> est l’interface en ligne de commande à terminfo : on lui demande une capacité par son nom, il renvoie la séquence que <em>ce</em> terminal comprend. C’est le moyen de rester portable.</p>
+<blockquote>
+<p><strong>Note.</strong> <code>$TERM</code> doit décrire le terminal <strong>réel</strong>. Une erreur sur ce point produit des défauts d’affichage classiques : une session <code>ssh</code> qui exporte <code>TERM=xterm-256color</code> vers une machine dont la base terminfo ne connaît pas cette entrée, ou un <code>tmux</code> qui annonce <code>screen</code> alors que l’émulateur extérieur fait bien mieux. Les symptômes sont des couleurs absentes, des touches de fonction inopérantes, des restes à l’écran.</p>
+</blockquote>
+<p>La valeur <code>linux</code> de cette liste est un bon exemple de fiche décrivant un émulateur contraint : seize couleurs, pas d’écran alternatif, un jeu de séquences réduit à ce que le noyau implémente. C’est cette fiche qui perd son sens quand la console passe à <code>kmscon</code> : l’émulateur n’est plus celui du noyau, et ses capacités sont celles de <code>libtsm</code>. Vérifier <code>$TERM</code> et le comparer à <code>infocmp</code> est le premier réflexe à avoir sur une console qui s’affiche mal après la bascule.</p>
+<p>Faut-il toujours passer par <code>tput</code> ? Pas nécessairement, et l’argument contraire est intéressant. Dylan Araps, dans « Writing a TUI in BASH », l’écarte pour deux raisons : chaque invocation de <code>tput</code> est un processus de plus, dont le coût se voit dans une boucle de rafraîchissement, et <code>tput</code> ajoute une dépendance à ncurses, ce qui annule l’intérêt d’écrire le programme en bash. Le chiffre qu’il cite, dix à quinze millisecondes par appel, date de son article ; mille appels mesurés pour ce livre ont donné 2,3 millisecondes chacun. L’ordre de grandeur a baissé, mais l’argument tient toujours : trente appels par image, c’est déjà un dixième de seconde. Araps choisit d’émettre directement les séquences VT100 standard, en pariant qu’elles sont universellement comprises.</p>
+<p>Les deux choix se défendent : <code>tput</code> pour un script qui doit tourner n’importe où, les séquences en dur pour un programme dont la boucle d’affichage compte et qui ne vise que des terminaux modernes.</p>
+<h2 id="du-code-de-contrôle-à-linterface-le-tui">9.2 Du code de contrôle à l’interface : le TUI</h2>
+<h3 id="ce-que-les-primitives-permettent">Ce que les primitives permettent</h3>
+<p>Rassemblons ce qui précède. On sait placer le curseur n’importe où, effacer une ligne ou l’écran, poser des couleurs et des attributs, masquer le curseur, restreindre le défilement, passer sur un écran vierge et le rendre, couper l’écho et l’édition pour lire les touches une par une, connaître la taille de l’écran et suivre ses changements.</p>
+<p>De quoi écrire une <strong>interface en mode terminal</strong>, ou <strong>TUI</strong>, à distinguer d’une interface graphique.</p>
+<p>Le squelette d’une telle application tient en quelques lignes, et il est le même pour <code>vim</code>, <code>top</code>, <code>tmux</code> ou <code>htop</code> :</p>
+<pre class="code"><code class="langage-bash"><span class="cm">#!/usr/bin/env bash</span>
+
+<span class="fn">init()</span> {
+    <span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">[?1049h'</span>     <span class="cm"># écran alternatif : on sauve l'écran de l'utilisateur</span>
+    <span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">[?25l'</span>       <span class="cm"># curseur masqué</span>
+    <span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">[2J'</span>         <span class="cm"># écran vierge</span>
+    stty -echo -icanon     <span class="cm"># mode brut : on lit les touches une par une</span>
+}
+
+<span class="fn">restaurer()</span> {
+    stty echo icanon       <span class="cm"># on rétablit le régime d'origine</span>
+    <span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">[?25h'</span>       <span class="cm"># curseur visible</span>
+    <span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">[?1049l'</span>     <span class="cm"># retour à l'écran de l'utilisateur</span>
+}
+
+<span class="fn">dessiner()</span> {
+    <span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">[H'</span>                                  <span class="cm"># curseur en haut à gauche</span>
+    <span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">[1;7m %-*s </span><span class="sp">\e</span><span class="st">[0m</span><span class="sp">\n</span><span class="st">'</span> <span class="st">&quot;$((COLONNES-2))&quot;</span> <span class="st">&quot;Démonstration TUI&quot;</span>
+    <span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">[3;3HLigne 3, colonne 3'</span>
+    <span class="kw">printf</span> <span class="st">'</span><span class="sp">\e</span><span class="st">[%d;1H</span><span class="sp">\e</span><span class="st">[2m q pour quitter </span><span class="sp">\e</span><span class="st">[0m'</span> <span class="st">&quot;$LIGNES&quot;</span>
+}
+
+<span class="fn">taille()</span> { <span class="kw">read</span> -r LIGNES COLONNES <span class="sy">&lt;</span> <span class="sy">&lt;(</span>stty size<span class="sy">);</span> }
+
+<span class="kw">trap</span> restaurer EXIT        <span class="cm"># quoi qu'il arrive, on rend le terminal propre</span>
+<span class="kw">trap</span> <span class="st">'taille; dessiner'</span> WINCH
+
+taille<span class="sy">;</span> init<span class="sy">;</span> dessiner
+<span class="kw">while</span> <span class="va">IFS</span><span class="sy">=</span> <span class="kw">read</span> -rsn<span class="nb">1</span> touche<span class="sy">;</span> <span class="kw">do</span>
+    <span class="sy">[</span> <span class="st">&quot;$touche&quot;</span> <span class="sy">=</span> q <span class="sy">]</span> <span class="sy">&amp;&amp;</span> <span class="kw">break</span>
+    dessiner
+<span class="kw">done</span></code></pre>
+<p>Quatre éléments de ce squelette reviennent dans tous les programmes du genre.</p>
+<p>D’abord, le <code>trap restaurer EXIT</code>. Un programme qui change le régime du terminal <strong>doit</strong> le rendre, sur toutes les sorties, y compris les sorties en erreur. C’est la règle d’idempotence du nettoyage vue à la section <em>Étape 8 : les signaux et le nettoyage</em>, appliquée à une ressource qui n’appartient pas au processus.</p>
+<p>Ensuite, l’écran alternatif. L’application ne détruit jamais ce qui était affiché : elle travaille à côté, et rend la place en partant.</p>
+<p>Puis la boucle de lecture, <code>read -rsn1</code>, un caractère à la fois. En mode brut, une flèche arrive en trois octets (<code>ESC</code>, <code>[</code>, <code>A</code>) : un programme sérieux doit donc reconnaître les séquences en entrée, avec la même grammaire qu’en sortie. On retrouve la symétrie des codes de contrôle, côté programme.</p>
+<p>Enfin, le <code>trap … WINCH</code> recompose l’interface quand la fenêtre change de taille.</p>
+<h3 id="les-contraintes-et-ce-quelles-donnent">Les contraintes et ce qu’elles donnent</h3>
+<p>Une TUI est plus contrainte qu’une interface graphique. La grille de caractères est son unité indivisible : pas de demi-colonne, pas de pixel. Les attributs sont fixes : un texte en gras reste un texte en gras, sans qu’on puisse redéfinir son apparence comme avec une feuille de style. Les codes du terminal sont l’équivalent, douze ans plus tôt, des balises HTML, à ceci près qu’il n’existe pas de CSS pour les reprendre.</p>
+<p>En échange, elle a trois propriétés que peu d’interfaces graphiques partagent :</p>
+<ul>
+<li><strong>l’ubiquité</strong> : l’interface s’affiche sur n’importe quel terminal compatible, local, série ou distant, sans portage ;</li>
+<li><strong>la frugalité</strong> : quelques kilo-octets de trafic et presque aucune mémoire ;</li>
+<li><strong>la survie</strong> : à travers <code>tmux</code>, elle survit à la déconnexion de celui qui la regarde.</li>
+</ul>
+<p>Et une quatrième, moins souvent dite : la contrainte force à ne montrer que l’essentiel.</p>
+<p>Historiquement, les fenêtres des applications textuelles étaient dessinées avec les glyphes de la table <em>Box Drawing</em> d’Unicode (<code>─ │ ┌ ┐ └ ┘ ├ ┤</code>) ou, avant Unicode, avec le jeu semi-graphique DEC qu’on activait par <code>ESC ( 0</code>. Les terminaux récents vont bien au-delà : polices à ligatures, jeux de glyphes techniques comme <em>Caskaydia</em>, émojis en couleur, et accélération matérielle pour le rendu du texte. Le cadre s’est considérablement élargi sans changer de nature.</p>
+<p>La grille garde pourtant une limite de structure : elle suppose qu’un caractère occupe une case, ou deux pour les idéogrammes et les émojis. Cette hypothèse convient à l’alphabet latin, mais pas aux écritures dites complexes, comme le devanagari, l’arabe, le bengali ou le thaï, où la forme et la position d’un signe dépendent de ses voisins. En devanagari, une voyelle s’écrit avant la consonne qu’elle suit dans le texte, et deux consonnes peuvent fusionner en une seule ligature ; en arabe, une lettre change de forme selon sa place dans le mot. Le programme calcule la largeur de chaque caractère avec <code>wcwidth</code>, l’émulateur dessine de son côté, et les deux ne s’entendent plus sur la position du curseur.</p>
+<p>Ankur Sethi a essayé de taper de l’hindoustani dans la plupart des émulateurs actuels. Ptyxis, Konsole, Ghostty, le terminal de VS Code et ceux de macOS déforment tous le même vers, perdent le curseur, ou laissent des caractères qu’on ne peut plus effacer ; seul ConEmu, sous Windows, s’en approche. Le « mode 2027 », proposé par l’auteur du terminal Contour, permet à un programme de demander au terminal un découpage correct en graphèmes, mais seuls Ghostty, Contour et Foot le reconnaissent, et il ne suffit pas pour le devanagari. Emacs, qui dessine lui-même son texte au lieu de le confier à une grille de terminal, affiche ces écritures correctement, y compris dans son terminal intégré (voir le chapitre <em>Emacs : tout faire dans un seul programme</em>).</p>
+<h3 id="le-prompt-tui-minimal">Le prompt, TUI minimal</h3>
+<p>La plus petite interface en mode terminal est l’invite du shell. La première partie a montré comment la composer avec <code>PS1</code> ; avec les séquences SGR, elle devient un afficheur d’état : couleur selon le code de retour de la commande précédente, branche Git courante, heure, répertoire tronqué.</p>
+<p>C’est un bon exercice, qui montre qu’on passe de la ligne de commande à l’interface texte progressivement, sans rupture.</p>
+<h3 id="le-paysage-logiciel">Le paysage logiciel</h3>
+<p>Le multiplexeur de terminaux est l’outil de base de ce domaine : <code>tmux</code> (licence BSD) et <code>screen</code> (projet GNU) affichent plusieurs environnements shell dans une seule fenêtre, côte à côte : un éditeur, une exécution, une surveillance. La section <em>Les trois familles de terminaux</em> explique comment ils fonctionnent, et pourquoi la session survit à la déconnexion. Leur vocabulaire (<em>session</em>, <em>window</em>, <em>pane</em>) et leurs raccourcis sont un sujet en soi.</p>
+<p>Les bibliothèques ont suivi la même trajectoire. <code>ncurses</code>, l’historique, abstrait terminfo et gère le rafraîchissement différentiel. Les alternatives récentes raisonnent en termes de boîtes et de disposition, comme les bibliothèques graphiques : <code>textual</code> en Python en est l’exemple le plus abouti, avec un rendu qui se rapproche réellement d’une interface complète.</p>
+<p>Quant aux applications, elles couvrent à peu près tous les usages : <code>weechat</code> pour l’IRC, <code>mutt</code> pour le courriel, <code>htop</code> pour les processus, <code>ncdu</code> pour l’espace disque, <code>lazygit</code> pour Git. Les listes communautaires, comme <em>awesome-tuis</em>, en recensent des centaines. Il existe même des tentatives d’environnement de bureau complet en mode texte, comme <code>twin</code>, qui tient plus de la démonstration que de l’outil quotidien.</p>
+<p>Ces outils sont aussi pilotables par programme : <code>tmux</code> a une bibliothèque Python (<code>libtmux</code>), <code>vim</code> s’utilise en client-serveur, <code>textual</code> compose des interfaces. On peut donc assembler des outils sur mesure à partir de briques existantes, comme dans la première partie, mais à l’écran plutôt qu’à la ligne de commande.</p>
+<h2 id="première-étude-de-cas-vi">9.3 Première étude de cas : <code>vi</code></h2>
+<h3 id="pourquoi-vi">Pourquoi <code>vi</code></h3>
+<p><code>vi</code> est le programme à étudier pour trois raisons.</p>
+<p>C’est d’abord la première TUI largement diffusée, et son nom le dit : <code>vi</code> signifie <em>visual</em>, parce que c’est l’<strong>interface visuelle</strong> d’un éditeur de lignes antérieur, <code>ex</code>. La lignée est <code>ed</code> → <code>ex</code> → <code>vi</code> : un éditeur travaillant une ligne à la fois sur du papier, puis un éditeur de lignes étendu, puis la version qui exploite enfin l’écran. Chaque couche est encore là, et <code>vi</code> est le seul programme courant où l’on peut observer les trois.</p>
+<p>C’est ensuite un programme <strong>façonné par les contraintes de ce chapitre</strong>. Il a été conçu avec, pour référence, le clavier du terminal ADM-3A. Sur ce clavier, les touches <code>h</code>, <code>j</code>, <code>k</code> et <code>l</code> portent les flèches imprimées ; la touche <code>Échap</code> est là où se trouve aujourd’hui la tabulation ; le tilde <code>~</code> partage sa touche avec <code>Home</code>, ce qui explique le <code>~</code> qui désigne le répertoire personnel dans le shell. Le choix des touches de <code>vi</code> correspond à l’ergonomie d’un clavier qui n’existe plus.</p>
+<figure class="figure"><img src="figures/clavier-adm3a.svg" alt="Le clavier de l'ADM-3A, d'après le schéma de Wikimedia Commons : en gris, les touches qui ont fixé celles de `vi`" style="width:757px"><figcaption>Le clavier de l'ADM-3A, d'après le schéma de Wikimedia Commons : en gris, les touches qui ont fixé celles de `vi`</figcaption></figure>
+<p>C’est enfin un programme fait pour une liaison lente. Bill Joy a raconté avoir écrit l’essentiel de <code>vi</code> sur une liaison à 300 bauds, soit une trentaine de caractères par seconde, moins qu’un dactylographe rapide. Une commande devait donc tenir en très peu de frappes. D’où une règle de conception qui est restée : limiter le nombre de touches pour atteindre son but, limiter les mouvements des doigts, et s’appuyer sur des moyens mnémotechniques anglophones : <code>d</code> pour <em>delete</em>, <code>y</code> pour <em>yank</em>, <code>c</code> pour <em>change</em>, <code>w</code> pour <em>word</em>.</p>
+<h3 id="les-modes">Les modes</h3>
+<p><code>vi</code> est <strong>modal</strong>. En mode normal, les touches sont des commandes ; en mode insertion, elles produisent du texte. <code>h</code> déplace le curseur d’un caractère à gauche en mode normal, et insère la lettre « h » en mode insertion.</p>
+<p>Les modes déroutent tous les débutants, mais ce sont eux qui rendent le reste possible. Un éditeur non modal doit réserver des combinaisons avec <code>Ctrl</code> ou <code>Alt</code> pour ses commandes, et il n’y en a pas assez. Un éditeur modal a <strong>tout l’alphabet</strong> disponible, deux fois, en minuscules et en capitales.</p>
+<p>Les modes de <code>vi</code> historique sont trois : normal, insertion, et le mode <code>ex</code> (la ligne de commande, introduite par <code>:</code>). Vim en ajoute (visuel, visuel par blocs, remplacement, terminal), mais les trois premiers suffisent à tout.</p>
+<h3 id="une-grammaire-de-commandes">Une grammaire de commandes</h3>
+<p>La différence entre connaître <code>vi</code> et savoir s’en servir tient à une idée, bien formulée dans un message célèbre de StackOverflow intitulé « Votre problème avec Vim, c’est que vous ne comprenez pas vi » :</p>
+<blockquote>
+<p>Le « Zen » de <code>vi</code>, c’est que vous parlez une langue.</p>
+</blockquote>
+<p>Les commandes forment une grammaire à combiner, plutôt qu’une liste à mémoriser. Elle a des verbes, des sujets, des objets, des adjectifs.</p>
+<p>Les <strong>verbes</strong> sont les opérateurs : <code>d</code> supprimer, <code>y</code> copier, <code>c</code> changer, <code>&gt;</code> indenter, <code>!</code> filtrer.</p>
+<p>Les <strong>sujets</strong> sont les déplacements. Tout déplacement valide est un sujet valide pour tout verbe. <code>w</code> est « jusqu’au mot suivant », donc <code>dw</code> est « supprimer jusqu’au mot suivant ». <code>}</code> est « jusqu’à la fin du paragraphe », donc <code>y}</code> est « copier jusqu’à la fin du paragraphe ». Une recherche est un déplacement, donc <code>d/foo</code> est « supprimer d’ici jusqu’à la prochaine ligne contenant <em>foo</em> ». Une marque est un déplacement, donc <code>y'a</code> est « copier d’ici jusqu’à la ligne portant la marque <em>a</em> ».</p>
+<p>Les <strong>objets</strong> sont les registres, préfixés par <code>"</code>. <code>"add</code> supprime la ligne dans le registre <em>a</em> ; <code>"ap</code> la recolle. Il y a vingt-six registres nommés, et cinquante-deux marques : les minuscules sont locales au fichier, les capitales valent d’un fichier à l’autre.</p>
+<p>Les <strong>adjectifs</strong> sont les comptes. <code>3J</code> joint les trois lignes suivantes ; <code>d5}</code> supprime d’ici à la fin du cinquième paragraphe.</p>
+<p>Le modèle général de la commande est donc :</p>
+<pre class="code"><code>[registre] [compte] VERBE [compte] SUJET</code></pre>
+<p>Le doublement d’un verbe signifie « sur la ligne entière » : <code>dd</code> supprime la ligne, <code>yy</code> la copie, <code>cc</code> la change. <code>yy</code> est un synonyme commode de <code>y_</code>.</p>
+<p>Une fois cette grammaire comprise, on apprend des mots, et les combinaisons viennent seules. Bash fonctionne de la même façon avec les commandes : un petit vocabulaire, une règle de composition, et une expressivité qui dépasse la somme des parties.</p>
+<h3 id="les-commandes-du-mode-normal">Les commandes du mode normal</h3>
+<p>Les tableaux qui suivent sont un récapitulatif de référence, dans l’ordre des besoins : se déplacer, insérer, supprimer, modifier, déplacer du texte.</p>
+<p><strong>Se déplacer dans la ligne et le texte</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Commande</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>h</code> <code>j</code> <code>k</code> <code>l</code></td>
+<td>gauche, bas, haut, droite</td>
+</tr>
+<tr class="even">
+<td><code>0</code> / <code>$</code></td>
+<td>début / fin de ligne</td>
+</tr>
+<tr class="odd">
+<td><code>^</code></td>
+<td>premier caractère non blanc de la ligne</td>
+</tr>
+<tr class="even">
+<td><code>n\|</code></td>
+<td>caractère <code>n</code> de la ligne</td>
+</tr>
+<tr class="odd">
+<td><code>w</code> / <code>W</code></td>
+<td>mot suivant (petit / grand mot)</td>
+</tr>
+<tr class="even">
+<td><code>e</code> / <code>E</code></td>
+<td>fin du mot</td>
+</tr>
+<tr class="odd">
+<td><code>b</code> / <code>B</code></td>
+<td>mot précédent</td>
+</tr>
+<tr class="even">
+<td><code>+</code> ou <code>Entrée</code> / <code>-</code></td>
+<td>premier caractère de la ligne suivante / précédente</td>
+</tr>
+<tr class="odd">
+<td><code>(</code> / <code>)</code></td>
+<td>début / fin de la phrase courante</td>
+</tr>
+<tr class="even">
+<td><code>{</code> / <code>}</code></td>
+<td>début / fin du paragraphe courant</td>
+</tr>
+<tr class="odd">
+<td><code>[[</code> / <code>]]</code></td>
+<td>début / fin de la section courante</td>
+</tr>
+<tr class="even">
+<td><code>nG</code></td>
+<td>aller à la ligne <code>n</code> du fichier</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Se déplacer dans l’écran</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Commande</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>H</code> / <code>M</code> / <code>L</code></td>
+<td>première / médiane / dernière ligne de l’écran</td>
+</tr>
+<tr class="even">
+<td><code>nH</code> / <code>nL</code></td>
+<td><code>n</code> lignes sous le haut / au-dessus du bas de l’écran</td>
+</tr>
+<tr class="odd">
+<td><code>Ctrl-F</code> / <code>Ctrl-B</code></td>
+<td>un écran en avant / en arrière</td>
+</tr>
+<tr class="even">
+<td><code>Ctrl-D</code> / <code>Ctrl-U</code></td>
+<td>un demi-écran en avant / en arrière</td>
+</tr>
+<tr class="odd">
+<td><code>Ctrl-E</code> / <code>Ctrl-Y</code></td>
+<td>défiler d’une ligne</td>
+</tr>
+<tr class="even">
+<td><code>Ctrl-L</code></td>
+<td>redessiner l’écran</td>
+</tr>
+<tr class="odd">
+<td><code>z&lt;CR&gt;</code> / <code>z.</code> / <code>z-</code></td>
+<td>amener la ligne courante en haut / au milieu / en bas</td>
+</tr>
+<tr class="even">
+<td><code>zt</code> / <code>zz</code> / <code>zb</code></td>
+<td>idem, mais sans déplacer le curseur dans sa colonne</td>
+</tr>
+</tbody>
+</table>
+<p><code>Ctrl-L</code> vient des liaisons bruitées : un caractère perdu désynchronisait l’écran, et il fallait tout redemander. La commande a survécu à cette raison, et reste utile le jour où un programme d’arrière-plan écrit par-dessus l’écran.</p>
+<p><strong>Chercher</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Commande</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>/motif</code> / <code>?motif</code></td>
+<td>chercher vers l’avant / vers l’arrière</td>
+</tr>
+<tr class="even">
+<td><code>n</code> / <code>N</code></td>
+<td>répéter la recherche, même sens / sens inverse</td>
+</tr>
+<tr class="odd">
+<td><code>fx</code> / <code>Fx</code></td>
+<td>aller <strong>sur</strong> la prochaine / précédente occurrence de <code>x</code></td>
+</tr>
+<tr class="even">
+<td><code>tx</code> / <code>Tx</code></td>
+<td>aller <strong>avant</strong> la prochaine / <strong>après</strong> la précédente occurrence</td>
+</tr>
+<tr class="odd">
+<td><code>;</code> / <code>,</code></td>
+<td>répéter ce déplacement, même sens / sens inverse</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Marquer</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Commande</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>mx</code></td>
+<td>marquer la position courante avec <code>x</code> (<code>[a-zA-Z]</code>)</td>
+</tr>
+<tr class="even">
+<td><code>`x</code></td>
+<td>revenir <strong>à la position</strong> marquée par <code>x</code></td>
+</tr>
+<tr class="odd">
+<td><code>'x</code></td>
+<td>revenir <strong>au début de la ligne</strong> marquée par <code>x</code></td>
+</tr>
+<tr class="even">
+<td><code>``</code> / <code>''</code></td>
+<td>revenir à la marque précédente / à sa ligne</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Insérer</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Commande</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>i</code> / <code>I</code></td>
+<td>insérer ici / au début de la ligne</td>
+</tr>
+<tr class="even">
+<td><code>a</code> / <code>A</code></td>
+<td>ajouter après le curseur / en fin de ligne</td>
+</tr>
+<tr class="odd">
+<td><code>o</code> / <code>O</code></td>
+<td>ouvrir une ligne en dessous / au-dessus</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Supprimer, modifier, déplacer</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Commande</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>d</code> + sujet / <code>dd</code> / <code>D</code></td>
+<td>supprimer / la ligne / jusqu’à la fin de ligne</td>
+</tr>
+<tr class="even">
+<td><code>x</code> / <code>X</code></td>
+<td>supprimer le caractère sous / avant le curseur</td>
+</tr>
+<tr class="odd">
+<td><code>c</code> + sujet / <code>cc</code> / <code>C</code></td>
+<td>changer / la ligne / jusqu’à la fin de ligne</td>
+</tr>
+<tr class="even">
+<td><code>r</code> / <code>R</code></td>
+<td>remplacer un caractère / passer en mode remplacement</td>
+</tr>
+<tr class="odd">
+<td><code>s</code> / <code>S</code></td>
+<td>substituer le caractère / la ligne entière</td>
+</tr>
+<tr class="even">
+<td><code>~</code></td>
+<td>changer la casse du caractère</td>
+</tr>
+<tr class="odd">
+<td><code>y</code> + sujet / <code>yy</code></td>
+<td>copier / la ligne entière</td>
+</tr>
+<tr class="even">
+<td><code>p</code> / <code>P</code></td>
+<td>coller après / avant le curseur</td>
+</tr>
+<tr class="odd">
+<td><code>J</code></td>
+<td>joindre la ligne suivante à la courante</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Divers, et sortir</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Commande</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>.</code></td>
+<td>rejouer la dernière commande de modification</td>
+</tr>
+<tr class="even">
+<td><code>u</code> / <code>U</code></td>
+<td>annuler la dernière commande / les modifications de la ligne courante</td>
+</tr>
+<tr class="odd">
+<td><code>Ctrl-G</code></td>
+<td>afficher les statistiques du fichier</td>
+</tr>
+<tr class="even">
+<td><code>"b</code> + commande</td>
+<td>utiliser le registre <code>b</code> pour cette commande</td>
+</tr>
+<tr class="odd">
+<td><code>@b</code></td>
+<td><strong>exécuter</strong> le contenu du registre <code>b</code> comme des commandes</td>
+</tr>
+<tr class="even">
+<td><code>Q</code></td>
+<td>passer en mode <code>ex</code></td>
+</tr>
+<tr class="odd">
+<td><code>ZZ</code></td>
+<td>enregistrer et quitter</td>
+</tr>
+</tbody>
+</table>
+<p>La commande <code>.</code> est celle qui change le plus la pratique : combinée à une recherche, elle remplace la plupart des macros. On corrige une occurrence, puis <code>n</code> <code>.</code> <code>n</code> <code>.</code> suffit.</p>
+<p>Et <code>@</code> est probablement la commande la plus obscure de <code>vi</code> : elle exécute le contenu d’un registre comme s’il s’agissait de commandes tapées. Puisqu’on peut écrire du texte dans un registre, on peut <strong>fabriquer</strong> une commande dans le tampon, la copier dans un registre, et l’exécuter. L’éditeur devient son propre langage.</p>
+<h3 id="le-mode-ex-adresses-et-commandes-globales">Le mode <code>ex</code> : adresses et commandes globales</h3>
+<p>Tout ce qui commence par <code>:</code> est une commande <code>ex</code>, héritée des éditeurs de lignes. Leur modèle est :</p>
+<pre class="code"><code>:adresse COMMANDE OPTIONS</code></pre>
+<p>L’<strong>adresse</strong> est une ligne ou un intervalle de lignes, et toutes les commandes l’acceptent :</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Adresse</th>
+<th>Désigne</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>.</code></td>
+<td>la ligne courante</td>
+</tr>
+<tr class="even">
+<td><code>$</code></td>
+<td>la dernière ligne</td>
+</tr>
+<tr class="odd">
+<td><code>n</code></td>
+<td>la ligne <code>n</code></td>
+</tr>
+<tr class="even">
+<td><code>%</code></td>
+<td>toutes les lignes (synonyme de <code>1,$</code>)</td>
+</tr>
+<tr class="odd">
+<td><code>n,m</code></td>
+<td>les lignes <code>n</code> à <code>m</code></td>
+</tr>
+<tr class="even">
+<td><code>/motif/</code> / <code>?motif?</code></td>
+<td>la prochaine / précédente ligne contenant le motif</td>
+</tr>
+<tr class="odd">
+<td><code>'a,'b</code></td>
+<td>de la marque <code>a</code> à la marque <code>b</code></td>
+</tr>
+<tr class="even">
+<td><code>.,+21</code></td>
+<td>de la ligne courante aux 21 lignes suivantes</td>
+</tr>
+</tbody>
+</table>
+<p>Les commandes utiles, ensuite, sont peu nombreuses :</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Commande</th>
+<th>Effet</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>:w</code> / <code>:w!</code> / <code>:w &gt;&gt; fichier</code></td>
+<td>écrire / forcer / ajouter à un fichier</td>
+</tr>
+<tr class="even">
+<td><code>:r fichier</code></td>
+<td>insérer le contenu d’un fichier</td>
+</tr>
+<tr class="odd">
+<td><code>:q</code> / <code>:q!</code> / <code>:wq</code> / <code>:x</code></td>
+<td>quitter / forcer / enregistrer et quitter</td>
+</tr>
+<tr class="even">
+<td><code>:e!</code></td>
+<td>relire le fichier en perdant les modifications</td>
+</tr>
+<tr class="odd">
+<td><code>:s/motif/remplacement/cgp</code></td>
+<td>substituer : <code>c</code> confirmer, <code>g</code> global, <code>p</code> afficher</td>
+</tr>
+<tr class="even">
+<td><code>:&amp;</code> / <code>:~</code></td>
+<td>répéter la substitution</td>
+</tr>
+<tr class="odd">
+<td><code>:d</code> / <code>:m</code> / <code>:co</code> ou <code>:t</code> / <code>:j</code></td>
+<td>supprimer / déplacer / copier / joindre des lignes</td>
+</tr>
+<tr class="even">
+<td><code>:g/motif/cmd</code></td>
+<td>appliquer <code>cmd</code> à <strong>toutes</strong> les lignes correspondant au motif</td>
+</tr>
+<tr class="odd">
+<td><code>:v/motif/cmd</code></td>
+<td>appliquer <code>cmd</code> à toutes les lignes <strong>ne</strong> correspondant <strong>pas</strong></td>
+</tr>
+<tr class="even">
+<td><code>:set option</code></td>
+<td>régler une option</td>
+</tr>
+<tr class="odd">
+<td><code>:map</code> / <code>:ab</code></td>
+<td>définir un raccourci / une abréviation</td>
+</tr>
+<tr class="even">
+<td><code>:so fichier</code></td>
+<td>évaluer les commandes <code>ex</code> contenues dans un fichier</td>
+</tr>
+<tr class="odd">
+<td><code>:!commande</code></td>
+<td>exécuter une commande du système</td>
+</tr>
+<tr class="even">
+<td><code>:n</code> / <code>:args</code> / <code>:e fichier</code></td>
+<td>tampon suivant / liste / ouvrir</td>
+</tr>
+</tbody>
+</table>
+<p>Les deux commandes les plus utiles sont <code>:g</code> et <code>:v</code>. Elles appliquent une commande à toutes les lignes qui satisfont (ou ne satisfont pas) une expression régulière. Le <code>v</code> vient de <em>conVerse</em>.</p>
+<pre class="code"><code class="langage-vim">:%s<span class="st">/foo/bar/</span><span class="kw">g</span>           <span class="cm">&quot; la substitution globale classique</span>
+:<span class="sy">.</span>,$<span class="kw">v</span>/<span class="kw">bar</span>/<span class="kw">d</span>             <span class="cm">&quot; d'ici à la fin, supprimer les lignes SANS « bar »</span>
+:%<span class="kw">g</span>/foo/<span class="kw">m</span>$<span class="st">   </span>           <span class="cm">&quot; déplacer toutes les lignes contenant « foo » à la fin</span>
+:%<span class="kw">g</span>/^ /<span class="sy">-</span>1j<span class="st">   </span>           <span class="cm">&quot; joindre chaque ligne commençant par un blanc à la précédente</span>
+:%<span class="kw">g</span><span class="st">/foo/s/</span><span class="kw">bar</span>/zzz/<span class="kw">g</span>     <span class="cm">&quot; sur les lignes contenant « foo », remplacer bar par zzz</span></code></pre>
+<p>La dernière montre l’intérêt de séparer la <strong>sélection</strong> de la <strong>transformation</strong> : on évite les expressions régulières à captures et à rétro-références, qui ne fonctionnent qu’à moitié. C’est la logique d’un pipeline : un outil sélectionne, un autre transforme.</p>
+<blockquote>
+<p><strong>Note.</strong> <code>grep</code> doit son nom à l’une de ces commandes. Dans <code>ed</code> et <code>ex</code>, <code>:g/re/p</code> signifiait « globalement, pour les lignes correspondant à cette <em>regular expression</em>, afficher ». L’utilitaire autonome qui fait la même chose en a pris le nom. De même, <code>sed</code> est l’éditeur <code>ed</code> transformé en filtre de flux. Les outils de la deuxième partie sortent, littéralement, de cet éditeur.</p>
+</blockquote>
+<h3 id="léditeur-dans-le-pipeline">L’éditeur dans le pipeline</h3>
+<p>C’est ce qui justifie la place de <code>vi</code> dans ce livre : l’éditeur fonctionne comme un <strong>nœud dans le pipeline</strong>.</p>
+<p>La forme générale est :</p>
+<pre class="code"><code>:intervalle ! commande</code></pre>
+<p>Elle fait passer les lignes de l’intervalle à travers la commande, quelle qu’elle soit, pipeline compris, et les remplace par sa sortie.</p>
+<pre class="code"><code class="langage-vim">:%!<span class="kw">sort</span>                        <span class="cm">&quot; trier tout le fichier</span>
+:%!fmt<span class="st">   </span>                      <span class="cm">&quot; reformater les paragraphes</span>
+:%!<span class="kw">sort</span> | uniq <span class="sy">-</span><span class="kw">c</span> | <span class="kw">sort</span> <span class="sy">-</span><span class="kw">n</span>    <span class="cm">&quot; fréquence des lignes, triée</span>
+:<span class="st">'a,'</span><span class="kw">b</span>!column <span class="sy">-</span><span class="kw">t</span>               <span class="cm">&quot; aligner en colonnes la zone entre deux marques</span>
+:<span class="kw">r</span> !<span class="kw">ls</span> <span class="sy">-</span><span class="kw">l</span> |<span class="st"> grep bin </span>          <span class="cm">&quot; insérer le résultat d'un pipeline</span>
+:<span class="kw">r</span> !date<span class="st">   </span>                    <span class="cm">&quot; insérer la date</span></code></pre>
+<p>Tout ce que la deuxième partie a présenté (<code>sort</code>, <code>uniq</code>, <code>fmt</code>, <code>awk</code>, <code>sed</code>, <code>column</code>, <code>jq</code>) devient une commande d’édition disponible depuis <code>vi</code>, sans qu’aucune ligne de code n’ait été écrite pour cela dans l’éditeur. La convention « lire sur l’entrée standard, écrire sur la sortie standard » suffit.</p>
+<p>On retrouve la propriété décrite dans la première partie : les possibilités viennent de la <strong>composition</strong> plus que de la taille du programme. Bash dispose des outils installés, <code>vi</code> des filtres disponibles, et dans les deux cas la liste s’allonge sans que le programme change.</p>
+<h3 id="forces-et-limites">Forces et limites</h3>
+<p>Une étude de cas doit aussi dire ce que <code>vi</code> ne fait pas.</p>
+<p>Ce qu’il fait remarquablement bien : une grammaire d’édition dense et composable, une personnalisation profonde par programmation, et une interface claire, entièrement centrée sur le texte.</p>
+<p>Ce qu’il ne fait pas : il ne traite pas les images, et il n’offre aucune personnalisation graphique au-delà du choix de la police et des couleurs, car la grille de caractères est une limite dure. Et sa syntaxe de configuration, le <code>vimscript</code>, est reconnue comme obscure, y compris par ceux qui l’écrivent.</p>
+<p>Ces limites sont la contrepartie de ce qui précède : un éditeur qui raisonnerait en pixels ne pourrait pas se contenter de vingt-six commandes à une lettre, ni tourner inchangé sur une liaison série.</p>
+<h2 id="ce-que-le-terminal-nous-apprend">9.4 Ce que le terminal nous apprend</h2>
+<p>Trois constats se dégagent de ce chapitre.</p>
+<p><strong>La séparation des responsabilités tient toujours.</strong> Le noyau s’occupe de la ligne, l’application s’occupe de l’écran. Cette séparation, décidée parce que les téléimprimeurs du marché étaient incompatibles, a produit une architecture où la discipline de ligne, les sessions et les signaux sont communs à toutes les applications, et où l’affichage reste libre. Un éditeur plein écran n’a jamais eu à réimplémenter le contrôle des tâches, et le noyau n’a jamais eu à savoir ce qu’est une fenêtre.</p>
+<p>Le passage des consoles à <code>kmscon</code> le montre encore : on remplace l’émulateur de terminal du noyau par un programme ordinaire, et rien au-dessus ne bouge, ni <code>termios</code>, ni la discipline de ligne, ni les sessions, ni les signaux. L’émulation pouvait sortir du noyau sans que les couches supérieures s’en aperçoivent.</p>
+<p><strong>Une grammaire minimale porte loin.</strong> <code>ESC</code>, un crochet, des nombres, une lettre : cet alphabet minimal commande l’affichage <em>et</em> décrit l’entrée, dans les deux sens, depuis près de cinquante ans. Ni l’émetteur ni le récepteur n’ont eu besoin d’une convention préalable, d’une négociation de version ou d’un catalogue d’interfaces. C’est la même économie que celle des flux d’octets de la première partie, et c’est pourquoi on peut encore écrire une interface complète en bash, avec <code>printf</code> pour seul moteur graphique.</p>
+<p><strong>L’automate tolère tout.</strong> L’automate du terminal n’a aucune sortie « erreur » : l’inconnu est ignoré, le malformé abandonné, l’octet invalide remplacé. Une interface publique, sans version, dont l’émetteur peut être un programme de 1979 ou de l’an prochain, l’exige.</p>
+<p>Ces qualités ont une contrepartie : la grille conçue pour l’alphabet latin n’a jamais su afficher les écritures complexes, et la compatibilité qui assure sa durée empêche de la changer. L’environnement texte sous Linux tient sa richesse de ses <strong>interfaces minimales</strong>, stables et partagées, plus que de la puissance de ses programmes, et ses limites viennent du même endroit.</p>
+<h2 id="pour-aller-plus-loin">Pour aller plus loin</h2>
+<p><strong>L’article de référence.</strong> Linus Åkesson, « The TTY demystified », <a href="https://www.linusakesson.net/programming/tty/" class="uri">https://www.linusakesson.net/programming/tty/</a> (2008). Le texte qui a inspiré la structure de ce chapitre. À lire en entier.</p>
+<p><strong>Pages de manuel.</strong> <code>tty(1)</code>, <code>stty(1)</code>, <code>termios(3)</code>, <code>tty_ioctl(4)</code>, <code>pts(4)</code>, <code>ptsname(3)</code>, <code>openpty(3)</code>, <code>ldattach(8)</code>, <code>infocmp(1)</code>, <code>terminfo(5)</code>, <code>tput(1)</code>, <code>console_codes(4)</code>. Et, pour le contrôle des tâches, la section « Job Control » de la documentation de la glibc (<code>info libc</code>).</p>
+<p><strong>Dans le noyau.</strong> <code>drivers/tty/n_tty.c</code> pour la discipline de ligne, <code>drivers/tty/tty_io.c</code> pour le pilote tty, <code>drivers/tty/vt/</code> pour les terminaux virtuels. Jonathan Corbet, Alessandro Rubini et Greg Kroah-Hartman, <em>Linux Device Drivers</em>, chapitre 18 (O’Reilly).</p>
+<p><strong>La console en espace utilisateur.</strong> La page de changement de Fedora, <a href="https://fedoraproject.org/wiki/Changes/UseKmsconVTConsole" class="uri">https://fedoraproject.org/wiki/Changes/UseKmsconVTConsole</a>, est la source de référence sur la bascule : périmètre, incompatibilités, plan de repli. La discussion associée, <a href="https://discussion.fedoraproject.org/t/172602" class="uri">https://discussion.fedoraproject.org/t/172602</a>, donne les objections et les cas limites. Le projet lui-même est sur <a href="https://github.com/dvdhrm/kmscon" class="uri">https://github.com/dvdhrm/kmscon</a>, avec <code>libtsm</code>, son automate d’émulation VT100 à VT520, extrait en bibliothèque séparée. Et <code>kmscon(1)</code> pour les options (<code>--vt</code>, <code>--login</code>, <code>--sb-size</code>, <code>--font-engine</code>, <code>--xkb-layout</code>), ainsi que <code>kmscon.conf(5)</code> pour la configuration persistante.</p>
+<p><strong>Séquences d’échappement.</strong> La norme ECMA-48, 5ᵉ édition, pour le cadre normatif. Les manuels DEC VT100, VT220 et VT510 pour l’héritage, consultables sur <a href="https://vt100.net/" class="uri">https://vt100.net/</a>. Et surtout « XTerm Control Sequences » de Thomas Dickey, <a href="https://invisible-island.net/xterm/ctlseqs/ctlseqs.html" class="uri">https://invisible-island.net/xterm/ctlseqs/ctlseqs.html</a>, qui décrit l’état réel d’un émulateur moderne. L’automate d’analyse est décrit par Paul Williams sur <a href="https://vt100.net/emu/dec_ansi_parser" class="uri">https://vt100.net/emu/dec_ansi_parser</a>. Le document interne <code>tty/sequences-terminal-reference.md</code> du présent projet donne un tableau de référence complet des séquences d’usage courant.</p>
+<p><strong>Écrire une TUI.</strong> Dylan Araps, « Writing a TUI in BASH », <a href="https://github.com/dylanaraps/writing-a-tui-in-bash" class="uri">https://github.com/dylanaraps/writing-a-tui-in-bash</a>. Pour les bibliothèques, <code>ncurses</code> et sa documentation, et <code>textual</code> (<a href="https://textual.textualize.io/" class="uri">https://textual.textualize.io/</a>) pour l’approche moderne. La liste <em>awesome-tuis</em> (<a href="https://github.com/rothgar/awesome-tuis" class="uri">https://github.com/rothgar/awesome-tuis</a>) recense les applications.</p>
+<p><strong>Les écritures complexes.</strong> Ankur Sethi, « I can’t type Hindustani into my terminal emulator, and that makes me very sad », <a href="https://ankursethi.com/blog/terminal-emulators-complex-scripts/" class="uri">https://ankursethi.com/blog/terminal-emulators-complex-scripts/</a> (décembre 2026), avec des captures de la plupart des émulateurs actuels.</p>
+<p><strong><code>vi</code> et <code>ex</code>.</strong> « Your problem with Vim is that you don’t grok vi », sur StackOverflow, une très bonne présentation de la grammaire de <code>vi</code>. <a href="https://vimregex.com/" class="uri">https://vimregex.com/</a> pour les expressions régulières de <code>vi</code>. Et, pour le clavier qui a tout décidé, les pages de Xah Lee sur le terminal ADM-3A : <a href="http://xahlee.info/kbd/history_of_vi_keys.html" class="uri">http://xahlee.info/kbd/history_of_vi_keys.html</a>.</p>
+
+<nav class="livre-nav"><a class="prec" href="chapitre-08-tty.html">← Chapitre 8 — Du télétype au pseudo-terminal</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-10-emacs.html">Chapitre 10 — Emacs : tout faire dans un seul programme →</a></nav>
+</div>{% endraw %}
