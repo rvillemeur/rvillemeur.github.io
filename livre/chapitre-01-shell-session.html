@@ -72,52 +72,10 @@ permalink: /livre/chapitre-01-shell-session.html
 <h2 id="les-huit-responsabilités-de-bash">1.2 Les huit responsabilités de bash</h2>
 <p>Les manuels présentent en général bash dans l’ordre de son implémentation : la syntaxe, puis les expansions, puis les redirections. On ne le découvre pas dans cet ordre.</p>
 <p>Nous suivons plutôt l’ordre dans lequel un utilisateur <em>rencontre</em> ses responsabilités : ce que bash prépare avant la première frappe, puis ce que nous lui demandons au clavier, enfin ce qu’il exécute seul dans un script.</p>
+<p>Le schéma qui suit regroupe les huit étapes en cinq phases. Il appelle deux remarques.</p>
+<p><strong>Les étapes 3, 4 et 5 forment un tout.</strong> Elles ne sont pas trois moments distincts : un seul appui sur <kbd>Entrée</kbd> les déclenche toutes, toujours dans le même ordre. Cet ordre explique la plupart des comportements de bash qui semblent inexplicables, comme une variable vide qui fait disparaître un argument, ou un <code>*</code> transmis tel quel à la commande.</p>
+<p><strong>Le mode d’exécution (interactif ou batch) change ce qui est accessible.</strong> En mode interactif, devant un clavier, bash offre l’historique, la complétion et le contrôle des tâches ; un script n’en dispose pas. À l’inverse, l’orchestration et les <code>trap</code> ne prennent leur sens que dans un script. Les étapes 3 à 5 servent dans les deux modes. Un script qui fonctionnait à l’invite et échoue en production a presque toujours buté sur l’une de ces différences : un alias ou une variable définis dans <code>.bashrc</code>, par exemple, que bash ne lit pas quand il exécute un script.</p>
 <figure class="figure"><img src="figures/responsabilites-bash.svg" alt="Les responsabilités de bash, dans l'ordre où l'utilisateur les rencontre" style="width:697px"><figcaption>Les responsabilités de bash, dans l'ordre où l'utilisateur les rencontre</figcaption></figure>
-<p>Huit étapes, regroupées en cinq phases :</p>
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>Phase</th>
-<th>Étapes</th>
-<th>Interactif/batch</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>1. Mise en place</td>
-<td>1. Environnement et session</td>
-<td>les deux, transparent</td>
-</tr>
-<tr class="even">
-<td>2. Interaction</td>
-<td>2. Ligne de commande interactive</td>
-<td>interactif</td>
-</tr>
-<tr class="odd">
-<td>3. Exécuter une ligne</td>
-<td>3. Lancement et résolution<br>4. Expansions<br>5. Redirections et tubes</td>
-<td>les deux</td>
-</tr>
-<tr class="even">
-<td>4. Gérer l’exécution</td>
-<td>6. Processus et contrôle des tâches</td>
-<td>interactif</td>
-</tr>
-<tr class="odd">
-<td>5. Automatiser</td>
-<td>7. Orchestration<br>8. Signaux et nettoyage</td>
-<td>batch</td>
-</tr>
-</tbody>
-</table>
-<p>Ce tableau appelle deux remarques.</p>
-<p><strong>La phase 3 forme un tout.</strong> Les étapes 3, 4 et 5 ne sont pas trois moments distincts : un seul appui sur <kbd>Entrée</kbd> les déclenche toutes, toujours dans le même ordre. Cet ordre explique la plupart des comportements de bash qui semblent inexplicables, comme une variable vide qui fait disparaître un argument, ou un <code>*</code> transmis tel quel à la commande.</p>
-<p><strong>Le mode d’exécution (interactif ou batch) change ce qui est accessible.</strong> En mode interactif, devant un clavier, bash offre l’historique, la complétion et le contrôle des tâches ; un script n’en dispose pas. À l’inverse, l’orchestration et les <code>trap</code> ne prennent leur sens que dans un script. Les étapes de la phase 3 servent dans les deux modes. Un script qui fonctionnait à l’invite et échoue en production a presque toujours buté sur l’une de ces différences : un alias ou une variable définis dans <code>.bashrc</code>, par exemple, que bash ne lit pas quand il exécute un script.</p>
 <h2 id="étape-1-lenvironnement-et-la-session">1.3 Étape 1 : l’environnement et la session</h2>
 <p>Avant notre première frappe, bash a déjà lu des fichiers de configuration, construit un environnement, fixé un répertoire courant, et activé ou désactivé une vingtaine d’options. Rien de cela n’apparaît à l’écran, et c’est pourquoi les problèmes qui en viennent sont difficiles à diagnostiquer : un alias absent, un <code>PATH</code> différent, une locale inattendue.</p>
 <h3 id="un-processus-hérite-de-son-parent">Un processus hérite de son parent</h3>
