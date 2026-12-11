@@ -460,19 +460,19 @@ magick adm3a<span class="sy">.</span>png eps3<span class="sy">:</span>chapitres<
 </tbody>
 </table>
 <p>Il faut d’abord régler un point qui bloque tout si on l’ignore. Le caractère de citation fermante par défaut de <code>m4</code> est l’apostrophe, qui sert aussi de préfixe aux requêtes sans rupture de groff, et d’élision en français. Il faut le changer dès la première ligne :</p>
-<pre class="code"><code class="langage-m4">changequote([[, ]])<span class="kw">dnl</span></code></pre>
+<pre class="code"><code class="langage-m4"><span class="kw">changequote</span>([[, ]])<span class="kw">dnl</span></code></pre>
 <p>Les citations <code>m4</code> s’écrivent désormais <code>[[</code> et <code>]]</code>, et les apostrophes du texte français passent sans problème. Les crochets sont doublés parce que groff utilise le crochet simple dans ses propres séquences d’échappement (<code>\X[…]</code>, <code>\f[CB]</code>, <code>\[oq]</code>). Avec <code>changequote([, ])</code>, <code>m4</code> prendrait ces crochets pour des citations et les supprimerait : <code>\X[pdf: …]</code> deviendrait <code>\Xpdf: …</code>, que groff ne comprend plus. Avec des citations de deux caractères, un crochet seul passe tel quel. <code>dnl</code> (<em>discard to newline</em>) supprime le reste de la ligne, saut de ligne compris : sans lui, chaque définition laisserait une ligne vide dans la sortie, que groff traduirait par un blanc dans la page.</p>
 <p>Les constantes :</p>
-<pre class="code"><code class="langage-m4">changequote([[, ]])<span class="kw">dnl</span>
-define([[VERSION]], [[2.1]])<span class="kw">dnl</span>
-define([[DATE_PUB]], [[décembre 2026]])<span class="kw">dnl</span>
+<pre class="code"><code class="langage-m4"><span class="kw">changequote</span>([[, ]])<span class="kw">dnl</span>
+<span class="kw">define</span>([[VERSION]], [[2.1]])<span class="kw">dnl</span>
+<span class="kw">define</span>([[DATE_PUB]], [[décembre 2026]])<span class="kw">dnl</span>
 .PP
 Ce document décrit la version VERSION, publiée en DATE_PUB.</code></pre>
 <p>L’inclusion conditionnelle est l’usage le plus utile :</p>
-<pre class="code"><code class="langage-m4">changequote([[, ]])<span class="kw">dnl</span>
+<pre class="code"><code class="langage-m4"><span class="kw">changequote</span>([[, ]])<span class="kw">dnl</span>
 .PP
 Texte présent dans toutes les éditions.
-ifdef([[BROUILLON]], [[<span class="kw">dnl</span>
+<span class="kw">ifdef</span>([[BROUILLON]], [[<span class="kw">dnl</span>
 .NOTE
 Note interne, absente de l'édition finale.
 .NOTE END
@@ -480,18 +480,20 @@ Note interne, absente de l'édition finale.
 <pre class="code"><code class="langage-bash">m4 -DBROUILLON livre<span class="sy">.</span>mom<span class="sy">.</span>m4 <span class="sy">|</span> groff -mom -Tpdf <span class="sy">&gt;</span> brouillon<span class="sy">.</span>pdf
 m4            livre<span class="sy">.</span>mom<span class="sy">.</span>m4 <span class="sy">|</span> groff -mom -Tpdf <span class="sy">&gt;</span> final<span class="sy">.</span>pdf</code></pre>
 <p>On obtient deux éditions à partir d’une seule source, avec une option sur la ligne de commande. Le même mécanisme sert aux variantes de sortie :</p>
-<pre class="code"><code class="langage-m4">define([[LIEN]], [[ifdef([[FORMAT_WEB]],
-  [[\X[pdf: pdfhref W -D <span class="va">$1</span> -A <span class="st">&quot; &quot;</span> <span class="va">$2</span>]]],
+<pre class="code"><code class="langage-m4"><span class="kw">define</span>([[LIEN]], [[<span class="kw">ifdef</span>([[FORMAT_WEB]],
+  [[\X[pdf: pdfhref W -D <span class="va">$1</span> -A &quot; &quot; <span class="va">$2</span>]]],
   [[<span class="va">$2</span> (\f[CB]<span class="va">$1</span>\f[])]])]])<span class="kw">dnl</span></code></pre>
 <p><code>LIEN(https://exemple.org, le site)</code> produit un lien cliquable en PDF, et le texte suivi de l’URL en chasse fixe partout ailleurs.</p>
 <p>Les boucles s’écrivent par récursion, <code>m4</code> n’ayant pas d’itération :</p>
-<pre class="code"><code class="langage-m4">define([[REPETE]], [[ifelse(<span class="va">$1</span>, 0, [[]], [[<span class="va">$2</span>
-REPETE(decr(<span class="va">$1</span>), [[<span class="va">$2</span>]])]])]])<span class="kw">dnl</span></code></pre>
+<pre class="code"><code class="langage-m4"><span class="kw">define</span>([[REPETE]], [[<span class="kw">ifelse</span>(<span class="va">$1</span>, 0, [[]], [[<span class="va">$2</span>
+REPETE(<span class="kw">decr</span>(<span class="va">$1</span>), [[<span class="va">$2</span>]])]])]])<span class="kw">dnl</span></code></pre>
 <p>La chaîne vide s’y écrit <code>[[]]</code>, et non <code>[]</code> : avec des citations de deux caractères, <code>[]</code> est une paire de crochets littéraux, que <code>m4</code> recopie dans la sortie.</p>
-<p>Trois pièges sont à connaître.</p>
-<p>L’ordre d’expansion n’est pas intuitif : <code>m4</code> développe les arguments avant la macro, sauf s’ils sont cités. Une macro qui en contient une autre doit donc citer son corps.</p>
-<p>Un <code>$1</code> dans un exemple de shell sera pris pour un argument de macro <code>m4</code> s’il apparaît dans le corps d’une macro. Il faut le citer ou l’échapper.</p>
-<p>Enfin, <code>include()</code> n’est pas <code>.so</code> : <code>include()</code> développe les macros <code>m4</code> du fichier inclus, alors que <code>.so</code> se contente de l’insérer pour groff. Les deux peuvent coexister dans une même chaîne, et il faut choisir à chaque inclusion.</p>
+<p>Trois pièges sont à connaître :</p>
+<ol type="1">
+<li>L’ordre d’expansion n’est pas intuitif : <code>m4</code> développe les arguments avant la macro, sauf s’ils sont cités. Une macro qui en contient une autre doit donc citer son corps.</li>
+<li>Un <code>$1</code> dans un exemple de shell sera pris pour un argument de macro <code>m4</code> s’il apparaît dans le corps d’une macro. Il faut le citer ou l’échapper.</li>
+<li><code>include()</code> n’est pas <code>.so</code> : <code>include()</code> développe les macros <code>m4</code> du fichier inclus, alors que <code>.so</code> se contente de l’insérer pour groff. Les deux peuvent coexister dans une même chaîne, et il faut choisir à chaque inclusion.</li>
+</ol>
 <p>Ce livre n’utilise pas <code>m4</code> : <code>.so</code> et <code>-mom</code> suffisent, et chaque couche supplémentaire est une couche de plus à déboguer. Mais la question se pose dès qu’un document doit exister en plusieurs éditions à partir d’une seule source, ou qu’une partie de son contenu est répétitive et structurée. <code>m4</code> est installé sur toutes les machines Unix, n’a aucune dépendance, et ne sait rien de groff, ce qui permet justement de l’utiliser avec lui.</p>
 <h3 id="pas-dapplication-de-publication">Pas d’application de publication</h3>
 <p>Reprenons le tableau du début de la section : douze programmes, dont aucun n’a été écrit pour ce livre ni ne connaît les onze autres, produisent ensemble un ouvrage composé.</p>
