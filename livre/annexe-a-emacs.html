@@ -1,0 +1,208 @@
+---
+layout: livre
+title: "Annexe A — Emacs, un environnement texte à part"
+permalink: /livre/annexe-a-emacs.html
+---
+{% raw %}<link rel="stylesheet" href="livre.css">
+<div class="livre tex2jax_ignore" lang="fr">
+<nav class="livre-nav"><a class="prec" href="conclusion.html">← Conclusion</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="annexe-b-mecanismes-groff.html">Annexe B — Les mécanismes internes de groff →</a></nav>
+<h1 class="titre-livre page-title">Annexe A — Emacs, un environnement texte à part</h1>
+<p>Le chapitre <em>Codes de contrôle et interfaces texte</em> s’arrêtait sur <code>vi</code> : un éditeur qui reste un programme parmi d’autres, qui ouvre un fichier, emprunte au besoin un filtre avec <code>:!</code>, et rend la main au shell. Emacs est né sur les mêmes terminaux, à la même époque, mais il a pris un autre chemin : il fait entrer dans un seul programme une bonne partie de ce que le shell confie à des processus séparés. Il s’accommode du terminal et de la ligne de commande sans en dépendre, et forme à lui seul un environnement complet. C’est pourquoi il est traité ici, en annexe, plutôt que dans la partie <em>Le terminal</em>.</p>
+<p>Emacs tient dans un seul processus et n’utilise qu’un seul langage, le Lisp. Tout ce qu’il manipule est un tampon de texte. Sans en sortir, on peut y lire son courrier, naviguer sur le Web, gérer un dépôt Git, ouvrir un fichier sur une machine distante, lancer un shell, compiler et déboguer.</p>
+<p>Ce n’est pas un monde à part pour autant. Ses composants les plus utilisés, <code>magit</code>, <code>dired</code>, <code>tramp</code> et <code>eglot</code>, lancent des programmes extérieurs et lisent leur sortie, selon les conventions décrites dans les deux premières parties. Emacs est une autre façon de travailler dans le texte : il profite de ces conventions et en ajoute une à sa propre échelle, où tout est tampon et toute action une commande nommée.</p>
+<p>Nous ne comparons pas les éditeurs, et nous ne donnons aucune ligne de fichier d’initialisation. Comme pour le shell dans la première partie, nous cherchons sur quelles conventions s’appuient les composants d’Emacs, et lesquelles il a en commun avec le reste du système.</p>
+<h2 id="a.1-du-terminal-à-lapplication-graphique">A.1 Du terminal à l’application graphique</h2>
+<p>Les raccourcis qu’on tape encore aujourd’hui, <code>Ctrl-N</code> pour la ligne suivante, <code>Ctrl-P</code> pour la précédente, <code>Ctrl-A</code> pour le début de ligne, sont des caractères de contrôle, ceux de la section <em>Les caractères de contrôle C0</em>. Ils ont été choisis à une époque où les claviers n’avaient pas de flèches, et où un éditeur ne pouvait recevoir d’un terminal qu’un octet compris entre 0 et 31. Emacs est né dans le dispositif décrit au chapitre <em>Du télétype au pseudo-terminal</em>, et son interface en garde la trace.</p>
+<p>Il en est ensuite sorti. L’Emacs de 2026 est une application graphique : il est compilé avec GTK et Cairo, la pile qu’utilisent les applications de bureau. Il affiche des images, des polices proportionnelles, des caractères de plusieurs tailles dans le même tampon, du SVG, et fait défiler le texte au pixel près. Rien de tout cela n’est accessible à un programme qui écrit dans un terminal.</p>
+<p>Il est pourtant devenu graphique <strong>sans changer de matière</strong>. Une application graphique ordinaire remplace le texte par des composants d’interface (un champ de saisie, une liste, un arbre), chacun avec son propre modèle de données et sa propre façon d’être piloté. Emacs a fait l’inverse : <strong>il a gardé le tampon de texte comme seule structure</strong> et ajouté une couche de rendu par-dessus. Un tampon reste une suite de caractères, et des propriétés de texte indiquent comment l’afficher.</p>
+<p>On peut le vérifier. Dans un Emacs lancé sans configuration et en mode non interactif, on peut demander le contenu de n’importe quel tampon, et on obtient du texte :</p>
+<pre class="code"><code class="langage-bash">emacsclient -s livre --eval <span class="sy">\</span>
+  <span class="st">'(progn (find-file &quot;/home/me/workspace/chapitres/STRUCTURE.md&quot;)</span>
+<span class="st">          (buffer-substring-no-properties 1 40))'</span>
+<span class="cm"># &quot;# Structure du livre\n\nOrdre de lecture &quot;</span></code></pre>
+<p>Aucune commande équivalente n’existe pour une application de bureau ordinaire : on ne peut pas lui demander sous forme de texte ce qu’elle affiche, parce que ce qu’elle affiche n’a jamais été du texte. Cette propriété compte quand on veut piloter Emacs depuis un autre programme (voir la section <em>Piloter Emacs de l’extérieur</em>).</p>
+<h3 id="un-terminal-dans-léditeur">Un terminal dans l’éditeur</h3>
+<p>Emacs contient un émulateur de terminal écrit en Lisp. Le fichier qui l’implémente compte 4774 lignes :</p>
+<pre class="code"><code class="langage-bash">zcat /usr/share/emacs<span class="sy">/</span><span class="nb">30.2</span>/lisp/term<span class="sy">.</span>el<span class="sy">.</span>gz <span class="sy">|</span> wc -l
+<span class="cm"># 4774</span></code></pre>
+<p>Ces 4774 lignes font exactement ce que décrit le chapitre <em>Codes de contrôle et interfaces texte</em> : allouer un pseudo-terminal, lire le flux d’octets que le programme fils y écrit, reconnaître les séquences d’échappement, déplacer un curseur, gérer les couleurs et répondre aux requêtes du programme. C’est donc un émulateur de terminal, écrit dans le langage d’extension d’un éditeur, qui tourne à l’intérieur d’une application graphique.</p>
+<figure class="figure"><img src="figures/emacs-emboitement.svg" alt="Un terminal dans l'éditeur : chaque couche contient la précédente" style="width:683px"><figcaption>Un terminal dans l'éditeur : chaque couche contient la précédente</figcaption></figure>
+<p>Cet émulateur respecte le mécanisme jusqu’au bout. Un programme lancé dans ce terminal interroge <code>terminfo</code> pour connaître les capacités de son terminal, selon la procédure décrite à la section <em>Le catalogue des dialectes : <code>terminfo</code></em>. Emacs lui répond :</p>
+<pre class="code"><code class="langage-bash">emacs -Q --batch <span class="sy">\</span>
+  --eval <span class="st">'(progn (require (quote term)) (princ term-term-name))'</span>
+<span class="cm"># eterm-color</span></code></pre>
+<p>Il existe donc une entrée <code>terminfo</code> nommée <code>eterm-color</code>, fournie par Emacs lui-même dans son répertoire de données :</p>
+<pre class="code"><code class="langage-bash">ls /usr/share/emacs<span class="sy">/</span><span class="nb">30.2</span>/etc/e/eterm-color
+<span class="cm"># /usr/share/emacs/30.2/etc/e/eterm-color</span></code></pre>
+<p>Emacs ne se fait pas passer pour un <code>xterm</code>. Il a écrit sa propre description de terminal et l’a publiée par le mécanisme public que tout le monde utilise, pour que les programmes qui tournent dedans découvrent ses capacités réelles sans savoir qu’ils communiquent avec du Lisp. On retrouve l’absence d’accès réservé de la section <em>D-Bus et l’idée du chapitre</em>, dans l’autre sens : cette fois, c’est le nouveau venu qui se rend interrogeable par les anciens programmes.</p>
+<p>Ce montage a un effet que les émulateurs ordinaires n’ont pas. Le contenu d’un tampon <code>term</code> n’est pas dessiné dans une grille de cases, mais par le moteur d’affichage d’Emacs, qui sait mettre en forme les écritures complexes : un texte en devanagari ou en arabe s’y affiche correctement, alors que la plupart des émulateurs le déforment (voir la section <em>Les contraintes et ce qu’elles donnent</em>).</p>
+<p>La boucle est ainsi bouclée. L’environnement texte (terminal, shell, ligne de commande, interfaces en mode caractère) a donné naissance à une application devenue graphique, qui reconstruit en elle-même le terminal dont elle est issue, et se déclare dans le même registre public que lui.</p>
+<h2 id="a.2-trois-clients-doutils-extérieurs-magit-dired-tramp">A.2 Trois clients d’outils extérieurs : magit, dired, tramp</h2>
+<p>Trois composants d’Emacs comptent parmi les meilleurs clients des outils qu’ils pilotent, et aucun des trois n’a demandé la moindre modification à ces outils. Ce sont des exemples de composition sans accord préalable, à l’échelle d’applications complètes que des milliers de personnes utilisent chaque jour.</p>
+<h3 id="magit-et-le-programme-git">magit et le programme git</h3>
+<p><code>magit</code> est une interface complète pour Git : état du dépôt, index modifiable ligne par ligne, historique, branches, remisage, rebasage interactif. Beaucoup de ses utilisateurs ne tapent plus jamais de commande <code>git</code> à la main. Pourtant, <code>magit</code> ne contient aucune bibliothèque Git. Il ne lit pas le format des objets, ne connaît pas la structure du répertoire <code>.git</code> et n’est lié à aucun code du projet Git. Il lance le programme <code>git</code> et lit ce que celui-ci écrit sur sa sortie standard.</p>
+<p>On peut le vérifier en remplaçant, dans l’Emacs de mesure, le chemin du programme <code>git</code> par un script qui enregistre ses arguments avant de passer la main au vrai <code>git</code> :</p>
+<pre class="code"><code class="langage-bash">cat <span class="sy">&gt;</span> /tmp/trace/git <span class="sy">&lt;&lt;</span><span class="st">'EOF'</span>
+<span class="cm">#!/bin/bash</span>
+<span class="kw">printf</span> <span class="st">'%s</span><span class="sp">\n</span><span class="st">'</span> <span class="st">&quot;$*&quot;</span> <span class="sy">&gt;&gt;</span> /tmp/trace/calls<span class="sy">.</span>log
+<span class="kw">exec</span> /usr/bin/git <span class="st">&quot;$@&quot;</span>
+EOF
+chmod <span class="sy">+</span>x /tmp/trace/git</code></pre>
+<p>puis en demandant à <code>magit</code> deux informations simples sur le dépôt de ce livre :</p>
+<pre class="code"><code class="langage-bash">emacs -Q --batch --eval <span class="st">'</span>
+<span class="st">(progn (require (quote magit))</span>
+<span class="st">       (setq magit-git-executable &quot;/tmp/trace/git&quot;)</span>
+<span class="st">       (princ (magit-git-string &quot;rev-parse&quot; &quot;--short&quot; &quot;HEAD&quot;))</span>
+<span class="st">       (terpri)</span>
+<span class="st">       (princ (format &quot;%S&quot; (magit-git-lines &quot;status&quot; &quot;--porcelain&quot;))))'</span>
+<span class="cm"># f0fd48f</span>
+<span class="cm"># (&quot; M chapitres/01-bash/chapitre-01-shell-session.md&quot; …</span>
+<span class="cm">#  &quot;?? RELECTURE.md&quot;)</span></code></pre>
+<p>Les deux réponses sont justes : <code>f0fd48f</code> est bien la révision courante du dépôt du livre, et les fichiers signalés comme modifiés sont bien les chapitres en cours de relecture le jour de la mesure, le fichier non suivi étant le plan de cette relecture. La seconde réponse change donc à chaque exécution, puisqu’elle reflète l’état du répertoire de travail. Le journal du script montre par où ces réponses sont passées :</p>
+<pre class="code"><code>--no-pager --literal-pathspecs -c core.preloadindex=true
+  -c log.showSignature=false -c color.ui=false -c color.diff=false
+  rev-parse --short HEAD
+--no-pager --literal-pathspecs -c core.preloadindex=true
+  -c log.showSignature=false -c color.ui=false -c color.diff=false
+  status --porcelain</code></pre>
+<p>On voit deux exécutions du programme <code>git</code>, avec des arguments en clair, et deux sorties lues comme du texte. Rien d’autre.</p>
+<p><code>--no-pager</code> désactive la pagination, <code>color.ui=false</code> et <code>color.diff=false</code> désactivent la couleur, <code>--literal-pathspecs</code> désactive l’interprétation des caractères spéciaux dans les chemins. Le client commence donc par demander à <code>git</code> une sortie <strong>encore plus simple</strong> : sans mise en forme, sans couleur, sans interprétation des arguments. Il demande ensuite <code>status --porcelain</code>, la variante de sortie que Git garantit stable pour les programmes, contrairement à la sortie destinée aux humains, qui peut changer d’une version à l’autre.</p>
+<p>Git publie une sortie simple, stable et documentée, et s’engage à ne pas la modifier ; <code>magit</code> la demande explicitement et refuse toute mise en forme. Les deux projets n’ont rien négocié entre eux. L’interface la plus utilisée de Git après la ligne de commande est ainsi écrite dans le langage d’extension d’un éditeur, par des gens extérieurs au projet Git, sans qu’on ait jamais eu à modifier Git pour elle.</p>
+<h3 id="dired-et-loption---dired-de-ls">dired et l’option <code>--dired</code> de ls</h3>
+<p><code>dired</code> est le gestionnaire de fichiers d’Emacs : un tampon de texte qui contient le listage d’un répertoire, dans lequel on peut se déplacer, marquer, renommer, copier et supprimer des fichiers. Emacs dispose des fonctions nécessaires pour lire lui-même le contenu d’un répertoire, mais sur un système GNU, il ne s’en sert pas :</p>
+<pre class="code"><code class="langage-bash">emacs -Q --batch --eval <span class="st">'(princ insert-directory-program)'</span>
+<span class="cm"># ls</span></code></pre>
+<p>Le même procédé de traçage que pour <code>magit</code>, appliqué cette fois à <code>ls</code>, montre ce que demande <code>dired</code> quand on lui fait ouvrir un répertoire :</p>
+<pre class="code"><code>--dired -N
+--dired -N -al -- /home/me/workspace/chapitres/05-epreuve/</code></pre>
+<p>Le listage affiché dans le tampon est donc la sortie brute de <code>/usr/bin/ls</code>. Les options sont celles présentées dans la deuxième partie de ce livre : <code>-al</code> pour le format long avec les fichiers cachés, <code>-N</code> pour ne pas échapper les noms, et <code>--</code> pour marquer la fin des options.</p>
+<p>Reste l’option <code>--dired</code>, la seule exception relevée dans cette annexe. Elle ajoute à la fin du listage une ligne de commentaire qui donne la position exacte de chaque nom de fichier dans le texte, pour qu’un programme n’ait pas à les retrouver par analyse. Elle existe dans GNU <code>coreutils</code> pour Emacs, comme son nom l’indique. C’est donc un cas où un outil de la chaîne a été modifié pour un client, une entorse à la composition sans accord préalable.</p>
+<p>Cette entorse reste modeste. Elle ajoute une ligne à la fin d’une sortie existante sans rien changer au reste ; un programme qui ignore cette ligne fonctionne comme avant ; et <code>dired</code> fonctionne aussi sans elle, moins vite et moins sûrement avec des noms de fichiers inhabituels. Une interface typée n’offre pas cette souplesse : on ne peut pas y ajouter un champ sans recompiler les deux côtés.</p>
+<h3 id="tramp-et-les-fichiers-distants">tramp et les fichiers distants</h3>
+<p><code>tramp</code> permet d’ouvrir, de modifier et d’enregistrer un fichier situé sur une autre machine comme s’il était local, avec la complétion des chemins, l’exécution de commandes distantes, <code>dired</code> et <code>magit</code> à distance. L’Emacs de mesure connaît trente-sept méthodes d’accès :</p>
+<pre class="code"><code class="langage-bash">emacs -Q --batch --eval <span class="sy">\</span>
+  <span class="st">'(progn (require (quote tramp)) (princ (length tramp-methods)))'</span>
+<span class="cm"># 37</span></code></pre>
+<p>parmi lesquelles <code>adb</code>, <code>davs</code>, <code>docker</code>, <code>ftp</code>, <code>kubernetes</code>, <code>mtp</code>, <code>nextcloud</code>, <code>plink</code>, <code>rsync</code>, <code>scp</code>, <code>ssh</code> et <code>sudo</code>. Chacune est définie par les programmes qu’elle lance :</p>
+<table>
+<thead>
+<tr class="header">
+<th>méthode</th>
+<th>programme</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>ssh</code></td>
+<td><code>ssh</code></td>
+</tr>
+<tr class="even">
+<td><code>scp</code></td>
+<td><code>scp</code></td>
+</tr>
+<tr class="odd">
+<td><code>rsync</code></td>
+<td><code>rsync</code></td>
+</tr>
+</tbody>
+</table>
+<p>Il n’existe donc ni protocole propre à Emacs ni service à installer sur la machine distante. <code>tramp</code> ouvre une session avec les outils présentés dans la deuxième partie, puis pilote un shell POSIX à l’autre bout. Il suffit que la machine distante dispose d’un shell et des commandes habituelles (voir la section <em>Le texte comme interface commune</em>).</p>
+<p>L’absence d’accès réservé devient ici une fonctionnalité : une machine accessible par <code>ssh</code> peut être entièrement pilotée, et un éditeur peut présenter ses fichiers comme locaux sans qu’elle s’en aperçoive. Il en va de même pour un conteneur, un pod Kubernetes ou un téléphone branché en USB : chaque fois, un programme en ligne de commande existait déjà, et <code>tramp</code> s’y est raccordé.</p>
+<h3 id="ce-que-les-trois-cas-ont-en-commun">Ce que les trois cas ont en commun</h3>
+<p>Les trois composants les plus réussis d’Emacs ont la même structure : un client en Lisp, un programme extérieur lancé comme processus fils, et une convention simple et publique entre les deux. Aucun ne réimplémente l’outil qu’il pilote, et aucun n’a demandé la coopération de l’autre projet, à l’exception d’une ligne de commentaire dans la sortie de <code>ls</code>. Ce sont justement ceux qu’on dit meilleurs que l’outil d’origine.</p>
+<h2 id="a.3-les-réimplémentations-eshell-eww-gnus">A.3 Les réimplémentations : eshell, eww, gnus</h2>
+<p>L’autre moitié d’Emacs ne s’appuie sur aucun programme extérieur : elle réimplémente.</p>
+<h3 id="eshell-un-shell-écrit-en-lisp">eshell, un shell écrit en Lisp</h3>
+<p><code>eshell</code> n’est ni un émulateur de terminal, ni <code>bash</code> lancé dans un tampon. C’est un interpréteur de commandes écrit en Lisp, avec ses propres commandes internes. Dans l’Emacs de mesure, cinquante-six commandes portent un nom de la forme <code>eshell/</code><em>nom</em> : elles sont implémentées en Lisp au lieu d’être déléguées au programme du même nom.</p>
+<pre class="code"><code class="langage-bash">emacs -Q --batch --eval <span class="st">'</span>
+<span class="st">(progn (require (quote eshell)) (require (quote esh-module))</span>
+<span class="st">       (dolist (m eshell-modules-list)</span>
+<span class="st">         (require (intern (concat &quot;em-&quot; (substring (symbol-name m) 7)))))</span>
+<span class="st">       (let ((n 0))</span>
+<span class="st">         (mapatoms (lambda (s)</span>
+<span class="st">           (when (and (fboundp s)</span>
+<span class="st">                      (string-prefix-p &quot;eshell/&quot; (symbol-name s)))</span>
+<span class="st">             (setq n (1+ n)))))</span>
+<span class="st">         (princ n)))'</span>
+<span class="cm"># 56</span></code></pre>
+<p>Le passage par <code>eshell-modules-list</code> charge exactement les modules d’une session <code>eshell</code> réelle. Charger <code>eshell</code> seul ne donnerait que six commandes, et charger tous les fichiers <code>em-*</code> du répertoire en donnerait soixante-neuf, dont <code>sudo</code> et <code>doas</code>, que personne n’active par défaut.</p>
+<p>On y trouve <code>ls</code>, <code>cat</code>, <code>grep</code>, <code>cd</code>, <code>echo</code>, <code>rm</code>, <code>du</code>, <code>diff</code> et <code>time</code> : les commandes des chapitres <em>Le texte, les filtres et les motifs</em> et <em><code>grep</code>, <code>sed</code> et <code>awk</code></em>, réécrites en Lisp.</p>
+<p>Ce choix a de bonnes raisons. Une commande en Lisp n’a pas besoin de processus fils et s’exécute donc rapidement ; elle fonctionne de la même façon sur un système qui n’a pas ces programmes ; surtout, elle peut produire autre chose que des octets, car dans <code>eshell</code> la sortie d’une commande peut être une liste Lisp. C’est exactement ce qu’examine la section <em>Texte ou objets typés : bash et PowerShell</em> : un tube typé, où la structure n’est pas perdue puis reconstruite. <code>eshell</code> en est une réalisation complète, dans le seul cadre où elle est possible : un seul processus et un seul langage.</p>
+<p>Le coût est bien celui qu’annonçait cette section, et il est double. D’abord, <code>eshell/ls</code> n’est pas <code>ls</code> : il prend en charge les options courantes mais pas les autres, ne connaît pas <code>--dired</code>, et se comporte dans les cas limites comme son auteur l’a décidé. Ce que nous avons vu de <code>ls</code> dans la deuxième partie ne vaut donc qu’approximativement dans <code>eshell</code>. Ensuite, chaque réimplémentation oblige à suivre l’original : les options que <code>coreutils</code> ajoutera et les comportements qu’il corrigera devront être repris ici, et cela pour chacune des cinquante-six commandes.</p>
+<h3 id="eww-et-shr-un-navigateur-en-lisp">eww et shr, un navigateur en Lisp</h3>
+<p><code>eww</code> affiche des pages Web dans un tampon, et le rendu HTML proprement dit est assuré par <code>shr</code>. Les deux fichiers comptent ensemble près de six mille lignes :</p>
+<pre class="code"><code class="langage-bash">zcat /usr/share/emacs<span class="sy">/</span><span class="nb">30.2</span>/lisp/net/eww<span class="sy">.</span>el<span class="sy">.</span>gz <span class="sy">|</span> wc -l   <span class="cm"># 2937</span>
+zcat /usr/share/emacs<span class="sy">/</span><span class="nb">30.2</span>/lisp/net/shr<span class="sy">.</span>el<span class="sy">.</span>gz <span class="sy">|</span> wc -l   <span class="cm"># 2861</span></code></pre>
+<p>Sur cette distribution, les sources Lisp sont livrées compressées, d’où le <code>zcat</code> : <code>wc -l</code> sur le fichier <code>.el</code> échouerait, car il n’existe pas sous ce nom.</p>
+<p>Ces six mille lignes de Lisp donnent un navigateur qui ne gère ni l’ensemble de CSS ni JavaScript, et qui n’affichera jamais une application Web. Pour lire une page de documentation, il est excellent : le texte arrive dans un tampon, et les outils de recherche, de copie et d’annotation d’Emacs s’y appliquent. Pour le Web de 2026, il n’est pas utilisable, et l’écart avec un vrai moteur de rendu ne se réduira pas.</p>
+<h3 id="gnus-et-org">gnus et org</h3>
+<p><code>gnus</code> lit le courrier et les forums. <code>org</code> est un format de notes, de plans, de listes de tâches et de documents, avec son propre langage de balisage et ses propres outils d’export. Ce sont deux logiciels importants, et <code>org</code> est sans doute la raison la plus souvent citée d’utiliser Emacs.</p>
+<p><code>org</code> est un cas particulier, car il relève des deux catégories. C’est une réimplémentation : un format de balisage et un moteur d’export de plus, alors que la quatrième partie de ce livre présente une chaîne de composition qui existait déjà. Mais ce qu’il produit est un fichier texte, lisible ligne par ligne, versionnable, et qu’on peut traiter avec <code>grep</code>, <code>sed</code> et <code>awk</code> comme n’importe quel autre. Un fichier <code>org</code> reste compréhensible sans Emacs, et les outils de la chaîne peuvent le lire. Emacs a donc produit un format qui appartient à la chaîne, et c’est pour cette raison que <code>org</code> s’est diffusé hors d’Emacs, dans des outils qui n’ont aucun lien avec lui.</p>
+<p>Une réimplémentation se juge donc moins à ce qu’elle remplace qu’à ce qu’elle laisse à l’extérieur. <code>org</code> laisse un fichier texte ; <code>eshell</code> produit une liste Lisp qui ne sort pas du processus.</p>
+<h3 id="les-dimensions-de-lintérieur">Les dimensions de l’intérieur</h3>
+<p>Un dernier chiffre donne la taille de l’ensemble. Dans un Emacs lancé sans configuration, avant le chargement de tout paquet, on compte déjà huit mille sept cent soixante-dix-neuf fonctions définies et trois mille quarante-neuf commandes nommées :</p>
+<pre class="code"><code class="langage-bash">emacs -Q --batch --eval <span class="st">'</span>
+<span class="st">(progn (let ((n 0)) (mapatoms (lambda (s) (when (commandp s)</span>
+<span class="st">                                            (setq n (1+ n)))))</span>
+<span class="st">         (princ (format &quot;commandes : %d</span><span class="sp">\n</span><span class="st">&quot; n)))</span>
+<span class="st">       (let ((n 0)) (mapatoms (lambda (s) (when (fboundp s)</span>
+<span class="st">                                            (setq n (1+ n)))))</span>
+<span class="st">         (princ (format &quot;fonctions : %d</span><span class="sp">\n</span><span class="st">&quot; n))))'</span>
+<span class="cm"># commandes : 3049</span>
+<span class="cm"># fonctions : 8779</span></code></pre>
+<p>Cette taille fait la force d’Emacs, et elle a un prix.</p>
+<h2 id="a.4-deux-modèles-la-chaîne-doutils-et-le-programme-unique">A.4 Deux modèles : la chaîne d’outils et le programme unique</h2>
+<p>Nous avons donc vu deux façons de travailler sur du texte.</p>
+<p><strong>La chaîne</strong> est le modèle décrit depuis le début de ce livre : des processus séparés, qui ne partagent pas de mémoire, ne connaissent pas les noms internes les uns des autres et communiquent par des octets. Les conventions entre deux programmes de la chaîne sont minimales : des lignes de texte sur la sortie standard, un code de retour, quelques règles sur les séparateurs. Tout le reste est privé, et un programme peut être entièrement réécrit dans un autre langage sans que ses voisins s’en aperçoivent.</p>
+<p><strong>Le programme unique</strong> est le modèle d’Emacs : un seul processus, un seul langage, une mémoire partagée par tout le code chargé. Les conventions y sont très étendues : elles couvrent les tampons, les marqueurs, les propriétés de texte, les tables d’association des touches, les crochets (<em>hooks</em>), les variables locales, et les quelque neuf mille fonctions comptées plus haut. Tout code chargé voit tout et peut tout modifier pendant l’exécution.</p>
+<p>Ces conventions étendues apportent des avantages réels, et ce sont eux qui expliquent les réimplémentations : une seule façon de se déplacer dans n’importe quel tampon, une seule recherche, qui fonctionne dans le courrier comme dans le code, une seule commande d’annulation. On peut aussi inspecter et modifier l’état du programme pendant qu’il tourne, sans le redémarrer, et écrire en trois lignes une fonction qui combine deux fonctionnalités que personne n’avait prévu de combiner. La chaîne n’offre rien de tel : deux processus n’ont aucune raison de se comporter de la même façon, et chaque outil a sa propre idée de la recherche.</p>
+<p>Ces avantages ont toutefois une condition : plus une convention concerne de participants, plus elle doit rester minimale.</p>
+<p>Une convention riche, qui suppose de connaître les noms, les structures et l’état interne, n’est tenable qu’au sein d’un ensemble restreint et cohérent : un seul programme, un seul langage, une communauté qui lit le même code et accepte de le suivre quand il change. Dès que cet ensemble s’élargit à plusieurs langages, plusieurs époques et des auteurs qui ne se parlent pas, la convention doit se simplifier, parce que plus personne ne peut garantir qu’une structure partagée restera valable. À l’échelle d’un système entier, la seule convention durable est celle qui ne suppose presque rien : des octets, des lignes, un code de retour.</p>
+<p>Emacs suit cette règle de deux façons.</p>
+<p>D’abord dans ses échanges avec l’extérieur. Là où il dépend d’autres programmes (<code>magit</code>, <code>dired</code>, <code>tramp</code>), il choisit la convention la plus simple disponible, et va jusqu’à demander à <code>git</code> une sortie encore plus simple. Ce sont ses composants les plus solides, et les seuls qui n’ont aucun travail de mise à jour à faire quand l’outil qu’ils pilotent évolue.</p>
+<p>Ensuite à l’intérieur. Les neuf mille fonctions ne forment pas un ensemble désordonné : Emacs a lui-même une interface interne simple, et c’est elle qui le rend extensible. Tout ce qu’on manipule est un tampon de texte, et toute action est une commande nommée, qu’on peut appeler par son nom. Ces deux règles sont de même nature que « tout est un fichier » et « tout communique par des octets » : une matière unique et une façon unique d’appeler. Une commande qui trie des lignes trie aussi bien celles d’un listage de répertoire que celles d’un courrier, parce que les deux sont des tampons. Emacs applique donc le principe de ce livre à un niveau supérieur, avec d’autres briques : des tampons au lieu de fichiers, des appels de fonction au lieu de processus.</p>
+<p>La chaîne d’outils et le programme unique appliquent donc le même principe, le second à un ensemble plus petit, où une convention plus riche reste tenable. Les deux s’articulent bien quand la séparation entre l’intérieur et l’extérieur est respectée, et se gênent quand Emacs réécrit ce qui existait déjà à l’extérieur.</p>
+<h2 id="a.5-piloter-emacs-de-lextérieur">A.5 Piloter Emacs de l’extérieur</h2>
+<p>Un programme extérieur peut-il piloter Emacs ?</p>
+<p>Oui, et le mécanisme est public. Un Emacs lancé en mode serveur écoute sur une socket, et le programme <code>emacsclient</code> lui envoie des expressions à évaluer. L’Emacs de mesure a été lancé ainsi, puis interrogé depuis un shell ordinaire :</p>
+<pre class="code"><code class="langage-bash">emacs -Q --daemon<span class="sy">=</span>livre
+emacsclient -s livre --eval <span class="st">'(+ 1 2)'</span>
+<span class="cm"># 3</span>
+emacsclient -s livre --eval <span class="st">'(length (buffer-list))'</span>
+<span class="cm"># 5</span>
+emacsclient -s livre <span class="sy">\</span>
+  --eval <span class="st">'(length (all-completions &quot;&quot; obarray (quote commandp)))'</span>
+<span class="cm"># 3055</span></code></pre>
+<p>La première réponse montre que le canal fonctionne, la deuxième que l’état interne peut être interrogé de l’extérieur. La troisième indique que trois mille cinquante-cinq commandes de ce processus ont un nom : on peut donc les lister et les appeler par leur nom depuis l’extérieur, sans souris, sans fenêtre et sans écran.</p>
+<p>C’est six de plus que les trois mille quarante-neuf comptées plus haut, car un Emacs lancé en mode serveur charge <code>server.el</code> et ses dépendances.</p>
+<p>C’est beaucoup plus que ce qu’offre une application de bureau ordinaire, et cela vient directement du choix de la matière : comme tout est du texte dans un tampon, l’état est lisible ; comme toute action est une commande nommée, elle peut être déclenchée. Un agent logiciel qui travaille dans Emacs peut donc voir ce que voit l’utilisateur et faire ce qu’il ferait. C’est la propriété que le chapitre <em>L’environnement texte aujourd’hui</em> retient pour les agents : ce qui se passe peut être inspecté et tracé, et un humain peut relire ce qu’une machine a fait.</p>
+<p>Il faut cependant regarder la nature de ce canal, car la règle de la section précédente s’y applique pleinement. Le point d’entrée d’Emacs n’a rien de simple : il consiste à « évaluer une expression Lisp dans le processus ». Pour s’en servir utilement, il faut connaître le langage, le nom des fonctions, la forme de l’état interne, et savoir dans quel tampon on se trouve. La convention est aussi étendue que le programme lui-même.</p>
+<p>Pour piloter <code>git</code>, en revanche, il suffit de savoir écrire des arguments et lire des lignes ; la sortie <code>--porcelain</code> est documentée et garantie stable, si bien que la convention est restreinte, publique et versionnée. Pour piloter Emacs, il faut connaître son fonctionnement interne. N’importe qui peut respecter la première convention, y compris un programme écrit vingt ans plus tard ; seul un habitué d’Emacs peut respecter la seconde.</p>
+<p>Il n’existe pas de solution intermédiaire. Emacs ne propose pas, à côté de <code>emacsclient --eval</code>, un petit jeu d’opérations simples et stables qu’un outil extérieur pourrait apprendre en une page. Le seul point d’entrée donne accès à tout : évaluer du code arbitraire dans le processus. C’est ce qui le rend si puissant pour qui sait s’en servir, et si difficile à traiter comme une dépendance. Un programme qui pilote Emacs à partir de son fonctionnement interne vieillit au rythme de ce fonctionnement, et aucune garantie de stabilité ne le protège.</p>
+<p>On retrouve donc, vue de l’extérieur, la même asymétrie qu’à l’intérieur. Emacs donne un pouvoir maximal à qui accepte d’apprendre sa langue, et un pouvoir limité aux autres. La chaîne donne un pouvoir modeste mais immédiat à tout le monde, sans rien exiger d’autre que de savoir écrire des octets. Les deux interfaces se distinguent par l’étendue des conventions qu’elles supposent.</p>
+<h2 id="a.6-eglot-et-les-serveurs-de-langage">A.6 eglot et les serveurs de langage</h2>
+<p>La fonctionnalité la plus importante ajoutée à Emacs depuis dix ans va dans le même sens.</p>
+<p>Comprendre un langage de programmation, c’est-à-dire compléter un nom, trouver une définition, renommer une variable partout ou signaler une erreur de type, a longtemps été dans Emacs le travail des modes majeurs, donc du Lisp. C’était l’approche interne : réimplémenter l’analyse dans Emacs, langage par langage. Elle a donné des résultats honorables, mais au prix d’un énorme travail de maintenance, car un analyseur doit suivre l’évolution de son langage.</p>
+<p>Ce n’est plus l’approche suivie. Emacs 30 contient <code>eglot</code>, un client du <em>Language Server Protocol</em>, et c’est désormais par lui que passe l’analyse du code. <code>eglot</code> connaît cinquante-deux définitions de serveurs :</p>
+<pre class="code"><code class="langage-bash">emacs -Q --batch --eval <span class="sy">\</span>
+  <span class="st">'(progn (require (quote eglot)) (princ (length eglot-server-programs)))'</span>
+<span class="cm"># 52</span></code></pre>
+<p>Chaque définition désigne un <strong>programme extérieur</strong>. Pour Rust, c’est <code>rust-analyzer</code> ; pour Python, le premier exécutable trouvé parmi <code>pylsp</code>, <code>basedpyright-langserver --stdio</code>, <code>pyright-langserver --stdio</code> et <code>ruff server</code>. Emacs lance ce programme comme processus fils, lui écrit sur son entrée standard et lit ses réponses sur sa sortie standard. Les messages sont au format JSON-RPC.</p>
+<p>Le nom de l’option est explicite : <code>--stdio</code>. Le serveur de langage propose une option pour communiquer par les descripteurs 0 et 1, et c’est celle qu’utilise le client.</p>
+<p>Face à un besoin vraiment nouveau et coûteux, Emacs n’a donc pas réimplémenté une fois de plus. Il a ouvert un tube vers un processus fils, exactement comme le shell de la première partie, et utilise avec lui une convention simple, publique et écrite, que des dizaines d’éditeurs différents respectent.</p>
+<figure class="figure"><img src="figures/emacs-deux-moities.svg" alt="Les deux moitiés d'Emacs : les clients d'outils extérieurs et les réimplémentations" style="width:671px"><figcaption>Les deux moitiés d'Emacs : les clients d'outils extérieurs et les réimplémentations</figcaption></figure>
+<p>C’est aussi le canal qu’emploient les agents logiciels décrits dans le chapitre <em>L’environnement texte aujourd’hui</em> : un processus enfant, des tubes, des messages structurés. Et c’est la forme que décrit la section <em>Texte ou objets typés : bash et PowerShell</em> à propos de JSON : quand une structure doit circuler, elle passe par le tube, sous forme de texte. Trois besoins sans rapport entre eux (un éditeur qui veut comprendre du code, un outil en ligne de commande qui veut transmettre un objet au suivant, un agent qui veut appeler des outils) ont abouti à la même solution, sans nouveau mécanisme du système d’exploitation.</p>
+<h3 id="bilan">Bilan</h3>
+<p>Emacs est solide là où il garde des conventions simples avec l’extérieur. <code>magit</code>, <code>dired</code> et <code>tramp</code> ne réimplémentent rien, et <code>magit</code> est devenu, pour beaucoup, l’interface préférée de <code>git</code> sans que <code>git</code> ait eu à changer.</p>
+<p>Il coûte plus cher là où il remplace l’extérieur par du Lisp : <code>eshell</code> compte cinquante-six commandes à maintenir, <code>eww</code> et <code>shr</code> six mille lignes pour un rendu qui ne suivra pas le Web.</p>
+<p>À l’intérieur, il applique avec d’autres briques la même idée que la ligne de commande : une matière unique, le tampon, et une façon unique d’appeler, la commande nommée. Et quand il a eu besoin d’analyser du code, il a lancé un programme extérieur et lui a parlé par un tube.</p>
+<p>Ce qui compte est donc moins la séparation des processus que la simplicité des conventions, rapportée au nombre de participants qui doivent les respecter. Emacs, l’environnement le plus complet que le monde du texte ait produit, suit cette règle comme les autres outils de ce livre.</p>
+<h2 id="pour-aller-plus-loin">Pour aller plus loin</h2>
+<p><strong>Les manuels livrés avec le programme.</strong> Le manuel d’Emacs et l’<em>Emacs Lisp Reference Manual</em> sont installés avec lui et se lisent dans Emacs (<code>C-h i</code>). Le second décrit précisément ce que recouvre « tout est un tampon » : tampons, marqueurs, propriétés de texte, commandes interactives. Les manuels de <code>tramp</code> et d’<code>eglot</code> sont livrés de la même façon.</p>
+<p><strong>Le manuel de magit.</strong> Écrit par Jonas Bernoulli et livré avec le paquet. Lire en particulier ce qu’il dit du dialogue avec le programme <code>git</code> : c’est la documentation d’un client qui n’a aucun privilège sur l’outil qu’il pilote.</p>
+<p><strong>L’article d’origine.</strong> Richard Stallman, « EMACS : The Extensible, Customizable Self-Documenting Display Editor », AI Memo 519a, MIT, 1981, disponible librement. Il présente l’extensibilité comme un choix d’architecture, à une époque où l’éditeur ne tournait que sur des terminaux.</p>
+<p><strong>La spécification du <em>Language Server Protocol</em>.</strong> Sur <code>microsoft.github.io/language-server-protocol</code>. Elle montre à quoi ressemble une convention conçue pour être respectée par des éditeurs différents, et son transport par défaut est l’entrée et la sortie standard d’un processus fils.</p>
+<p><strong>Du côté de la chaîne.</strong> La documentation de <code>git status --porcelain</code>, dans <code>git-status(1)</code>, qui précise que ce format est destiné aux programmes et restera stable ; et la description de l’option <code>--dired</code> dans le manuel <code>info</code> de <code>coreutils</code>, seul cas de cette annexe où un outil de la chaîne a été modifié pour un client.</p>
+
+<nav class="livre-nav"><a class="prec" href="conclusion.html">← Conclusion</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="annexe-b-mecanismes-groff.html">Annexe B — Les mécanismes internes de groff →</a></nav>
+</div>{% endraw %}

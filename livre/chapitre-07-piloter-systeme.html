@@ -1,0 +1,737 @@
+---
+layout: livre
+title: "Chapitre 7 — Piloter le système"
+permalink: /livre/chapitre-07-piloter-systeme.html
+---
+{% raw %}<link rel="stylesheet" href="livre.css">
+<div class="livre tex2jax_ignore" lang="fr">
+<nav class="livre-nav"><a class="prec" href="chapitre-06-fichiers-formats.html">← Chapitre 6 — Fichiers, formats et objets</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-3.html">Partie III — Le terminal →</a></nav>
+<h1 class="titre-livre page-title">Chapitre 7 — Piloter le système</h1>
+<p>Les chapitres précédents ont montré que le texte, malgré son dénuement, suffit à extraire et à transformer de l’information. Ce chapitre va plus loin : <strong>tout ce qu’une machine Linux sait faire est accessible depuis la ligne de commande</strong>, des périphériques au réseau, du son au bureau graphique, jusqu’à la création d’environnements isolés.</p>
+<p>Cela tient à l’architecture du système, pour deux raisons.</p>
+<p>La première est que le noyau n’expose pas d’interface graphique : il expose des fichiers. <code>/proc</code>, <code>/sys</code>, <code>/dev</code> et les appels système sont la seule porte d’entrée, et tout ce qui est graphique est bâti <strong>au-dessus</strong>. Un outil en ligne de commande n’est donc jamais en train de contourner l’interface normale ; il est au contraire plus proche d’elle que l’application graphique qui l’appelle.</p>
+<p>La seconde est que les services de l’espace utilisateur (le son, le réseau, le bureau) exposent leur interface sur D-Bus ou par un socket, et qu’un client en ligne de commande est un client comme un autre. Quand on clique sur une icône de volume, un programme envoie un message ; <code>wpctl</code> envoie le même message.</p>
+<p>En pratique, <strong>si une application graphique sait le faire, il existe un moyen de le faire en ligne de commande</strong>, puisque l’application graphique elle-même passe par ce moyen. C’est vrai sans réserve pour le noyau et les services système ; pour les applications de bureau, il y a des exceptions, décrites dans la section <em>Ce que le bureau n’expose pas</em>.</p>
+<h2 id="les-outils-par-domaine">7.1 Les outils par domaine</h2>
+<p>Chaque domaine du système a son outil de référence en ligne de commande :</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Domaine</th>
+<th>Outils</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Processus</td>
+<td><code>ps</code>, <code>top</code>, <code>htop</code>, <code>pgrep</code>, <code>pkill</code>, <code>kill</code>, <code>nice</code>, <code>renice</code></td>
+</tr>
+<tr class="even">
+<td>Services</td>
+<td><code>systemctl</code>, <code>journalctl</code>, <code>systemd-analyze</code>, <code>systemd-run</code></td>
+</tr>
+<tr class="odd">
+<td>Matériel</td>
+<td><code>lspci</code>, <code>lsusb</code>, <code>lscpu</code>, <code>lsblk</code>, <code>lsmod</code>, <code>dmidecode</code>, <code>sensors</code></td>
+</tr>
+<tr class="even">
+<td>Noyau</td>
+<td><code>/proc</code>, <code>/sys</code>, <code>sysctl</code>, <code>dmesg</code>, <code>modprobe</code></td>
+</tr>
+<tr class="odd">
+<td>Disques</td>
+<td><code>lsblk</code>, <code>blkid</code>, <code>fdisk</code>, <code>parted</code>, <code>mkfs</code>, <code>mount</code>, <code>smartctl</code></td>
+</tr>
+<tr class="even">
+<td>Réseau</td>
+<td><code>ip</code>, <code>ss</code>, <code>nmcli</code>, <code>dig</code>, <code>curl</code>, <code>ssh</code>, <code>tcpdump</code>, <code>nftables</code></td>
+</tr>
+<tr class="odd">
+<td>Son</td>
+<td><code>wpctl</code>, <code>pactl</code>, <code>amixer</code>, <code>aplay</code>, <code>sox</code>, <code>ffmpeg</code></td>
+</tr>
+<tr class="even">
+<td>Paquets</td>
+<td><code>rpm</code>, <code>dnf</code>, <code>dpkg</code>, <code>apt</code>, <code>pacman</code>, <code>flatpak</code></td>
+</tr>
+<tr class="odd">
+<td>Bureau</td>
+<td><code>xdotool</code>, <code>wmctrl</code>, <code>kwriteconfig6</code>, <code>gsettings</code>, <code>dconf</code>, <code>qdbus6</code></td>
+</tr>
+<tr class="even">
+<td>D-Bus</td>
+<td><code>busctl</code>, <code>gdbus</code>, <code>dbus-send</code>, <code>qdbus6</code>, <code>dbus-monitor</code></td>
+</tr>
+<tr class="odd">
+<td>Conteneurs</td>
+<td><code>podman</code>, <code>docker</code>, <code>buildah</code>, <code>systemd-nspawn</code>, <code>bwrap</code></td>
+</tr>
+<tr class="even">
+<td>Utilisateurs</td>
+<td><code>useradd</code>, <code>passwd</code>, <code>id</code>, <code>getent</code>, <code>loginctl</code>, <code>sudo</code></td>
+</tr>
+<tr class="odd">
+<td>Heure et locale</td>
+<td><code>timedatectl</code>, <code>localectl</code>, <code>date</code>, <code>hwclock</code></td>
+</tr>
+<tr class="even">
+<td>Secrets</td>
+<td><code>pass</code>, <code>gpg</code>, <code>secret-tool</code>, <code>ssh-agent</code></td>
+</tr>
+</tbody>
+</table>
+<p>Aucune de ces quelque quatre-vingts commandes n’a besoin d’un serveur graphique. Les paquets, le réseau, le son et les périphériques, D-Bus et les conteneurs sont détaillés ici, parce qu’ils montrent le mieux comment ce pilotage fonctionne.</p>
+<h3 id="les-deux-systèmes-de-fichiers-qui-ne-sont-pas-des-fichiers">Les deux systèmes de fichiers qui ne sont pas des fichiers</h3>
+<p><code>/proc</code> et <code>/sys</code> rendent tous ces domaines accessibles. Ils ne contiennent aucun fichier sur aucun disque : ce sont des vues du noyau, présentées sous la forme d’une arborescence de fichiers texte. Lire l’un de ces fichiers appelle une fonction du noyau qui formate une réponse.</p>
+<pre class="code"><code>$ cat /proc/loadavg
+1.88 2.10 1.87 2/2007 41959
+$ awk '/MemTotal|MemAvailable/' /proc/meminfo
+MemTotal:       15930048 kB
+MemAvailable:    4398148 kB</code></pre>
+<pre class="code"><code class="langage-bash">cat /proc/cpuinfo                      <span class="cm"># les processeurs</span>
+cat /proc/mounts                       <span class="cm"># les montages, vus par le noyau</span>
+cat /proc<span class="sy">/</span><span class="nb">1234</span>/cmdline <span class="sy">|</span> tr <span class="st">'</span><span class="sp">\0</span><span class="st">'</span> <span class="st">' '</span>   <span class="cm"># la ligne de commande d'un processus</span>
+ls -l /proc<span class="sy">/</span><span class="nb">1234</span>/fd<span class="sy">/</span>                   <span class="cm"># les descripteurs ouverts</span>
+cat /proc/sys/net/ipv<span class="nb">4</span>/ip_forward      <span class="cm"># un paramètre du noyau</span>
+cat /sys/class/power_supply/BAT<span class="nb">0</span>/capacity   <span class="cm"># la charge de la batterie</span>
+cat /sys/class/thermal/thermal_zone0/temp   <span class="cm"># une température, en milli-degrés</span>
+cat /sys/class/net/eth<span class="nb">0</span>/address             <span class="cm"># l'adresse MAC</span>
+echo <span class="nb">1</span> <span class="sy">|</span> sudo tee /proc/sys/net/ipv<span class="nb">4</span>/ip_forward   <span class="cm"># écrire un paramètre</span></code></pre>
+<p>Ce choix a des conséquences dans tout le système. Le noyau aurait pu n’offrir que des appels système typés, accessibles par une bibliothèque C. Il expose aussi des fichiers texte : <code>cat</code>, <code>grep</code> et <code>awk</code> savent donc lire l’état du noyau, et un script shell de trois lignes suffit à surveiller une température.</p>
+<p><code>sysctl</code> se contente de lire et d’écrire dans <code>/proc/sys</code> :</p>
+<pre class="code"><code class="langage-bash">sysctl -a                              <span class="cm"># tous les paramètres</span>
+sysctl net<span class="sy">.</span>ipv4<span class="sy">.</span>ip_forward             <span class="cm"># équivaut à cat /proc/sys/net/ipv4/ip_forward</span>
+sudo sysctl -w vm<span class="sy">.</span><span class="va">swappiness</span><span class="sy">=</span><span class="nb">10</span>        <span class="cm"># temporaire</span>
+echo <span class="st">'vm.swappiness=10'</span> <span class="sy">|</span> sudo tee /etc/sysctl<span class="sy">.</span>d<span class="sy">/</span><span class="nb">99</span>-local<span class="sy">.</span>conf   <span class="cm"># permanent</span></code></pre>
+<h2 id="paquets-et-provenance-des-fichiers">7.2 Paquets et provenance des fichiers</h2>
+<p>Le gestionnaire de paquets est l’exemple le plus net d’un pilotage complet : tout ce que propose le centre de logiciels graphique, <code>dnf</code> et <code>rpm</code> le font, et ils font en plus ce dont le centre de logiciels est incapable : répondre à des questions.</p>
+<h3 id="les-deux-niveaux">Les deux niveaux</h3>
+<p><code>rpm</code> manipule la base de données locale des paquets installés : il sait ce qui est là, à quel paquet appartient chaque fichier, et si un fichier a été modifié. Il ne sait rien des dépôts et ne résout pas les dépendances. <code>dnf</code> est le niveau au-dessus : il parle aux dépôts, résout les dépendances, et appelle <code>rpm</code> pour l’installation.</p>
+<p>Cette séparation rappelle celle entre <code>bash</code> et les commandes qu’il lance : un outil qui décide, un outil qui exécute.</p>
+<h3 id="les-questions-auxquelles-rpm-répond">Les questions auxquelles <code>rpm</code> répond</h3>
+<pre class="code"><code>$ rpm -qf /usr/bin/awk
+gawk-5.3.2-3.fc44.x86_64</code></pre>
+<p>C’est la question la plus utile de toutes : « d’où vient ce fichier ? » Elle n’a pas d’équivalent dans une interface graphique.</p>
+<pre class="code"><code class="langage-bash">rpm -qa                     <span class="cm"># tous les paquets installés</span>
+rpm -qi gawk                <span class="cm"># les informations détaillées d'un paquet</span>
+rpm -ql gawk                <span class="cm"># tous les fichiers d'un paquet</span>
+rpm -qd gawk                <span class="cm"># seulement la documentation</span>
+rpm -qc gawk                <span class="cm"># seulement les fichiers de configuration</span>
+rpm -qR gawk                <span class="cm"># ses dépendances</span>
+rpm -q --whatprovides awk   <span class="cm"># qui fournit cette capacité</span>
+rpm -V gawk                 <span class="cm"># vérifier l'intégrité des fichiers installés</span>
+rpm -qa --last              <span class="cm"># les paquets, du plus récemment installé</span></code></pre>
+<pre class="code"><code>$ rpm -ql gawk | head -4
+/etc/profile.d/gawk.csh
+/etc/profile.d/gawk.sh
+/usr/bin/awk
+/usr/bin/gawk</code></pre>
+<p><code>rpm -V</code> compare chaque fichier installé à l’empreinte enregistrée dans la base et signale les différences : taille, somme de contrôle, permissions, propriétaire, date. S’il n’affiche rien, rien n’a changé.</p>
+<pre class="code"><code>$ rpm -V gawk
+$ echo $?
+0</code></pre>
+<p>Il répond ainsi à la question « cette machine a-t-elle été modifiée ? », sans rien installer.</p>
+<h3 id="le-format---queryformat">Le format <code>--queryformat</code></h3>
+<p><code>rpm</code> accepte un format de sortie, comme <code>find -printf</code> et <code>stat -c</code> :</p>
+<pre class="code"><code>$ rpm -q --queryformat '%{NAME} %{VERSION}-%{RELEASE} %{SIZE}\n' gawk
+gawk 5.3.2-3.fc44 1906093</code></pre>
+<p>Les filtres des chapitres précédents font le reste. Les trois paquets les plus volumineux de la machine, par exemple :</p>
+<pre class="code"><code>$ rpm -qa --queryformat '%{SIZE} %{NAME}\n' | sort -rn | head -3
+83033267 nodejs22-libs
+52206135 nodejs22-docs
+46230454 python3-libs</code></pre>
+<p>Et le total occupé par les paquets installés, en mégaoctets :</p>
+<pre class="code"><code class="langage-bash">rpm -qa --queryformat <span class="st">'%{SIZE}</span><span class="sp">\n</span><span class="st">'</span> <span class="sy">|</span> awk <span class="st">'{s+=$1} END {printf &quot;%.0f Mio</span><span class="sp">\n</span><span class="st">&quot;, s/1048576}'</span></code></pre>
+<p>Ou la répartition par groupe de licences :</p>
+<pre class="code"><code class="langage-bash">rpm -qa --queryformat <span class="st">'%{LICENSE}</span><span class="sp">\n</span><span class="st">'</span> <span class="sy">|</span> sort <span class="sy">|</span> uniq -c <span class="sy">|</span> sort -rn <span class="sy">|</span> head</code></pre>
+<p>Aucune de ces trois questions n’est prévue par <code>rpm</code>. Elles sont possibles parce que <code>rpm</code> sait écrire du texte dans le format qu’on lui demande, et que <code>sort</code>, <code>uniq</code> et <code>awk</code> savent lire du texte. Une interface minimale se combine avec des usages que personne n’avait prévus.</p>
+<h3 id="dnf-et-les-dépôts"><code>dnf</code> et les dépôts</h3>
+<pre class="code"><code class="langage-bash">dnf search awk                    <span class="cm"># chercher</span>
+dnf info gawk                     <span class="cm"># décrire</span>
+dnf install gawk                  <span class="cm"># installer</span>
+dnf remove gawk                   <span class="cm"># retirer</span>
+dnf upgrade                       <span class="cm"># mettre à jour</span>
+dnf list --installed              <span class="cm"># lister</span>
+dnf provides <span class="st">'*/bin/awk'</span>          <span class="cm"># quel paquet fournit ce chemin, même non installé</span>
+dnf repoquery --requires gawk     <span class="cm"># dépendances, sans installer</span>
+dnf repoquery --whatrequires gawk <span class="cm"># qui en dépend</span>
+dnf repoquery -l gawk             <span class="cm"># les fichiers d'un paquet non installé</span>
+dnf <span class="kw">history</span>                       <span class="cm"># l'historique des transactions</span>
+dnf <span class="kw">history</span> undo <span class="nb">42</span>               <span class="cm"># annuler une transaction</span>
+dnf download gawk                 <span class="cm"># récupérer le .rpm sans installer</span>
+dnf --setopt<span class="sy">=</span><span class="va">install_weak_deps</span><span class="sy">=</span>False install paquet</code></pre>
+<p>Deux commandes sont particulièrement utiles. <code>dnf provides</code> répond à « quel paquet installer pour avoir cette commande ? », la question du débutant comme celle du script d’installation. <code>dnf history undo</code> permet un retour en arrière : chaque opération est enregistrée, et peut être annulée.</p>
+<h3 id="les-autres-familles">Les autres familles</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Famille</th>
+<th>Bas niveau</th>
+<th>Haut niveau</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Red Hat, Fedora</td>
+<td><code>rpm</code></td>
+<td><code>dnf</code></td>
+</tr>
+<tr class="even">
+<td>Debian, Ubuntu</td>
+<td><code>dpkg</code></td>
+<td><code>apt</code>, <code>apt-get</code></td>
+</tr>
+<tr class="odd">
+<td>Arch</td>
+<td><code>pacman</code></td>
+<td><code>pacman</code>, <code>paru</code></td>
+</tr>
+<tr class="even">
+<td>Alpine</td>
+<td><code>apk</code></td>
+<td><code>apk</code></td>
+</tr>
+<tr class="odd">
+<td>openSUSE</td>
+<td><code>rpm</code></td>
+<td><code>zypper</code></td>
+</tr>
+<tr class="even">
+<td>Indépendant du système</td>
+<td>—</td>
+<td><code>flatpak</code>, <code>snap</code>, <code>nix</code>, <code>guix</code></td>
+</tr>
+</tbody>
+</table>
+<p>Les équivalences utiles, pour passer d’une famille à l’autre :</p>
+<pre class="code"><code class="langage-bash">dpkg -S /usr/bin/awk              <span class="cm"># équivaut à rpm -qf</span>
+dpkg -L gawk                      <span class="cm"># équivaut à rpm -ql</span>
+dpkg -l                           <span class="cm"># équivaut à rpm -qa</span>
+apt-file search bin/awk           <span class="cm"># équivaut à dnf provides</span>
+pacman -Qo /usr/bin/awk           <span class="cm"># équivaut à rpm -qf</span>
+pacman -Ql gawk                   <span class="cm"># équivaut à rpm -ql</span></code></pre>
+<h3 id="la-gestion-de-versions">La gestion de versions</h3>
+<p>Le même raisonnement s’applique au suivi des sources. <code>diff</code> et <code>patch</code>, décrits à la section <em>Fichiers, archives et binaires</em>, ont suffi pendant dix ans : on s’échangeait des correctifs par courriel. <code>SCCS</code> (1972) puis <code>RCS</code> (1982) ont ajouté l’historique, fichier par fichier. <code>CVS</code> (1990) a ajouté le projet entier et le travail à plusieurs. <code>Subversion</code> (2000) a corrigé les défauts de CVS (commits atomiques, renommages). <code>Git</code> (2005) a changé le modèle : chaque copie de travail contient l’histoire complète.</p>
+<p>En cinquante ans, l’unité d’échange n’a pas changé : c’est toujours un <strong>diff textuel</strong>, au format unifié de 1990. Git stocke des objets compressés, mais il affiche et accepte des diffs, et c’est pourquoi <code>git format-patch</code> et <code>git am</code> permettent encore aujourd’hui de développer le noyau Linux par courriel.</p>
+<p>Git n’est pas décrit ici : c’est le sujet d’un livre entier, et il en existe de bons (<em>Pro Git</em>, de Scott Chacon, est libre et complet). Retenons seulement que l’outil le plus utilisé du développement actuel échange des fichiers texte lisibles avec <code>less</code>.</p>
+<h2 id="réseau">7.3 Réseau</h2>
+<p>Pour le réseau, la ligne de commande est particulièrement utile : en cas de panne, on se pose des questions précises, et une interface graphique n’en montre que des réponses résumées.</p>
+<p>Les exemples qui suivent utilisent un réseau local fictif mais réaliste : <code>198.51.100.0/24</code>, passerelle en <code>.1</code>, serveur DNS local en <code>.53</code>, poste de travail en <code>.25</code>. Les plages <code>192.0.2.0/24</code>, <code>198.51.100.0/24</code> et <code>203.0.113.0/24</code> sont réservées par la RFC 5737 pour la documentation, précisément pour cet usage.</p>
+<h3 id="la-commande-ip">La commande <code>ip</code></h3>
+<p><code>ifconfig</code>, <code>route</code> et <code>arp</code> sont obsolètes depuis plus de quinze ans, même s’ils fonctionnent encore. <code>ip</code> les remplace tous, avec une grammaire régulière : <code>ip OBJET COMMANDE</code>.</p>
+<pre class="code"><code class="langage-bash">ip addr                             <span class="cm"># les adresses de toutes les interfaces</span>
+ip -br addr                         <span class="cm"># version compacte, une ligne par interface</span>
+ip -<span class="nb">4</span> addr show dev eth0            <span class="cm"># seulement IPv4, une interface</span>
+ip link                             <span class="cm"># les interfaces, couche liaison</span>
+ip link <span class="kw">set</span> eth0 up                 <span class="cm"># activer une interface</span>
+ip route                            <span class="cm"># la table de routage</span>
+ip route get <span class="nb">203.0</span><span class="sy">.</span><span class="nb">113.9</span>            <span class="cm"># par où passerait ce paquet ?</span>
+ip neigh                            <span class="cm"># le cache ARP, ex-arp -a</span>
+ip -s link show eth0                <span class="cm"># les compteurs d'erreurs et de paquets</span>
+ip addr add <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.25</span><span class="sy">/</span><span class="nb">24</span> dev eth0   <span class="cm"># adresse statique, non persistante</span>
+ip route add default via <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.1</span>   <span class="cm"># passerelle par défaut</span>
+ip netns list                       <span class="cm"># les espaces de noms réseau</span></code></pre>
+<p><code>ip route get</code>, peu connue, répond directement à « pourquoi ce paquet ne part-il pas ? » : elle donne l’interface, l’adresse source choisie et la passerelle pour une destination donnée.</p>
+<p>L’option <code>-j</code> produit du JSON, que l’on traite comme dans le chapitre <em>Fichiers, formats et objets</em> :</p>
+<pre class="code"><code class="langage-bash">ip -j addr <span class="sy">|</span> jq -r <span class="st">'.[] | &quot;</span><span class="sp">\(</span><span class="st">.ifname) </span><span class="sp">\(</span><span class="st">.addr_info[0].local // &quot;—&quot;)&quot;'</span>
+ip -j route <span class="sy">|</span> jq -r <span class="st">'.[] | select(.dst==&quot;default&quot;) | .gateway'</span></code></pre>
+<h3 id="les-sockets-avec-ss">Les sockets avec <code>ss</code></h3>
+<p><code>ss</code> remplace <code>netstat</code>, et il est beaucoup plus rapide parce qu’il interroge le noyau par <code>netlink</code> au lieu de lire <code>/proc</code> ligne par ligne.</p>
+<pre class="code"><code class="langage-bash">ss -tuln                   <span class="cm"># TCP et UDP en écoute, sans résolution de noms</span>
+ss -tp                     <span class="cm"># connexions TCP avec le processus propriétaire</span>
+ss -tn state established   <span class="cm"># seulement les connexions établies</span>
+ss -s                      <span class="cm"># le résumé des compteurs</span>
+ss -tn dst <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.0</span><span class="sy">/</span><span class="nb">24</span> <span class="cm"># filtrer par destination</span>
+ss -lx                     <span class="cm"># les sockets Unix en écoute</span></code></pre>
+<p>La question « quel programme écoute sur le port 8080 ? » se règle ainsi :</p>
+<pre class="code"><code class="langage-bash">sudo ss -tlnp <span class="st">'sport = :8080'</span></code></pre>
+<p>La liste triée des ports ouverts est utile à regarder de temps en temps, même sur une machine qu’on croit connaître :</p>
+<pre class="code"><code class="langage-bash">sudo ss -tlnp <span class="sy">|</span> awk <span class="st">'NR&gt;1 {print $4, $6}'</span> <span class="sy">|</span> sort -t<span class="sy">:</span> -k<span class="nb">2</span> -n</code></pre>
+<h3 id="la-configuration-persistante-avec-nmcli">La configuration persistante avec <code>nmcli</code></h3>
+<p><code>ip</code> modifie l’état courant, qui disparaît au redémarrage. Pour une configuration persistante, il faut passer par le gestionnaire de connexions : <code>nmcli</code> est le client en ligne de commande de NetworkManager, le service qu’utilise aussi l’applet du bureau.</p>
+<pre class="code"><code class="langage-bash">nmcli device status                 <span class="cm"># l'état de chaque interface</span>
+nmcli connection show               <span class="cm"># les profils de connexion</span>
+nmcli connection up <span class="st">&quot;Maison&quot;</span>        <span class="cm"># activer un profil</span>
+nmcli device wifi list              <span class="cm"># les réseaux visibles</span>
+nmcli device wifi connect <span class="st">&quot;SSID&quot;</span> password <span class="st">&quot;secret&quot;</span>
+nmcli connection add <span class="kw">type</span> ethernet con-name bureau ifname eth0 <span class="sy">\</span>
+      ip4 <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.25</span><span class="sy">/</span><span class="nb">24</span> gw4 <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.1</span>
+nmcli connection modify bureau ipv4<span class="sy">.</span>dns <span class="st">&quot;198.51.100.53&quot;</span>
+nmcli connection modify bureau ipv4<span class="sy">.</span>method manual
+nmcli general logging level DEBUG   <span class="cm"># tracer le gestionnaire</span>
+nmcli -t -f NAME<span class="sy">,</span>DEVICE connection show   <span class="cm"># sortie exploitable par un script</span></code></pre>
+<p>L’option <code>-t</code> donne une sortie délimitée par <code>:</code>, prévue pour les scripts, et <code>-f</code> choisit les champs. On retrouve l’idée de <code>rpm --queryformat</code>.</p>
+<p>Le profil créé par la commande <code>nmcli connection add</code> ci-dessus est enregistré dans un fichier texte sous <code>/etc/NetworkManager/system-connections/</code>. On peut le lire, le copier sur une autre machine, le mettre dans un dépôt Git. Le bureau graphique affichera exactement la même connexion, parce qu’il lit le même fichier.</p>
+<h3 id="le-dns">Le DNS</h3>
+<pre class="code"><code class="langage-bash">dig exemple<span class="sy">.</span>org                        <span class="cm"># la réponse complète</span>
+dig <span class="sy">+</span>short exemple<span class="sy">.</span>org                 <span class="cm"># juste les adresses</span>
+dig @<span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.53</span> exemple<span class="sy">.</span>org         <span class="cm"># interroger un serveur précis</span>
+dig -x <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.25</span>                   <span class="cm"># résolution inverse</span>
+dig exemple<span class="sy">.</span>org MX                     <span class="cm"># un type d'enregistrement</span>
+dig <span class="sy">+</span>trace exemple<span class="sy">.</span>org                 <span class="cm"># suivre la délégation depuis la racine</span>
+getent hosts exemple<span class="sy">.</span>org               <span class="cm"># la résolution telle que la voit la libc</span>
+resolvectl status                      <span class="cm"># ce que systemd-resolved utilise vraiment</span>
+resolvectl query exemple<span class="sy">.</span>org</code></pre>
+<p>La distinction entre <code>dig</code> et <code>getent hosts</code> compte en cas de panne : <code>dig</code> interroge directement un serveur DNS, alors que <code>getent</code> suit la configuration de la bibliothèque C (<code>/etc/hosts</code>, <code>/etc/nsswitch.conf</code>, mDNS, cache local). Quand <code>dig</code> répond et que l’application échoue, c’est de ce côté qu’il faut chercher.</p>
+<h3 id="transférer-et-diagnostiquer">Transférer et diagnostiquer</h3>
+<pre class="code"><code class="langage-bash">curl -I https<span class="sy">:</span>//exemple<span class="sy">.</span>org              <span class="cm"># juste les en-têtes</span>
+curl -sS -o fichier https<span class="sy">:</span>//exemple<span class="sy">.</span>org/f  <span class="cm"># silencieux mais signale les erreurs</span>
+curl -w <span class="st">'%{time_total} %{http_code}</span><span class="sp">\n</span><span class="st">'</span> -o /dev/null -s https<span class="sy">:</span>//exemple<span class="sy">.</span>org
+curl -X POST -H <span class="st">'Content-Type: application/json'</span> -d <span class="st">'{&quot;a&quot;:1}'</span> https<span class="sy">:</span>//api<span class="sy">.</span>exemple<span class="sy">.</span>org
+wget -c https<span class="sy">:</span>//exemple<span class="sy">.</span>org/gros<span class="sy">.</span>iso     <span class="cm"># reprendre un téléchargement</span>
+rsync -avz --partial <span class="kw">source</span><span class="sy">/</span> distant<span class="sy">:</span>/dest<span class="sy">/</span>   <span class="cm"># synchroniser, reprenable</span>
+scp fichier distant<span class="sy">:</span>/tmp<span class="sy">/</span>                     <span class="cm"># copier</span>
+ping -c<span class="nb">4</span> <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.1</span>                         <span class="cm"># joignabilité</span>
+mtr <span class="nb">203.0</span><span class="sy">.</span><span class="nb">113.9</span>                               <span class="cm"># traceroute continu</span>
+traceroute <span class="nb">203.0</span><span class="sy">.</span><span class="nb">113.9</span>
+sudo tcpdump -i eth0 -n <span class="st">'port 53'</span>             <span class="cm"># capturer le DNS</span>
+sudo tcpdump -i eth0 -w capture<span class="sy">.</span>pcap <span class="st">'host 198.51.100.25'</span>
+nc -zv <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.1</span> <span class="nb">22</span>                        <span class="cm"># un port est-il ouvert ?</span>
+nmap -sn <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.0</span><span class="sy">/</span><span class="nb">24</span>                      <span class="cm"># qui répond sur le réseau local</span></code></pre>
+<p>Le format <code>-w</code> de <code>curl</code> est encore un format de sortie paramétrable, et il transforme <code>curl</code> en sonde de mesure :</p>
+<pre class="code"><code class="langage-bash"><span class="kw">for</span> i <span class="kw">in</span> <span class="va">$(</span>seq <span class="nb">10</span><span class="sy">);</span> <span class="kw">do</span>
+    curl -w <span class="st">'%{time_connect} %{time_total}</span><span class="sp">\n</span><span class="st">'</span> -o /dev/null -s https<span class="sy">:</span>//exemple<span class="sy">.</span>org
+<span class="kw">done</span> <span class="sy">|</span> awk <span class="st">'{c+=$1; t+=$2} END {printf &quot;connect %.3f total %.3f</span><span class="sp">\n</span><span class="st">&quot;, c/NR, t/NR}'</span></code></pre>
+<p>Dix mesures et deux moyennes en deux commandes : c’est le pipeline de la section <em>Le texte comme interface commune</em>, appliqué à la mesure des performances du réseau.</p>
+<h3 id="un-exemple-complet-découper-un-réseau-local">Un exemple complet : découper un réseau local</h3>
+<p>Prenons un cas réel de planification, entièrement traitable en ligne de commande. Un réseau <code>198.51.100.0/24</code> doit être coupé en deux moitiés, les postes de travail d’un côté et les équipements de l’autre, pour pouvoir filtrer le trafic entre les deux. Le découpage en deux <code>/25</code> donne <code>198.51.100.0/25</code> (adresses <code>.1</code> à <code>.126</code>) et <code>198.51.100.128/25</code> (adresses <code>.129</code> à <code>.254</code>).</p>
+<pre class="code"><code class="langage-bash">ipcalc <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.0</span><span class="sy">/</span><span class="nb">25</span>          <span class="cm"># vérifier le calcul</span>
+sipcalc <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.0</span><span class="sy">/</span><span class="nb">24</span> -s <span class="nb">25</span>   <span class="cm"># découper automatiquement</span></code></pre>
+<p>Reste à placer les plages dynamiques. Si le serveur DHCP distribue <code>.100</code> à <code>.199</code> sur le <code>/24</code> d’origine, ce choix devient invalide après le découpage, parce que la plage chevauche la limite entre les deux sous-réseaux. Il faut deux plages, une par moitié : par exemple <code>.50</code> à <code>.120</code> d’un côté, <code>.180</code> à <code>.250</code> de l’autre, en laissant les adresses basses aux équipements fixes (passerelle, serveur DNS, imprimante).</p>
+<pre class="code"><code>198.51.100.0/25     postes de travail
+  .1                passerelle
+  .2 – .49          réservé, adresses fixes
+  .50 – .120        plage DHCP
+  .121 – .126       réservé
+
+198.51.100.128/25   équipements
+  .129              interface de la passerelle côté équipements
+  .130 – .179       adresses fixes (DNS en .153, imprimante en .160)
+  .180 – .250       plage DHCP</code></pre>
+<p>La vérification se fait aussi en ligne de commande : balayer la plage pour voir ce qui répond déjà, et comparer à la liste prévue.</p>
+<pre class="code"><code class="langage-bash">nmap -sn <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.0</span><span class="sy">/</span><span class="nb">24</span> -oG - <span class="sy">\</span>
+  <span class="sy">|</span> awk <span class="st">'/Up$/ {print $2}'</span> <span class="sy">|</span> sort -t<span class="sy">.</span> -k<span class="nb">4</span> -n <span class="sy">&gt;</span> presents<span class="sy">.</span>txt
+comm -<span class="nb">13</span> prevus<span class="sy">.</span>txt presents<span class="sy">.</span>txt      <span class="cm"># ce qui répond sans être prévu</span></code></pre>
+<p>On retrouve ici <code>comm -13</code>, présenté dans la section <em>Fichiers, archives et binaires</em>, appliqué cette fois à un audit réseau.</p>
+<h2 id="son-périphériques-et-bureau">7.4 Son, périphériques et bureau</h2>
+<p>On croit souvent ces trois domaines réservés aux interfaces graphiques.</p>
+<h3 id="le-son">Le son</h3>
+<p>L’empilement sonore de Linux a trois couches : ALSA dans le noyau, qui parle à la carte ; PipeWire en espace utilisateur, qui mélange et route ; et les applications. Chaque couche a son client en ligne de commande.</p>
+<figure class="figure"><img src="figures/couches-son.svg" alt="Les couches du son et leurs clients en ligne de commande" style="width:629px"><figcaption>Les couches du son et leurs clients en ligne de commande</figcaption></figure>
+<pre class="code"><code class="langage-bash">wpctl status                        <span class="cm"># l'état de PipeWire : nœuds, liens, défauts</span>
+wpctl get-volume @DEFAULT_SINK@     <span class="cm"># le volume de la sortie par défaut</span>
+wpctl set-volume @DEFAULT_SINK@ <span class="nb">0.5</span> <span class="cm"># régler à 50 %</span>
+wpctl set-volume @DEFAULT_SINK@ <span class="nb">5</span><span class="sy">%+</span> <span class="cm"># augmenter de 5 points</span>
+wpctl set-mute @DEFAULT_SINK@ toggle
+wpctl set-default <span class="nb">42</span>                <span class="cm"># changer de sortie par défaut, par identifiant</span>
+pw-link -o                          <span class="cm"># les ports de sortie disponibles</span>
+pw-link sortie_a entree_b           <span class="cm"># connecter deux ports</span>
+pw-top                              <span class="cm"># l'activité temps réel, comme top</span>
+pactl list sinks short              <span class="cm"># compatibilité PulseAudio</span>
+amixer -c<span class="nb">0</span> sset Master <span class="nb">50</span><span class="sy">%</span>          <span class="cm"># directement ALSA, si PipeWire est absent</span>
+aplay -l                            <span class="cm"># les périphériques ALSA</span>
+speaker-test -c<span class="nb">2</span> -twav              <span class="cm"># tester les enceintes</span></code></pre>
+<p><code>pw-link</code> est le plus intéressant : PipeWire est un graphe de nœuds reliés par des liens, et <code>pw-link</code> permet de modifier ce graphe, par exemple pour envoyer la sortie d’une application vers un enregistreur. Une table de mixage graphique fait la même chose en dessinant des câbles ; <code>pw-link</code> la fait en nommant les ports.</p>
+<p>Et la lecture, la conversion, l’analyse :</p>
+<pre class="code"><code class="langage-bash">ffplay -nodisp -autoexit fichier<span class="sy">.</span>flac
+ffmpeg -i entree<span class="sy">.</span>flac -b<span class="sy">:</span>a 192k sortie<span class="sy">.</span>mp3
+ffmpeg -i video<span class="sy">.</span>mkv -vn -acodec copy piste<span class="sy">.</span>aac     <span class="cm"># extraire la piste sonore</span>
+sox entree<span class="sy">.</span>wav sortie<span class="sy">.</span>wav norm -<span class="nb">3</span>                  <span class="cm"># normaliser</span>
+soxi fichier<span class="sy">.</span>flac                                  <span class="cm"># les métadonnées</span>
+ffprobe -v quiet -print_format json -show_format f<span class="sy">.</span>mp3 <span class="sy">|</span> jq <span class="sy">.</span>format<span class="sy">.</span>duration</code></pre>
+<p>Dans la dernière ligne, <code>ffprobe</code> écrit du JSON, <code>jq</code> le lit, et la durée d’un fichier sonore devient un nombre qu’un script peut additionner.</p>
+<h3 id="les-périphériques">Les périphériques</h3>
+<pre class="code"><code>$ lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINT
+NAME          SIZE FSTYPE MOUNTPOINT
+zram0           8G        [SWAP]
+nvme0n1     476.9G
+├─nvme0n1p1   318M</code></pre>
+<pre class="code"><code class="langage-bash">lsblk -f                            <span class="cm"># avec les systèmes de fichiers et les UUID</span>
+lsblk -J <span class="sy">|</span> jq -r <span class="st">'.blockdevices[].name'</span>   <span class="cm"># en JSON</span>
+lspci -nnk                          <span class="cm"># les périphériques PCI, avec le pilote utilisé</span>
+lsusb -tv                           <span class="cm"># l'arborescence USB</span>
+lscpu                               <span class="cm"># le processeur, synthétique</span>
+lsmod                               <span class="cm"># les modules chargés</span>
+dmidecode -t memory                 <span class="cm"># les barrettes, depuis le BIOS</span>
+sensors                             <span class="cm"># les températures et ventilateurs</span>
+smartctl -H /dev/nvme0n1            <span class="cm"># l'état de santé du disque</span>
+hdparm -I /dev/sda                  <span class="cm"># les capacités déclarées</span>
+blkid                               <span class="cm"># les UUID et les types</span>
+findmnt                             <span class="cm"># les montages, en arbre</span></code></pre>
+<p>Le <code>-k</code> de <code>lspci -nnk</code> aide à diagnostiquer les problèmes de matériel : il indique <strong>quel pilote est effectivement attaché</strong>, ce qui distingue « le noyau ne voit pas la carte » de « le noyau la voit, mais aucun pilote ne la prend en charge ».</p>
+<p><code>udevadm</code> descend d’un cran et montre comment le noyau décrit un périphérique :</p>
+<pre class="code"><code class="langage-bash">udevadm info --query<span class="sy">=</span>property --name<span class="sy">=</span>/dev/sda
+udevadm info -a -n /dev/sda          <span class="cm"># toute la chaîne des parents</span>
+udevadm monitor                      <span class="cm"># suivre les événements en direct</span>
+udevadm trigger --subsystem-match<span class="sy">=</span>usb  <span class="cm"># rejouer les règles</span></code></pre>
+<p>Lancer <code>udevadm monitor</code> puis brancher une clé USB montre comment Linux découvre son matériel : les événements défilent en texte, avec leurs propriétés, et ce sont ces propriétés que les règles <code>udev</code> filtrent pour décider du nom du périphérique et de ses permissions.</p>
+<p>Les journaux du noyau complètent le tableau :</p>
+<pre class="code"><code class="langage-bash">sudo dmesg -T <span class="sy">|</span> tail -<span class="nb">40</span>                 <span class="cm"># les derniers messages, datés</span>
+sudo dmesg -w                            <span class="cm"># en continu</span>
+journalctl -k -b -<span class="nb">1</span>                      <span class="cm"># le noyau, démarrage précédent</span>
+journalctl -f -u nom<span class="sy">.</span>service             <span class="cm"># suivre un service</span>
+journalctl -p err -S <span class="st">&quot;2 hours ago&quot;</span>       <span class="cm"># les erreurs des deux dernières heures</span>
+journalctl -u nom<span class="sy">.</span>service -o json <span class="sy">|</span> jq -r <span class="sy">.</span>MESSAGE   <span class="cm"># en JSON</span></code></pre>
+<p><code>journalctl -o json</code> montre qu’une interface minimale peut aussi produire une sortie plus riche à la demande. Le journal de <code>systemd</code> est un format binaire indexé, mais il sait sortir en JSON, en texte simple ou au format syslog, parce que ses auteurs savaient qu’un pipeline voudrait le lire.</p>
+<h3 id="le-bureau">Le bureau</h3>
+<p>Même l’environnement graphique se pilote en texte.</p>
+<p>KDE enregistre sa configuration dans des fichiers <code>.ini</code> sous <code>~/.config/</code>. Pas de base de données binaire, pas de registre : des fichiers texte, modifiables avec <code>sed</code> si on y tient, et avec <code>kreadconfig6</code> et <code>kwriteconfig6</code> si on veut que le bureau soit prévenu du changement.</p>
+<pre class="code"><code class="langage-bash">kreadconfig6 --file kdeglobals --group General --key ColorScheme
+kwriteconfig6 --file kdeglobals --group General --key ColorScheme BreezeDark
+kwriteconfig6 --file kwinrc --group Desktops --key Number <span class="nb">4</span>
+qdbus6 org<span class="sy">.</span>kde<span class="sy">.</span>KWin /KWin reconfigure     <span class="cm"># demander à KWin de relire</span></code></pre>
+<p>Le fichier modifié est lisible, versionnable, et comparable d’une machine à l’autre avec <code>diff</code>. C’est ce qui permet de garder sa configuration de bureau dans un dépôt Git, à côté de ses fichiers de configuration de shell.</p>
+<p>GNOME a fait l’autre choix : la configuration vit dans <code>dconf</code>, une base de données binaire. Le pilotage reste possible, mais il passe obligatoirement par un outil :</p>
+<pre class="code"><code class="langage-bash">gsettings list-recursively org<span class="sy">.</span>gnome<span class="sy">.</span>desktop<span class="sy">.</span>interface
+gsettings get org<span class="sy">.</span>gnome<span class="sy">.</span>desktop<span class="sy">.</span>interface color-scheme
+gsettings <span class="kw">set</span> org<span class="sy">.</span>gnome<span class="sy">.</span>desktop<span class="sy">.</span>interface color-scheme <span class="st">'prefer-dark'</span>
+dconf dump /org/gnome/desktop<span class="sy">/</span> <span class="sy">&gt;</span> sauvegarde<span class="sy">.</span>ini     <span class="cm"># exporter en texte</span>
+dconf load /org/gnome/desktop<span class="sy">/</span> <span class="sy">&lt;</span> sauvegarde<span class="sy">.</span>ini     <span class="cm"># réimporter</span></code></pre>
+<p>Cette différence rejoint la section <em>Texte ou objets typés : bash et PowerShell</em>. <code>dconf</code> est plus rapide qu’un fichier <code>.ini</code>, il notifie les changements, il valide les types grâce à un schéma : techniquement, il est meilleur. Mais il faut <code>dconf dump</code> pour voir ce qu’il contient, et une comparaison entre deux machines demande deux exports. Le fichier texte de KDE est plus lent et moins sûr, mais on le lit avec <code>cat</code>.</p>
+<p>Et le reste du bureau se pilote aussi :</p>
+<pre class="code"><code class="langage-bash">wmctrl -l                               <span class="cm"># lister les fenêtres (X11)</span>
+wmctrl -a <span class="st">&quot;Firefox&quot;</span>                     <span class="cm"># activer une fenêtre par son titre</span>
+xdotool key ctrl<span class="sy">+</span>alt<span class="sy">+</span>t                  <span class="cm"># simuler une frappe (X11)</span>
+xdotool search --name Firefox windowsize <span class="nb">1200</span> <span class="nb">800</span>
+xrandr --output HDMI-<span class="nb">1</span> --mode 1920x1080 --right-of eDP-<span class="nb">1</span>   <span class="cm"># agencer les écrans</span>
+wlr-randr --output HDMI-A-<span class="nb">1</span> --mode 1920x1080               <span class="cm"># équivalent Wayland</span>
+notify-send <span class="st">&quot;Titre&quot;</span> <span class="st">&quot;Message&quot;</span>           <span class="cm"># une notification de bureau</span>
+xdg-open document<span class="sy">.</span>pdf                   <span class="cm"># ouvrir avec l'application par défaut</span>
+xclip -selection clipboard <span class="sy">&lt;</span> fichier    <span class="cm"># mettre dans le presse-papiers (X11)</span>
+wl-copy <span class="sy">&lt;</span> fichier                       <span class="cm"># équivalent Wayland</span>
+wl-paste <span class="sy">&gt;</span> fichier
+playerctl play-pause                    <span class="cm"># contrôler le lecteur multimédia</span>
+brightnessctl <span class="kw">set</span> <span class="nb">50</span><span class="sy">%</span>                   <span class="cm"># la luminosité de l'écran</span>
+bluetoothctl                            <span class="cm"># un shell interactif pour le Bluetooth</span>
+bluetoothctl devices
+bluetoothctl connect AA<span class="sy">:</span>BB<span class="sy">:</span>CC<span class="sy">:</span>DD<span class="sy">:</span>EE<span class="sy">:</span>FF</code></pre>
+<p><code>xdg-open</code> lit les fichiers <code>.desktop</code> et la base des types MIME pour décider quelle application ouvre quel fichier. Cette base est elle aussi faite de fichiers texte, sous <code>/usr/share/applications/</code> et <code>~/.local/share/applications/</code>. L’association entre un type de fichier et une application, qu’on règle d’ordinaire dans un panneau de réglages, est une ligne dans un fichier <code>.ini</code>.</p>
+<p>Les bureaux sont donc bâtis sur des fichiers de configuration et sur un bus de messages, et la ligne de commande accède aux deux.</p>
+<h2 id="d-bus-le-bus-de-lespace-utilisateur">7.5 D-Bus : le bus de l’espace utilisateur</h2>
+<p>Si presque tout se pilote en ligne de commande, c’est qu’il existe un mécanisme général d’appel entre programmes, que presque tous les services de l’espace utilisateur y exposent leur interface, et que ce mécanisme a des clients en ligne de commande.</p>
+<p>Ce mécanisme s’appelle D-Bus.</p>
+<h3 id="le-modèle">Le modèle</h3>
+<p>D-Bus est un bus de messages. Il y en a deux : le <strong>bus système</strong>, unique sur la machine, pour les services privilégiés (réseau, alimentation, montages), et un <strong>bus de session</strong> par utilisateur connecté, pour les applications de bureau.</p>
+<p>Quatre notions suffisent à s’en servir.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Notion</th>
+<th>Ce que c’est</th>
+<th>Exemple</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Nom de service</td>
+<td>qui on appelle</td>
+<td><code>org.freedesktop.NetworkManager</code></td>
+</tr>
+<tr class="even">
+<td>Chemin d’objet</td>
+<td>quel objet, chez lui</td>
+<td><code>/org/freedesktop/NetworkManager</code></td>
+</tr>
+<tr class="odd">
+<td>Interface</td>
+<td>quel jeu de méthodes</td>
+<td><code>org.freedesktop.DBus.Properties</code></td>
+</tr>
+<tr class="even">
+<td>Membre</td>
+<td>quelle méthode, propriété ou signal</td>
+<td><code>GetAll</code>, <code>StateChanged</code></td>
+</tr>
+</tbody>
+</table>
+<p>Un appel D-Bus se résume donc à : « sur ce bus, au service X, à l’objet Y, par l’interface Z, appelle la méthode M avec ces arguments ». Et le bus permet aussi la diffusion de <strong>signaux</strong> : un service annonce un événement, et tous les abonnés le reçoivent.</p>
+<h3 id="explorer">Explorer</h3>
+<p>D-Bus est surtout <strong>introspectable</strong> : un service décrit ses propres interfaces, et un client peut donc découvrir ce qu’il peut appeler sans documentation.</p>
+<pre class="code"><code class="langage-bash">busctl list                           <span class="cm"># tous les services du bus système</span>
+busctl --user list                    <span class="cm"># ceux du bus de session</span>
+busctl tree org<span class="sy">.</span>freedesktop<span class="sy">.</span>NetworkManager        <span class="cm"># les objets d'un service</span>
+busctl introspect org<span class="sy">.</span>freedesktop<span class="sy">.</span>NetworkManager <span class="sy">\</span>
+       /org/freedesktop/NetworkManager            <span class="cm"># méthodes, propriétés, signaux</span>
+busctl get-property org<span class="sy">.</span>freedesktop<span class="sy">.</span>NetworkManager <span class="sy">\</span>
+       /org/freedesktop/NetworkManager <span class="sy">\</span>
+       org<span class="sy">.</span>freedesktop<span class="sy">.</span>NetworkManager State
+busctl monitor                        <span class="cm"># observer tout le trafic du bus</span>
+busctl --user monitor org<span class="sy">.</span>kde<span class="sy">.</span>KWin    <span class="cm"># observer un service précis</span></code></pre>
+<p><code>busctl introspect</code> est l’équivalent, pour D-Bus, du <code>Get-Member</code> de PowerShell décrit dans la section <em>Texte ou objets typés : bash et PowerShell</em> : une interface qui se décrit elle-même, consultable depuis un terminal. La différence avec un pipeline d’objets est que l’introspection porte ici sur un <strong>service</strong>, pas sur une donnée en transit.</p>
+<p><code>busctl monitor</code> est le moyen le plus direct de comprendre un bureau : on le lance, on clique sur le bouton de volume, et on lit le message qui part. On peut ensuite réémettre ce message soi-même.</p>
+<h3 id="appeler">Appeler</h3>
+<pre class="code"><code class="langage-bash"><span class="cm"># le bus système : redémarrer un service</span>
+busctl call org<span class="sy">.</span>freedesktop<span class="sy">.</span>systemd1 /org/freedesktop/systemd<span class="nb">1</span> <span class="sy">\</span>
+       org<span class="sy">.</span>freedesktop<span class="sy">.</span>systemd1<span class="sy">.</span>Manager RestartUnit ss <span class="st">&quot;sshd.service&quot;</span> <span class="st">&quot;replace&quot;</span>
+
+<span class="cm"># mettre en veille</span>
+busctl call org<span class="sy">.</span>freedesktop<span class="sy">.</span>login1 /org/freedesktop/login<span class="nb">1</span> <span class="sy">\</span>
+       org<span class="sy">.</span>freedesktop<span class="sy">.</span>login1<span class="sy">.</span>Manager Suspend b <span class="kw">true</span>
+
+<span class="cm"># le bus de session : une notification de bureau</span>
+gdbus call --session <span class="sy">\</span>
+  --dest org<span class="sy">.</span>freedesktop<span class="sy">.</span>Notifications <span class="sy">\</span>
+  --object-path /org/freedesktop/Notifications <span class="sy">\</span>
+  --method org<span class="sy">.</span>freedesktop<span class="sy">.</span>Notifications<span class="sy">.</span>Notify <span class="sy">\</span>
+  <span class="st">&quot;monscript&quot;</span> <span class="nb">0</span> <span class="st">&quot;&quot;</span> <span class="st">&quot;Titre&quot;</span> <span class="st">&quot;Corps du message&quot;</span> <span class="st">&quot;[]&quot;</span> <span class="st">&quot;{}&quot;</span> <span class="nb">5000</span>
+
+<span class="cm"># demander à KWin de se reconfigurer</span>
+qdbus6 org<span class="sy">.</span>kde<span class="sy">.</span>KWin /KWin reconfigure
+
+<span class="cm"># la syntaxe historique</span>
+dbus-send --session --print-reply <span class="sy">\</span>
+  --dest<span class="sy">=</span>org<span class="sy">.</span>freedesktop<span class="sy">.</span>DBus <span class="sy">/</span> org<span class="sy">.</span>freedesktop<span class="sy">.</span>DBus<span class="sy">.</span>ListNames</code></pre>
+<p>Les lettres après le nom de la méthode (<code>ss</code>, <code>b</code>) sont la <strong>signature</strong> des arguments : <code>s</code> pour une chaîne, <code>b</code> pour un booléen, <code>i</code> pour un entier, <code>a</code> pour un tableau, <code>v</code> pour une variante. C’est un système de types, et c’est la seule partie de D-Bus qui demande un peu d’attention.</p>
+<p>Quatre clients pour le même bus : <code>busctl</code> vient de systemd, <code>gdbus</code> de GLib, <code>qdbus6</code> de Qt, <code>dbus-send</code> de l’implémentation de référence. Ils font la même chose avec des syntaxes différentes, puisque D-Bus est un protocole et non un programme.</p>
+<h3 id="ce-que-cela-permet">Ce que cela permet</h3>
+<p>L’intérêt pratique est qu’un script shell devient un client de plein droit des services du bureau. Quelques exemples qui marchent :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># empêcher la mise en veille pendant une tâche longue</span>
+systemd-inhibit --what<span class="sy">=</span>idle<span class="sy">:</span>sleep make -j<span class="nb">8</span>
+
+<span class="cm"># l'état de la batterie, par le service UPower</span>
+busctl get-property org<span class="sy">.</span>freedesktop<span class="sy">.</span>UPower <span class="sy">\</span>
+       /org/freedesktop/UPower/devices/battery_BAT0 <span class="sy">\</span>
+       org<span class="sy">.</span>freedesktop<span class="sy">.</span>UPower<span class="sy">.</span>Device Percentage
+
+<span class="cm"># le titre du morceau en cours, par l'interface MPRIS, quel que soit le lecteur</span>
+playerctl metadata --format <span class="st">'{{artist}} — {{title}}'</span>
+
+<span class="cm"># verrouiller la session</span>
+loginctl lock-session
+
+<span class="cm"># monter un disque sans droits root, par udisks2</span>
+udisksctl mount -b /dev/sdb<span class="nb">1</span></code></pre>
+<p><code>playerctl</code> montre bien l’intérêt du mécanisme. MPRIS est une interface D-Bus standardisée que les lecteurs multimédias implémentent : VLC, Spotify, Firefox, un lecteur de podcast. <code>playerctl</code> parle à n’importe lequel d’entre eux sans rien savoir d’aucun. C’est le principe du tube, appliqué à des messages plutôt qu’à du texte.</p>
+<h3 id="d-bus-et-lidée-du-chapitre">D-Bus et l’idée du chapitre</h3>
+<p>D-Bus n’est pas du texte. Son protocole est binaire, typé, et il passe par un socket plutôt que par un tube. À première vue, il contredit donc le point de vue de ce livre.</p>
+<p>Sur l’essentiel, pourtant, il va dans le même sens : son interface est <strong>publique, documentée, introspectable, et accessible sans privilège particulier</strong>. Un service de bureau annonce ses méthodes, et tout programme qui parle le protocole peut les appeler. C’est pourquoi chaque implémentation du protocole a son client en ligne de commande.</p>
+<p>On retrouve ce que la partie <em>Le terminal</em> montre avec les couches du terminal : un système se pilote facilement quand aucune de ses interfaces n’est réservée à un programme particulier.</p>
+<h3 id="ce-que-le-bureau-nexpose-pas">Ce que le bureau n’expose pas</h3>
+<p>Encore faut-il que chaque fonction ait une interface. Pour le noyau et les services système, les interfaces sont documentées et stables. Pour les applications de bureau, le pilotage en ligne de commande se heurte à trois obstacles pratiques :</p>
+<ul>
+<li>leurs interfaces D-Bus ne sont pas des interfaces publiques garanties, et changent sans préavis d’une version à l’autre ;</li>
+<li>elles ne sont presque jamais documentées : on les découvre avec <code>busctl   monitor</code>, ce qui tient plus de la rétro-ingénierie que de la lecture d’une spécification ;</li>
+<li>certaines fonctions ne sont pas exposées du tout, parce que personne n’a eu besoin de les appeler de l’extérieur.</li>
+</ul>
+<p>Rien n’est fermé volontairement : quand une fonction manque, un correctif suffit pour l’exposer, et rien n’empêche de l’écrire.</p>
+<h2 id="conteneurs-isoler-sans-virtualiser">7.6 Conteneurs : isoler sans virtualiser</h2>
+<p>Les conteneurs semblent éloignés des outils de texte. Ils reposent pourtant sur des mécanismes du noyau qu’on observe et qu’on manipule avec des fichiers et des commandes ordinaires.</p>
+<h3 id="ce-quest-un-conteneur">Ce qu’est un conteneur</h3>
+<p>Un conteneur est un ensemble de processus que le noyau a placés dans des vues séparées du système. Il n’y a pas de machine émulée, pas de second noyau, pas de matériel virtuel. Les processus du conteneur tournent sur le noyau de l’hôte, visibles dans son <code>ps</code>, ordonnancés par son ordonnanceur. Seulement, ils voient un autre système de fichiers racine, une autre liste de processus, un autre réseau.</p>
+<p>Deux mécanismes du noyau produisent cet effet, et ce sont les seuls.</p>
+<p>Les <strong>espaces de noms</strong> (<em>namespaces</em>) cloisonnent la vue :</p>
+<table>
+<thead>
+<tr class="header">
+<th>Espace de noms</th>
+<th>Ce qu’il isole</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>mount</code></td>
+<td>l’arborescence des systèmes de fichiers</td>
+</tr>
+<tr class="even">
+<td><code>pid</code></td>
+<td>la liste des processus et leur numérotation</td>
+</tr>
+<tr class="odd">
+<td><code>net</code></td>
+<td>les interfaces, les routes, les ports</td>
+</tr>
+<tr class="even">
+<td><code>uts</code></td>
+<td>le nom d’hôte</td>
+</tr>
+<tr class="odd">
+<td><code>ipc</code></td>
+<td>les files de messages et la mémoire partagée</td>
+</tr>
+<tr class="even">
+<td><code>user</code></td>
+<td>la correspondance des identifiants d’utilisateurs</td>
+</tr>
+<tr class="odd">
+<td><code>cgroup</code></td>
+<td>la vue de la hiérarchie des groupes de contrôle</td>
+</tr>
+<tr class="even">
+<td><code>time</code></td>
+<td>l’horloge de référence</td>
+</tr>
+</tbody>
+</table>
+<p>Les <strong>groupes de contrôle</strong> (<em>cgroups</em>) limitent la consommation : processeur, mémoire, entrées-sorties, nombre de processus.</p>
+<figure class="figure"><img src="figures/espaces-noms.svg" alt="Ce qu'un conteneur partage avec l'hôte et ce qu'il cloisonne" style="width:767px"><figcaption>Ce qu'un conteneur partage avec l'hôte et ce qu'il cloisonne</figcaption></figure>
+<p>Comme le reste du noyau, ces deux mécanismes s’observent à travers des fichiers :</p>
+<pre class="code"><code class="langage-bash">ls -l /proc<span class="sy">/</span><span class="va">$$</span>/ns<span class="sy">/</span>                  <span class="cm"># les espaces de noms du shell courant</span>
+cat /proc<span class="sy">/</span><span class="va">$$</span>/cgroup                 <span class="cm"># son groupe de contrôle</span>
+lsns                                <span class="cm"># tous les espaces de noms de la machine</span>
+lsns -t net                         <span class="cm"># seulement les espaces réseau</span>
+systemd-cgls                        <span class="cm"># la hiérarchie des cgroups, en arbre</span>
+systemd-cgtop                       <span class="cm"># la consommation par cgroup, comme top</span></code></pre>
+<p>La conséquence, qui surprend souvent : on peut créer un conteneur à la main, sans aucun logiciel de conteneurisation.</p>
+<pre class="code"><code class="langage-bash">unshare --pid --fork --mount-proc bash     <span class="cm"># un espace de processus</span>
+unshare --net bash                          <span class="cm"># un espace réseau, sans interface</span>
+unshare --uts bash -c <span class="st">'hostname essai; hostname'</span>
+unshare --user --map-root-user bash         <span class="cm"># être root, sans l'être</span></code></pre>
+<p>Dans le shell ouvert par la première commande, <code>ps aux</code> ne montre que deux processus, et <code>bash</code> y porte le numéro 1. Il n’a fallu ni démon, ni image, ni registre : un appel système suffit.</p>
+<blockquote>
+<p><strong>Note.</strong> <code>unshare</code> fait partie de <code>util-linux</code> et est présent partout. Les quotas d’espaces de noms se lisent dans <code>/proc/sys/user/</code> (<code>max_user_namespaces</code>, <code>max_pid_namespaces</code>, <code>max_net_namespaces</code> et leurs voisins), et ils sont larges par défaut sur les distributions récentes. Le <code>kernel.unprivileged_userns_clone</code> qu’on voit souvent cité est un ajout de Debian et d’Ubuntu ; il n’existe ni sur Fedora ni dans le noyau amont.</p>
+<p>Depuis l’intérieur d’un conteneur, en revanche, seul <code>unshare --user</code> passe en général : <code>--pid</code>, <code>--net</code> et <code>--uts</code> sont refusés par la politique du conteneur englobant, avec <code>unshare: unshare failed: Operation not permitted</code>, et le quota du noyau n’y est pour rien.</p>
+</blockquote>
+<h3 id="podman-et-docker"><code>podman</code> et <code>docker</code></h3>
+<p>Les outils de conteneurisation ajoutent à ces deux mécanismes trois choses qui ne sont pas dans le noyau : un format d’image en couches, un registre pour les distribuer, et un langage pour les construire.</p>
+<p><code>docker</code> est le plus connu. <code>podman</code> fait la même chose avec deux différences importantes : il n’a <strong>pas de démon</strong> (chaque conteneur est un processus fils de la commande qui l’a lancé), et il fonctionne <strong>sans privilèges root</strong>, grâce aux espaces de noms d’utilisateurs. Sa ligne de commande est compatible avec celle de Docker, au point que <code>alias docker=podman</code> suffit en général.</p>
+<pre class="code"><code class="langage-bash">podman run -it --rm fedora<span class="sy">:</span>latest bash         <span class="cm"># un conteneur jetable</span>
+podman run -d --name web -p <span class="nb">8080</span><span class="sy">:</span><span class="nb">80</span> nginx      <span class="cm"># en arrière-plan, avec un port</span>
+podman run -v <span class="st">&quot;$PWD:/travail:Z&quot;</span> -w /travail fedora make  <span class="cm"># monter le répertoire courant</span>
+podman ps                                      <span class="cm"># les conteneurs en cours</span>
+podman ps -a                                   <span class="cm"># y compris ceux arrêtés</span>
+podman images                                  <span class="cm"># les images locales</span>
+podman <span class="kw">exec</span> -it web bash                       <span class="cm"># entrer dans un conteneur</span>
+podman logs -f web                             <span class="cm"># suivre sa sortie</span>
+podman inspect web                             <span class="cm"># tout savoir, en JSON</span>
+podman stop web <span class="sy">&amp;&amp;</span> podman rm web
+podman system prune -a                         <span class="cm"># nettoyer</span>
+podman generate systemd --new --name web       <span class="cm"># produire une unité systemd</span></code></pre>
+<p>L’option <code>:Z</code> du montage est propre aux systèmes à SELinux : elle réétiquette le répertoire pour que le conteneur y accède. C’est la première chose à essayer quand un montage échoue avec « permission denied » sur Fedora.</p>
+<p><code>podman inspect</code> produit du JSON, que <code>jq</code> sait lire :</p>
+<pre class="code"><code class="langage-bash">podman inspect web <span class="sy">|</span> jq -r <span class="st">'.[0].NetworkSettings.IPAddress'</span>
+podman ps --format json <span class="sy">|</span> jq -r <span class="st">'.[] | &quot;</span><span class="sp">\(</span><span class="st">.Names[0]) </span><span class="sp">\(</span><span class="st">.State)&quot;'</span>
+podman ps --format <span class="st">'{{.Names}} {{.Status}}'</span>     <span class="cm"># ou le format intégré</span></code></pre>
+<p>Les commandes récentes ont presque toutes une option <code>--format json</code> : la sortie lisible par un humain reste la sortie par défaut, et une sortie structurée est disponible pour les programmes, comme le décrit le chapitre <em>Fichiers, formats et objets</em>.</p>
+<h3 id="construire-une-image">Construire une image</h3>
+<p>Le fichier de construction s’appelle <code>Containerfile</code>, ou <code>Dockerfile</code> : les deux noms sont reconnus. C’est une suite d’instructions, et chacune produit une couche du système de fichiers de l’image.</p>
+<pre class="code"><code class="langage-dockerfile">FROM fedora:43
+
+RUN dnf install -y gcc make git vim-enhanced \
+    &amp;&amp; dnf clean all
+
+COPY ./scripts/install-outils.sh /tmp/install-outils.sh
+RUN chmod +x /tmp/install-outils.sh \
+    &amp;&amp; /tmp/install-outils.sh \
+    &amp;&amp; rm -f /tmp/install-outils.sh
+
+WORKDIR /travail
+ENV LANG=fr_FR.UTF-8
+CMD [&quot;bash&quot;]</code></pre>
+<pre class="code"><code class="langage-bash">podman build -t mon-env<span class="sy">:</span><span class="nb">1</span> <span class="sy">.</span>
+podman build -t mon-env<span class="sy">:</span><span class="nb">1</span> -f Containerfile<span class="sy">.</span>dev <span class="sy">.</span>
+podman <span class="kw">history</span> mon-env<span class="sy">:</span><span class="nb">1</span>          <span class="cm"># les couches, avec leur taille</span></code></pre>
+<p>Deux pièges sont à connaître.</p>
+<p><strong>Une couche est immuable.</strong> Un fichier supprimé par une instruction <code>RUN</code> ultérieure reste dans la couche où il a été créé : il continue d’occuper de la place dans l’image, et on peut encore l’en extraire. D’où l’enchaînement avec <code>&amp;&amp;</code> ci-dessus : la copie, l’exécution et la suppression doivent tenir dans <strong>la même instruction</strong> <code>RUN</code> pour que le fichier n’existe dans aucune couche finale. C’est aussi pourquoi un secret passé par <code>COPY</code> reste dans l’image pour toujours, même supprimé ensuite.</p>
+<p><strong>L’ordre détermine le cache.</strong> Chaque instruction est mise en cache, et la première qui change invalide toutes les suivantes. On place donc ce qui change rarement, comme l’installation des paquets, avant ce qui change souvent, comme la copie du code source.</p>
+<h3 id="les-environnements-de-développement-en-conteneur">Les environnements de développement en conteneur</h3>
+<p>Cet usage s’est beaucoup répandu ces dernières années, parce qu’il règle un problème concret : séparer les outils de développement de la machine qui les héberge.</p>
+<p>Un projet Python demande une version précise de l’interpréteur ; un autre en demande une incompatible. Un projet Rust a besoin d’une version de la chaîne de compilation ; un autre, d’une plus ancienne. À force de tout installer sur la même machine, on obtient un environnement que personne ne sait reproduire, et le classique « ça marche chez moi ».</p>
+<p>Un conteneur de développement contient la chaîne de compilation et les bibliothèques du projet, et rien d’autre. La machine hôte garde l’éditeur, le terminal et la configuration personnelle. La séparation est nette : <strong>la chaîne de construction est propre au projet, les outils d’édition restent locaux.</strong></p>
+<p>Les prérequis sont modestes : SSH suffit, et il est déjà installé partout. Le code peut être partagé par un montage du répertoire local, ou vivre entièrement dans le conteneur. Dans le premier cas, l’éditeur de l’hôte travaille sur les fichiers normalement ; dans le second, on y accède par SSHFS, ou on édite à distance avec les fonctions intégrées de l’éditeur, comme <code>netrw</code> et <code>:e scp://…</code> pour Vim.</p>
+<p>Il y a deux façons de le mettre en place.</p>
+<p><strong>Avec <code>devcontainer.json</code>.</strong> Microsoft a popularisé un fichier de description que l’éditeur lit pour construire ou rejoindre l’environnement. La spécification est publique, et documentée sur <code>containers.dev</code>. VS Code le gère par une extension ; d’autres éditeurs par un greffon. Le fichier décrit l’image, les montages, les ports, les variables d’environnement, et les extensions à charger dans l’éditeur. Derrière, l’éditeur appelle <code>docker</code> ou <code>podman</code> avec un <code>Containerfile</code>.</p>
+<pre class="code"><code class="langage-json"><span class="sy">{</span>
+  &quot;name&quot;: &quot;<span class="st">projet-rust</span>&quot;<span class="sy">,</span>
+  &quot;build&quot;: <span class="sy">{</span> &quot;dockerfile&quot;: &quot;<span class="st">Containerfile</span>&quot; <span class="sy">},</span>
+  &quot;workspaceFolder&quot;: &quot;<span class="st">/travail</span>&quot;<span class="sy">,</span>
+  &quot;mounts&quot;: <span class="sy">[</span>&quot;source=${localWorkspaceFolder},target=/travail,type=bind,Z&quot;<span class="sy">],</span>
+  &quot;forwardPorts&quot;: <span class="sy">[</span><span class="nb">8080</span><span class="sy">],</span>
+  &quot;postCreateCommand&quot;: &quot;<span class="st">cargo fetch</span>&quot;
+<span class="sy">}</span></code></pre>
+<p><strong>Sans <code>devcontainer.json</code>.</strong> Rien n’oblige à passer par ce fichier. Un <code>Containerfile</code> et une commande suffisent, et le résultat est plus transparent :</p>
+<pre class="code"><code class="langage-bash">podman build -t dev-rust <span class="sy">.</span>
+podman run -it --rm <span class="sy">\</span>
+    -v <span class="st">&quot;$PWD:/travail:Z&quot;</span> -w /travail <span class="sy">\</span>
+    -p <span class="nb">8080</span><span class="sy">:</span><span class="nb">8080</span> <span class="sy">\</span>
+    dev-rust bash</code></pre>
+<p>Dans un environnement entièrement textuel, cette forme est la plus simple : il n’y a rien à installer dans un éditeur, et la commande est lisible. Deux détails de confort sont à prévoir.</p>
+<p>Le premier est la configuration du terminal. Si le conteneur héberge le travail plutôt que de simplement le compiler, il faut y retrouver son <code>.bashrc</code>, son <code>.vimrc</code> et son <code>.tmux.conf</code>. Deux solutions : les inclure dans l’image à la construction, ou les monter depuis l’hôte, ce qui permet de les modifier sans reconstruire.</p>
+<pre class="code"><code class="langage-bash">podman run -it --rm <span class="sy">\</span>
+    -v <span class="st">&quot;$HOME/.vimrc:/root/.vimrc:ro,Z&quot;</span> <span class="sy">\</span>
+    -v <span class="st">&quot;$HOME/.tmux.conf:/root/.tmux.conf:ro,Z&quot;</span> <span class="sy">\</span>
+    -v <span class="st">&quot;$PWD:/travail:Z&quot;</span> -w /travail <span class="sy">\</span>
+    dev-rust bash</code></pre>
+<p>Le second est l’outillage d’édition. Le <code>devcontainer.json</code> sert entre autres à charger dans l’éditeur un serveur de langage, c’est-à-dire un programme qui fournit complétion, navigation et diagnostics selon le protocole LSP. En console, il faut l’installer dans le conteneur et le configurer dans son éditeur. Le site <code>langserver.org</code> recense les serveurs disponibles par langage, et il y en a pour tous les langages courants.</p>
+<p>Le reste est à l’avenant. Le débogueur se connecte par SSH à la cible, la compilation se fait dans le conteneur à la demande de l’hôte, le formatage peut être local ou distant selon ce qui est installé où. Chaque pièce est un programme séparé, reliée aux autres par un protocole texte ou par un socket.</p>
+<h3 id="les-autres-façons-disoler">Les autres façons d’isoler</h3>
+<p>Les conteneurs ne sont pas le seul outil d’isolation, et ils ne sont pas toujours le bon.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Outil</th>
+<th>Pour quoi</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>podman</code>, <code>docker</code></td>
+<td>applications et environnements complets, images distribuables</td>
+</tr>
+<tr class="even">
+<td><code>systemd-nspawn</code></td>
+<td>un système complet dans un répertoire, sans image</td>
+</tr>
+<tr class="odd">
+<td><code>bwrap</code> (bubblewrap)</td>
+<td>isoler un seul programme, finement ; la base de Flatpak</td>
+</tr>
+<tr class="even">
+<td><code>firejail</code></td>
+<td>isoler une application de bureau, par profils</td>
+</tr>
+<tr class="odd">
+<td><code>chroot</code></td>
+<td>l’ancêtre : changer la racine, sans autre isolation</td>
+</tr>
+<tr class="even">
+<td><code>flatpak</code></td>
+<td>distribuer une application de bureau avec son isolation</td>
+</tr>
+<tr class="odd">
+<td><code>toolbox</code>, <code>distrobox</code></td>
+<td>un conteneur intégré à l’hôte, pour le développement</td>
+</tr>
+<tr class="even">
+<td>machine virtuelle (<code>qemu</code>)</td>
+<td>quand il faut un autre noyau, ou une isolation forte</td>
+</tr>
+</tbody>
+</table>
+<p>Pour l’usage quotidien, <code>distrobox</code> crée un conteneur dont le répertoire personnel est celui de l’hôte et dont les applications graphiques s’affichent normalement. On y installe une autre distribution, par exemple une Debian stable sur une Fedora, et on l’utilise comme un shell de plus.</p>
+<p>Il faut enfin distinguer un conteneur d’une machine virtuelle. Un conteneur partage le noyau de l’hôte : il est léger, il démarre en quelques millisecondes, et son isolation dépend de la correction du noyau. Une machine virtuelle émule le matériel : elle est lourde, elle démarre en quelques secondes, et son isolation est beaucoup plus forte. Pour isoler un environnement de développement, le conteneur suffit. Pour exécuter du code dont on se méfie, la machine virtuelle est le bon outil.</p>
+<h2 id="ce-que-les-outils-nous-apprennent">7.7 Ce que les outils nous apprennent</h2>
+<p>Les outils de cette partie, du traitement du texte au pilotage du système, ont plusieurs points communs.</p>
+<h3 id="cinq-constats">Cinq constats</h3>
+<p><strong>L’interface minimale permet la composition.</strong> Un flux d’octets ne porte ni type, ni schéma, ni nom de champ. C’est un défaut, décrit dans la section <em>Texte ou objets typés : bash et PowerShell</em>. Mais c’est aussi pourquoi <code>jq</code>, écrit en 2012, se branche derrière <code>curl</code>, publié sous ce nom en 1998, sans qu’aucun des deux ait eu à connaître l’autre. Une interface riche demande une convention préalable ; une interface minimale n’en demande aucune.</p>
+<p><strong>Chaque outil sait formater sa sortie.</strong> <code>find -printf</code>, <code>stat -c</code>, <code>rpm --queryformat</code>, <code>nmcli -t -f</code>, <code>podman --format</code>, <code>ip -j</code>, <code>curl -w</code>, <code>journalctl -o json</code>, <code>ffprobe -print_format json</code>. Un outil qui écrit dans un tube doit laisser l’appelant choisir la forme de sa sortie, sinon l’appelant doit l’analyser. Les outils des années 2010 et 2020 sont allés jusqu’au JSON, ce qui montre que le texte brut avait une limite, et qu’on pouvait la dépasser sans changer le tube.</p>
+<p><strong>Le noyau n’a pas d’interface réservée.</strong> <code>/proc</code> et <code>/sys</code> exposent l’état du système sous forme de fichiers texte. Une application graphique qui affiche une température lit le même fichier que <code>cat</code> : les programmes graphiques n’ont aucun accès privilégié.</p>
+<p><strong>Les services de l’espace utilisateur annoncent leur interface.</strong> D-Bus est introspectable : un service décrit ses méthodes, et un client en ligne de commande les appelle comme n’importe quel autre client. <code>busctl monitor</code> montre le message envoyé lors d’un clic sur une icône, et ce message peut être réémis. D-Bus n’est pas du texte, mais aucun accès n’y est réservé.</p>
+<p><strong>Les mécanismes sont plus petits qu’on ne croit.</strong> Un conteneur repose sur deux fonctionnalités du noyau, observables dans <code>/proc</code> et déclenchables par <code>unshare</code>. La gestion de paquets, c’est une base de données locale et un format de requête. La configuration de KDE, ce sont des fichiers <code>.ini</code>. Sous chaque interface, on trouve un mécanisme plus simple qu’elle, et qui se pilote lui aussi.</p>
+<h3 id="la-conséquence-pratique">La conséquence pratique</h3>
+<p>Il en découle une méthode.</p>
+<p>Quand on se demande si une chose est automatisable sous Linux, la réponse est presque toujours oui, et le chemin pour la trouver est toujours le même : identifier le service ou le fichier qui porte l’état, trouver le client en ligne de commande qui lui parle, lui demander une sortie structurée, et laisser les filtres des chapitres précédents faire le reste.</p>
+<p>C’est ce que faisaient le pipeline d’exemple de la section <em>Le texte comme interface commune</em> et le <code>comm -13</code> de l’audit réseau de la section <em>Réseau</em>. Le même <code>awk</code> qui calcule un salaire moyen compte les codes de réponse HTTP, et le même <code>sort</code> trie des noms de paquets par taille : ces outils ne dépendent d’aucun domaine, seulement de la forme de leur entrée.</p>
+<p>Ces outils ont en commun des programmes petits, une interface commune, aucun accès réservé, et une compatibilité qui se compte en décennies. Un choix fait en 1973, faire circuler des octets plutôt que des structures, permet encore des usages que ses auteurs n’avaient pas imaginés : <code>jq</code>, <code>podman</code> et <code>wpctl</code> s’y branchent comme les outils d’origine.</p>
+<h2 id="pour-aller-plus-loin">Pour aller plus loin</h2>
+<p><strong>Les outils de texte.</strong> <em>The AWK Programming Language</em>, d’Aho, Weinberger et Kernighan, deuxième édition en 2023 : soixante pages pour tout <code>awk</code>, par ses auteurs : un modèle de livre technique court. <em>sed &amp; awk</em> de Dougherty et Robbins, chez O’Reilly, pour le détail de <code>sed</code>. <em>Mastering Regular Expressions</em> de Jeffrey Friedl pour les expressions régulières, y compris les moteurs et leurs performances. Les manuels GNU de <code>grep</code>, <code>sed</code> et <code>gawk</code> sont complets et bien écrits : <code>info gawk</code> en particulier.</p>
+<p><strong>La ligne de commande en général.</strong> <em>The Linux Command Line</em> de William Shotts, libre et régulièrement mis à jour, est la meilleure introduction d’ensemble ; une copie est dans les références de ce livre. <em>Classic Shell Scripting</em> de Robbins et Beebe pour l’écriture de scripts portables. <em>The Art of Unix Programming</em> d’Eric Raymond pour la philosophie, à lire avec un peu de recul critique.</p>
+<p><strong>Les formats structurés.</strong> Le manuel de <code>jq</code> (<code>jqlang.github.io/jq</code>), celui de Miller (<code>miller.readthedocs.io</code>), et le livre de Nushell (<code>nushell.sh/book</code>) pour l’approche par tables typées.</p>
+<p><strong>Le système.</strong> La documentation de <code>systemd</code> sur <code>freedesktop.org/software/systemd</code>, la spécification D-Bus sur <code>dbus.freedesktop.org/doc/dbus-specification.html</code>, et le tutoriel D-Bus sur la même adresse. <code>man 7 namespaces</code> et <code>man 7 cgroups</code> pour les mécanismes d’isolation, qui sont parmi les pages de manuel les mieux écrites du système.</p>
+<p><strong>Les conteneurs.</strong> La documentation de Podman (<code>docs.podman.io/en/stable/Commands.html</code>), celle de Docker (<code>docs.docker.com/reference/cli/docker/</code>) qui éclaire parfois les subtilités des commandes de Podman, la spécification des conteneurs de développement sur <code>containers.dev</code>, et <code>langserver.org</code> pour choisir un serveur de langage.</p>
+<p><strong>La gestion de versions.</strong> <em>Pro Git</em> de Scott Chacon, libre sur <code>git-scm.com/book/fr</code>, en français.</p>
+
+<nav class="livre-nav"><a class="prec" href="chapitre-06-fichiers-formats.html">← Chapitre 6 — Fichiers, formats et objets</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-3.html">Partie III — Le terminal →</a></nav>
+</div>{% endraw %}

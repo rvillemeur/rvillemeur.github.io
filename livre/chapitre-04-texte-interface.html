@@ -1,0 +1,556 @@
+---
+layout: livre
+title: "Chapitre 4 — Le texte, les filtres et les motifs"
+permalink: /livre/chapitre-04-texte-interface.html
+---
+{% raw %}<link rel="stylesheet" href="livre.css">
+<div class="livre tex2jax_ignore" lang="fr">
+<nav class="livre-nav"><a class="prec" href="partie-2.html">← Partie II — Les outils en ligne de commande</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-05-grep-sed-awk.html">Chapitre 5 — grep, sed et awk →</a></nav>
+<h1 class="titre-livre page-title">Chapitre 4 — Le texte, les filtres et les motifs</h1>
+<p>Les outils de cette partie ont un point commun : ils lisent du texte sur leur entrée standard et écrivent du texte sur leur sortie standard. Ce chapitre décrit cette convention, les filtres les plus courants, et les expressions régulières qu’utilisent <code>grep</code>, <code>sed</code> et <code>awk</code>.</p>
+<h2 id="le-texte-comme-interface-commune">4.1 Le texte comme interface commune</h2>
+<h3 id="le-tube-ne-transporte-que-des-octets">Le tube ne transporte que des octets</h3>
+<p>Le tube <code>|</code> vu dans la partie précédente est un mécanisme très simple. Il relie la sortie standard d’un processus à l’entrée standard d’un autre et transporte des octets, sans rien savoir de leur sens : il ne connaît ni type, ni schéma, ni encodage, ni enregistrement, ni champ.</p>
+<p>C’est grâce à cette simplicité que n’importe quel programme peut s’y brancher. Il lui suffit de lire sur l’entrée standard et d’écrire sur la sortie standard, sans bibliothèque à lier, ni interface à implémenter, ni version de protocole à négocier. Un programme écrit cette année en Rust peut ainsi lire la sortie d’un programme écrit en C en 1979.</p>
+<p>En contrepartie, <strong>chaque étage du pipeline doit analyser le texte à nouveau</strong>. <code>sort</code> reçoit des lignes et doit les découper pour trier sur la troisième colonne ; <code>awk</code> reçoit les mêmes lignes et les découpe une deuxième fois ; <code>cut</code> les découperait une troisième. Rien ne garantit d’ailleurs que les trois outils découpent de la même façon. La section <em>Texte ou objets typés : bash et PowerShell</em> revient sur ce coût.</p>
+<h3 id="les-conventions-dun-filtre">Les conventions d’un filtre</h3>
+<p>Les outils de ce chapitre sont presque tous des <strong>filtres</strong>, qui respectent quatre conventions :</p>
+<ol type="1">
+<li>il lit son entrée sur <strong>stdin</strong>, ou dans les fichiers passés en arguments ;</li>
+<li>il écrit son résultat sur <strong>stdout</strong> ;</li>
+<li>il écrit ses diagnostics sur <strong>stderr</strong>, pour ne pas polluer le résultat ;</li>
+<li>il rend un <strong>code de retour</strong> : 0 si tout va bien, autre chose sinon.</li>
+</ol>
+<p>On peut le vérifier : un filtre se comporte de la même façon qu’on lui passe un fichier en argument ou qu’il lise un tube :</p>
+<pre class="code"><code class="langage-bash">wc -l fichier<span class="sy">.</span>txt          <span class="cm"># argument</span>
+wc -l <span class="sy">&lt;</span> fichier<span class="sy">.</span>txt        <span class="cm"># redirection</span>
+cat fichier<span class="sy">.</span>txt <span class="sy">|</span> wc -l    <span class="cm"># tube</span></code></pre>
+<p>Les trois formes donnent le même nombre ; avec un argument, <code>wc</code> affiche en plus le nom du fichier.</p>
+<p>Quelques outils s’écartent de ces conventions, et ce sont justement ceux qui posent problème dans un pipeline. <code>tr</code> ne lit que l’entrée standard et refuse les noms de fichiers en argument. <code>xargs</code> traite son entrée comme des arguments et non comme des données. <code>find</code> ne lit rien et produit un flux. Une bonne partie des pipelines qui ne fonctionnent pas viennent de ces exceptions.</p>
+<h3 id="les-outils-disponibles">Les outils disponibles</h3>
+<p>Une distribution Linux ordinaire fournit les outils suivants. La plupart sont déjà installés : <code>coreutils</code>, <code>findutils</code>, <code>grep</code>, <code>sed</code> et <code>gawk</code> couvrent le tableau, à deux exceptions près. <code>patch</code> vient d’un paquet séparé, généralement présent mais pas toujours, et <code>hunspell</code> demande en plus un dictionnaire (<code>hunspell-fr</code> pour le français), qui n’est jamais installé par défaut.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Outil</th>
+<th>Ce qu’il fait</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>cat</code></td>
+<td>concatène des fichiers sur la sortie standard</td>
+</tr>
+<tr class="even">
+<td><code>head</code>, <code>tail</code></td>
+<td>début et fin d’un flux ; <code>tail -f</code> suit un fichier qui grandit</td>
+</tr>
+<tr class="odd">
+<td><code>less</code></td>
+<td>affiche page par page, sans tout charger en mémoire</td>
+</tr>
+<tr class="even">
+<td><code>wc</code></td>
+<td>compte lignes, mots, caractères, octets</td>
+</tr>
+<tr class="odd">
+<td><code>nl</code></td>
+<td>numérote les lignes, avec plus de contrôle que <code>cat -n</code></td>
+</tr>
+<tr class="even">
+<td><code>cut</code></td>
+<td>extrait des colonnes, par champ ou par position de caractère</td>
+</tr>
+<tr class="odd">
+<td><code>paste</code></td>
+<td>colle des fichiers côte à côte en colonnes</td>
+</tr>
+<tr class="even">
+<td><code>join</code></td>
+<td>jointure de deux fichiers triés sur un champ commun</td>
+</tr>
+<tr class="odd">
+<td><code>sort</code></td>
+<td>trie, par texte, par nombre, par version, par taille</td>
+</tr>
+<tr class="even">
+<td><code>uniq</code></td>
+<td>supprime ou compte les lignes consécutives identiques</td>
+</tr>
+<tr class="odd">
+<td><code>tr</code></td>
+<td>traduit, supprime ou comprime des caractères</td>
+</tr>
+<tr class="even">
+<td><code>fmt</code>, <code>fold</code></td>
+<td>reformate en paragraphes, ou coupe à largeur fixe</td>
+</tr>
+<tr class="odd">
+<td><code>column</code></td>
+<td>aligne un flux en colonnes ou en table</td>
+</tr>
+<tr class="even">
+<td><code>expand</code>, <code>unexpand</code></td>
+<td>convertit tabulations en espaces et inversement</td>
+</tr>
+<tr class="odd">
+<td><code>tee</code></td>
+<td>duplique un flux vers un fichier et vers la suite du tube</td>
+</tr>
+<tr class="even">
+<td><code>xargs</code></td>
+<td>transforme un flux en arguments de commande</td>
+</tr>
+<tr class="odd">
+<td><code>grep</code></td>
+<td>garde ou rejette les lignes selon un motif</td>
+</tr>
+<tr class="even">
+<td><code>sed</code></td>
+<td>éditeur de flux : substitue, supprime, insère</td>
+</tr>
+<tr class="odd">
+<td><code>awk</code></td>
+<td>langage de traitement d’enregistrements et de champs</td>
+</tr>
+<tr class="even">
+<td><code>diff</code>, <code>comm</code>, <code>cmp</code></td>
+<td>compare deux fichiers, par lignes, par ensembles, par octets</td>
+</tr>
+<tr class="odd">
+<td><code>patch</code></td>
+<td>applique un <code>diff</code></td>
+</tr>
+<tr class="even">
+<td><code>iconv</code></td>
+<td>convertit d’un encodage vers un autre</td>
+</tr>
+<tr class="odd">
+<td><code>strings</code>, <code>od</code>, <code>xxd</code></td>
+<td>lit le texte, l’octal et l’hexadécimal d’un binaire</td>
+</tr>
+<tr class="even">
+<td><code>hunspell</code></td>
+<td>vérifie l’orthographe, dictionnaires <code>fr_FR</code> inclus</td>
+</tr>
+</tbody>
+</table>
+<p>Combinés, ces trente et un programmes couvrent la plupart des besoins pour lesquels on ouvrirait un tableur ou on écrirait un petit script Python.</p>
+<h3 id="la-forme-dun-pipeline">La forme d’un pipeline</h3>
+<p>Un pipeline bien construit a généralement une forme en entonnoir :</p>
+<figure class="figure"><img src="figures/entonnoir-pipeline.svg" alt="Un pipeline en entonnoir : produire, réduire, transformer, agréger, présenter" style="width:848px"><figcaption>Un pipeline en entonnoir : produire, réduire, transformer, agréger, présenter</figcaption></figure>
+<p>Le pipeline classique d’analyse de journal en est un exemple :</p>
+<pre class="code"><code class="langage-bash">grep <span class="st">&quot;Accepted&quot;</span> /var/log/secure <span class="sy">\</span>
+  <span class="sy">|</span> awk <span class="st">'{print $11}'</span> <span class="sy">\</span>
+  <span class="sy">|</span> sort <span class="sy">\</span>
+  <span class="sy">|</span> uniq -c <span class="sy">\</span>
+  <span class="sy">|</span> sort -rn <span class="sy">\</span>
+  <span class="sy">|</span> head -<span class="nb">10</span></code></pre>
+<p>Chaque étage a un rôle. <code>grep</code> <strong>réduit</strong> : il élimine le plus tôt possible les lignes inutiles, ce qui allège tout ce qui suit. <code>awk</code> <strong>transforme</strong> : il ne garde que le champ qui nous intéresse. <code>sort</code> prépare, <code>uniq -c</code> <strong>agrège</strong>, <code>sort -rn</code> classe, <code>head</code> <strong>présente</strong>.</p>
+<p>L’ordre compte. Filtrer avant de trier, c’est trier moins de lignes. Trier avant <code>uniq</code> est obligatoire, puisque <code>uniq</code> ne compare que des lignes voisines. Et <code>head</code> vient en dernier, car il est inutile de mettre en forme dix mille lignes pour n’en montrer que dix.</p>
+<blockquote>
+<p><strong>Note.</strong> Réduire tôt et agréger tard a un effet direct sur les performances. Sur un journal de plusieurs gigaoctets, la différence entre <code>grep | sort</code> et <code>sort | grep</code> se compte en minutes. Le tube n’optimise rien : il n’y a pas de planificateur de requêtes, c’est à vous d’ordonner les étages.</p>
+</blockquote>
+<h3 id="trois-propriétés-du-tube">Trois propriétés du tube</h3>
+<p><strong>Le tube a un tampon.</strong> Le noyau alloue en général 64 Kio par tube. Un programme qui écrit peu continue donc à tourner alors que rien n’apparaît encore à l’écran. La bibliothèque C ajoute un second tampon : elle écrit par blocs quand sa sortie n’est pas un terminal, et ligne par ligne quand c’en est un. D’où l’effet bien connu : <code>commande | grep motif</code> semble bloqué pendant une minute, puis affiche tout d’un coup. Pour l’éviter, on force l’écriture ligne par ligne :</p>
+<pre class="code"><code class="langage-bash">tail -f journal<span class="sy">.</span>log <span class="sy">|</span> grep --line-buffered <span class="st">&quot;ERREUR&quot;</span>
+commande_bavarde <span class="sy">|</span> stdbuf -oL grep <span class="st">&quot;ERREUR&quot;</span></code></pre>
+<p><strong>Le tube ne transmet pas les codes de retour, sauf si on le demande.</strong> Un pipeline renvoie par défaut le code du <em>dernier</em> étage. Si <code>grep</code> échoue au premier étage mais que <code>wc -l</code> réussit, le pipeline réussit. C’est pour cela que la section <em>Le filet de sécurité : <code>set -euo pipefail</code></em> recommandait cette option, et que <code>${PIPESTATUS[@]}</code> existe.</p>
+<p><strong>Tous les étages tournent en même temps.</strong> Les processus d’un pipeline s’exécutent en parallèle, reliés par des tubes. Quand <code>head -3</code> s’arrête, il ferme son entrée, et le producteur en amont reçoit <code>SIGPIPE</code> et se termine : c’est ce qui rend <code>yes | head -3</code> instantané. Un autre piège tient à l’ordre des opérations : on ne peut pas écrire dans le fichier qu’on est en train de lire.</p>
+<pre class="code"><code class="langage-bash">sort fichier<span class="sy">.</span>txt <span class="sy">&gt;</span> fichier<span class="sy">.</span>txt      <span class="cm"># DÉTRUIT fichier.txt</span>
+sort fichier<span class="sy">.</span>txt <span class="sy">&gt;</span> tmp <span class="sy">&amp;&amp;</span> mv tmp fichier<span class="sy">.</span>txt   <span class="cm"># correct</span>
+sort -o fichier<span class="sy">.</span>txt fichier<span class="sy">.</span>txt     <span class="cm"># correct : sort gère le cas</span></code></pre>
+<p>Le shell ouvre la redirection, et vide donc le fichier, avant que <code>sort</code> ne commence à lire : le contenu est perdu avant la première ligne. <code>sed -i</code> et <code>sort -o</code> contournent ce piège en écrivant d’abord dans un fichier temporaire.</p>
+<h2 id="les-filtres-courants">4.2 Les filtres courants</h2>
+<p>Cette section sert aussi de référence : chaque outil y est présenté par ses usages les plus utiles, puis par ses pièges.</p>
+<h3 id="lire-et-découper-cat-head-tail-less">Lire et découper : <code>cat</code>, <code>head</code>, <code>tail</code>, <code>less</code></h3>
+<p><code>cat</code> concatène des fichiers ; son nom vient de l’anglais <em>concatenate</em>.</p>
+<pre class="code"><code class="langage-bash">cat fichier<span class="sy">.</span>txt                     <span class="cm"># afficher</span>
+cat partie1<span class="sy">.</span>txt partie2<span class="sy">.</span>txt <span class="sy">&gt;</span> tout<span class="sy">.</span>txt   <span class="cm"># concaténer</span>
+cat -n fichier<span class="sy">.</span>txt                  <span class="cm"># numéroter les lignes</span>
+cat -A fichier<span class="sy">.</span>txt                  <span class="cm"># montrer les caractères invisibles</span>
+cat -s fichier<span class="sy">.</span>txt                  <span class="cm"># comprimer les lignes vides répétées</span></code></pre>
+<p><code>cat -A</code> rend visibles les caractères invisibles : il affiche <code>$</code> en fin de ligne, <code>^I</code> pour une tabulation et <code>^M</code> pour un retour chariot. Un fichier venu de Windows se reconnaît tout de suite, ses lignes se terminant par <code>^M$</code>.</p>
+<p><code>head</code> et <code>tail</code> affichent le début et la fin d’un fichier. <code>tail -n +N</code>, moins connu, affiche tout à partir de la ligne N : c’est la façon correcte d’ignorer l’en-tête d’un CSV.</p>
+<pre class="code"><code class="langage-bash">head -n <span class="nb">20</span> fichier<span class="sy">.</span>txt              <span class="cm"># 20 premières lignes</span>
+tail -n <span class="nb">20</span> fichier<span class="sy">.</span>txt              <span class="cm"># 20 dernières</span>
+tail -n <span class="sy">+</span><span class="nb">2</span> donnees<span class="sy">.</span>csv              <span class="cm"># tout sauf la ligne d'en-tête</span>
+head -c <span class="nb">100</span> fichier<span class="sy">.</span>bin             <span class="cm"># 100 premiers octets</span></code></pre>
+<p><code>tail -f</code> suit un fichier qui grandit, et <code>tail -F</code> résiste en plus à la rotation des journaux : quand le fichier est recréé sous le même nom, <code>-F</code> le retrouve, alors que <code>-f</code> reste attaché à l’ancien fichier. Sur un serveur, il faut donc préférer <code>-F</code>.</p>
+<p><code>less</code> est le <em>pager</em> : il n’affiche qu’une page et ne charge pas tout le fichier, ce qui le rend utilisable sur un journal de dix gigaoctets.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Touche</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>Espace</code>, <code>f</code></td>
+<td>page suivante</td>
+</tr>
+<tr class="even">
+<td><code>b</code></td>
+<td>page précédente</td>
+</tr>
+<tr class="odd">
+<td><code>g</code>, <code>G</code></td>
+<td>début, fin du fichier</td>
+</tr>
+<tr class="even">
+<td><code>/motif</code>, <code>?motif</code></td>
+<td>chercher vers le bas, vers le haut</td>
+</tr>
+<tr class="odd">
+<td><code>n</code>, <code>N</code></td>
+<td>occurrence suivante, précédente</td>
+</tr>
+<tr class="even">
+<td><code>&amp;motif</code></td>
+<td>n’afficher <em>que</em> les lignes correspondantes</td>
+</tr>
+<tr class="odd">
+<td><code>F</code></td>
+<td>suivre le fichier, comme <code>tail -f</code></td>
+</tr>
+<tr class="even">
+<td><code>q</code></td>
+<td>quitter</td>
+</tr>
+</tbody>
+</table>
+<p><code>&amp;motif</code> est sans doute la fonction la plus utile de <code>less</code> : elle agit comme un <code>grep</code> interactif, qu’on annule d’une touche. <code>F</code> transforme <code>less</code> en <code>tail -f</code>, avec en plus la possibilité d’interrompre le suivi pour remonter dans le fichier.</p>
+<blockquote>
+<p><strong>Note.</strong> <code>less</code> est aussi le visualiseur par défaut de <code>man</code>, de <code>git log</code> et de <code>systemctl status</code>. La variable <code>LESS</code> configure tout cela d’un coup ; <code>LESS=-FRX</code> est un choix courant : quitter si le contenu tient sur un écran, interpréter les couleurs, ne pas effacer l’écran en sortant.</p>
+</blockquote>
+<h3 id="compter-wc">Compter : <code>wc</code></h3>
+<pre class="code"><code class="langage-bash">wc fichier<span class="sy">.</span>txt          <span class="cm"># lignes, mots, octets</span>
+wc -l fichier<span class="sy">.</span>txt       <span class="cm"># lignes</span>
+wc -w fichier<span class="sy">.</span>txt       <span class="cm"># mots</span>
+wc -c fichier<span class="sy">.</span>txt       <span class="cm"># octets</span>
+wc -m fichier<span class="sy">.</span>txt       <span class="cm"># caractères</span></code></pre>
+<p>La différence entre <code>-c</code> et <code>-m</code> est le premier piège lié à Unicode :</p>
+<pre class="code"><code class="langage-bash">echo <span class="st">&quot;café&quot;</span> <span class="sy">|</span> wc -c     <span class="cm"># 6</span>
+echo <span class="st">&quot;café&quot;</span> <span class="sy">|</span> wc -m     <span class="cm"># 5</span></code></pre>
+<p>Quatre lettres et un saut de ligne font cinq caractères, mais <code>é</code> occupe deux octets en UTF-8, d’où six octets. Dans la suite du chapitre, « caractère » et « octet » désignent deux choses différentes, et nous signalons les outils qui les confondent.</p>
+<p>Deuxième piège : <code>wc -l</code> compte les <strong>sauts de ligne</strong>, pas les lignes. Un fichier dont la dernière ligne n’est pas terminée par <code>\n</code> est compté une ligne de moins qu’on ne croit.</p>
+<pre class="code"><code class="langage-bash"><span class="kw">printf</span> <span class="st">'a</span><span class="sp">\n</span><span class="st">b'</span> <span class="sy">|</span> wc -l   <span class="cm"># 1, alors qu'on voit deux lignes</span></code></pre>
+<p>C’est conforme à POSIX, qui définit une ligne comme une suite de caractères <em>terminée</em> par un saut de ligne. <code>awk</code> donnera pourtant <code>NR</code> égal à 2, parce qu’il traite le dernier fragment comme un enregistrement. Chacun applique sa propre définition, et c’est à vous de choisir celle qui convient.</p>
+<h3 id="extraire-des-colonnes-cut">Extraire des colonnes : <code>cut</code></h3>
+<pre class="code"><code class="langage-bash">cut -d<span class="st">':'</span> -f<span class="nb">1</span> /etc/passwd      <span class="cm"># premier champ</span>
+cut -d<span class="st">':'</span> -f<span class="nb">1</span><span class="sy">,</span><span class="nb">7</span> /etc/passwd    <span class="cm"># champs 1 et 7</span>
+cut -d<span class="st">':'</span> -f<span class="nb">1</span>-<span class="nb">3</span> /etc/passwd    <span class="cm"># champs 1 à 3</span>
+cut -c<span class="nb">1</span>-<span class="nb">10</span> fichier<span class="sy">.</span>txt         <span class="cm"># dix premiers caractères</span>
+cut -d<span class="st">':'</span> -f<span class="nb">2</span> --complement /etc/passwd   <span class="cm"># tout sauf le champ 2</span></code></pre>
+<p><code>cut</code> est rapide et suffit pour les formats à séparateur unique, comme <code>/etc/passwd</code>. Il a cependant deux limites.</p>
+<p><strong>Un séparateur répété crée des champs vides.</strong></p>
+<pre class="code"><code class="langage-bash">echo <span class="st">&quot;a  b  c&quot;</span> <span class="sy">|</span> cut -d<span class="st">' '</span> -f<span class="nb">2</span>    <span class="cm"># vide</span>
+echo <span class="st">&quot;a  b  c&quot;</span> <span class="sy">|</span> awk <span class="st">'{print $2}'</span> <span class="cm"># b</span></code></pre>
+<p>Avec deux espaces entre <code>a</code> et <code>b</code>, le champ 2 est la chaîne vide. <code>awk</code>, lui, traite par défaut toute suite d’espaces et de tabulations comme un seul séparateur, ce qui correspond presque toujours à ce qu’on attend d’un texte aligné à la main. Avec <code>cut</code>, il faut d’abord comprimer les espaces :</p>
+<pre class="code"><code class="langage-bash">echo <span class="st">&quot;a  b  c&quot;</span> <span class="sy">|</span> tr -s <span class="st">' '</span> <span class="sy">|</span> cut -d<span class="st">' '</span> -f<span class="nb">2</span>    <span class="cm"># b</span></code></pre>
+<p><strong><code>cut</code> ne peut pas réordonner les champs.</strong> <code>cut -f3,1</code> affiche les champs dans l’ordre du fichier, pas dans l’ordre demandé. Pour changer l’ordre des colonnes, il faut <code>awk</code>.</p>
+<h3 id="coller-et-joindre-paste-join">Coller et joindre : <code>paste</code>, <code>join</code></h3>
+<p><code>paste</code> colle des fichiers côte à côte, ligne par ligne :</p>
+<pre class="code"><code class="langage-bash">paste noms<span class="sy">.</span>txt ages<span class="sy">.</span>txt           <span class="cm"># séparés par une tabulation</span>
+paste -d<span class="st">','</span> noms<span class="sy">.</span>txt ages<span class="sy">.</span>txt     <span class="cm"># séparés par une virgule</span>
+paste -sd<span class="st">','</span> noms<span class="sy">.</span>txt             <span class="cm"># aplatir une colonne en une ligne</span></code></pre>
+<p>La forme <code>-sd','</code> est la plus utile : elle transforme une colonne en liste séparée par des virgules, pratique pour construire l’argument d’une autre commande. C’est l’équivalent de <code>tr '\n' ','</code>, sans la virgule finale.</p>
+<p><code>join</code> est une jointure relationnelle sur un champ commun. Elle exige que les deux fichiers soient <strong>triés sur la clé</strong> :</p>
+<pre class="code"><code class="langage-bash">join employes<span class="sy">.</span>txt salaires<span class="sy">.</span>txt       <span class="cm"># jointure interne</span>
+join -a<span class="nb">1</span> employes<span class="sy">.</span>txt salaires<span class="sy">.</span>txt   <span class="cm"># jointure externe à gauche</span>
+join -<span class="nb">1</span> <span class="nb">2</span> -<span class="nb">2</span> <span class="nb">1</span> fich1 fich2           <span class="cm"># clé en champ 2 à gauche, 1 à droite</span>
+join -t<span class="st">','</span> -o <span class="nb">1.1</span><span class="sy">,</span><span class="nb">2.3</span> a<span class="sy">.</span>csv b<span class="sy">.</span>csv    <span class="cm"># CSV, colonnes de sortie choisies</span></code></pre>
+<p>Comme le tri est obligatoire, on l’associe souvent à la substitution de processus vue dans le chapitre <em>Redirections et tubes</em> :</p>
+<pre class="code"><code class="langage-bash">join <span class="sy">&lt;(</span>sort employes<span class="sy">.</span>txt<span class="sy">)</span> <span class="sy">&lt;(</span>sort salaires<span class="sy">.</span>txt<span class="sy">)</span></code></pre>
+<p>En pratique, on utilise peu <code>join</code> : une seule clé, un tri obligatoire et une sortie difficile à contrôler. Dès que les données sont un peu irrégulières, on écrit la même jointure en une ligne d’<code>awk</code>, sans tri :</p>
+<pre class="code"><code class="langage-bash">awk <span class="st">'NR==FNR { sal[$1]=$2; next } $1 in sal { print $2, sal[$1] }'</span> <span class="sy">\</span>
+    salaires<span class="sy">.</span>txt employes<span class="sy">.</span>txt</code></pre>
+<p>Nous reverrons cette construction dans le chapitre consacré à <code>awk</code>, dont c’est l’un des idiomes les plus utiles. <code>join</code> reste pratique dans un script qui doit être strictement portable, ou sur des fichiers déjà triés, comme deux journaux horodatés.</p>
+<h3 id="trier-sort">Trier : <code>sort</code></h3>
+<p><code>sort</code> sait faire bien plus qu’un tri alphabétique :</p>
+<pre class="code"><code class="langage-bash">sort fichier<span class="sy">.</span>txt           <span class="cm"># ordre du jeu de caractères et de la locale</span>
+sort -r fichier<span class="sy">.</span>txt        <span class="cm"># décroissant</span>
+sort -n nombres<span class="sy">.</span>txt        <span class="cm"># numérique</span>
+sort -g nombres<span class="sy">.</span>txt        <span class="cm"># numérique général, accepte 1e-3</span>
+sort -h tailles<span class="sy">.</span>txt        <span class="cm"># tailles humaines : 2K &lt; 500M &lt; 1G</span>
+sort -V versions<span class="sy">.</span>txt       <span class="cm"># numéros de version : v1.2 &lt; v1.9 &lt; v1.10</span>
+sort -u fichier<span class="sy">.</span>txt        <span class="cm"># dédoublonne</span>
+sort -s -k<span class="nb">2</span> fichier<span class="sy">.</span>txt    <span class="cm"># tri stable sur le champ 2</span>
+sort -t<span class="st">','</span> -k<span class="nb">3</span><span class="sy">,</span>3n a<span class="sy">.</span>csv    <span class="cm"># CSV, champ 3, numérique</span>
+sort -z                    <span class="cm"># enregistrements séparés par NUL</span></code></pre>
+<p>Trois de ces options évitent souvent d’écrire un script.</p>
+<p>Le tri numérique, d’abord. Sans <code>-n</code>, <code>sort</code> compare des chaînes, et <code>"10"</code> passe avant <code>"9"</code> parce que <code>1</code> précède <code>9</code> :</p>
+<pre class="code"><code>$ printf '9\n10\n100\n' | sort
+10
+100
+9
+$ printf '9\n10\n100\n' | sort -n
+9
+10
+100</code></pre>
+<p><code>-V</code> comprend les numéros de version : c’est le seul outil standard qui sache que <code>v1.10</code> est postérieur à <code>v1.9</code> :</p>
+<pre class="code"><code>$ printf 'v1.10\nv1.9\nv1.2\n' | sort -V
+v1.2
+v1.9
+v1.10</code></pre>
+<p><code>-h</code>, enfin, comprend les suffixes de <code>du -h</code> et de <code>ls -lh</code> :</p>
+<pre class="code"><code>$ printf '2K\n1G\n500M\n' | sort -h
+2K
+500M
+1G</code></pre>
+<p>La syntaxe de <code>sort -k</code> est trompeuse : <code>-k2</code> ne veut pas dire « le champ 2 », mais « du champ 2 jusqu’à la fin de la ligne ». Pour trier sur le champ 2 seul, il faut écrire <code>-k2,2</code>. D’où un bogue discret : <code>sort -k2 -n</code> sur trois colonnes trie sur la concaténation des colonnes 2 et 3, ce qui donne parfois le bon résultat, et parfois non.</p>
+<pre class="code"><code class="langage-bash">sort -k<span class="nb">2</span><span class="sy">,</span>2n fichier<span class="sy">.</span>txt       <span class="cm"># champ 2, numérique, sans ambiguïté</span>
+sort -k<span class="nb">3</span><span class="sy">,</span>3nr -k<span class="nb">1</span><span class="sy">,</span><span class="nb">1</span> fichier<span class="sy">.</span>txt  <span class="cm"># champ 3 décroissant, puis champ 1 croissant</span></code></pre>
+<blockquote>
+<p><strong>Note sur la locale.</strong> L’ordre de tri dépend de la variable <code>LC_COLLATE</code>. En locale française, <code>sort</code> ignore largement la casse et les accents : il place <code>Avion</code> avant <code>banane</code>, et <code>École</code> ou <code>évier</code> à leur place alphabétique. En locale <code>C</code>, il compare des codets : toutes les majuscules passent avant les minuscules, et les mots accentués se retrouvent après <code>zèbre</code>. Un script qui a besoin d’un ordre reproductible, pour comparer deux listes triées avec <code>diff</code> ou calculer une somme de contrôle sur un fichier trié, doit donc forcer <code>LC_ALL=C</code>, qui est en plus nettement plus rapide. Un affichage destiné à un lecteur humain doit au contraire garder la locale de l’utilisateur.</p>
+</blockquote>
+<h3 id="dédoublonner-et-compter-uniq">Dédoublonner et compter : <code>uniq</code></h3>
+<p><code>uniq</code> ne compare que des lignes <strong>voisines</strong>. Cette restriction lui permet de traiter un flux de taille illimitée sans le garder en mémoire, mais elle oblige à trier avant.</p>
+<pre class="code"><code class="langage-bash">sort fichier<span class="sy">.</span>txt <span class="sy">|</span> uniq        <span class="cm"># dédoublonnage complet</span>
+sort fichier<span class="sy">.</span>txt <span class="sy">|</span> uniq -c     <span class="cm"># avec le nombre d'occurrences</span>
+sort fichier<span class="sy">.</span>txt <span class="sy">|</span> uniq -d     <span class="cm"># seulement les lignes en doublon</span>
+sort fichier<span class="sy">.</span>txt <span class="sy">|</span> uniq -u     <span class="cm"># seulement les lignes uniques</span>
+sort fichier<span class="sy">.</span>txt <span class="sy">|</span> uniq -i     <span class="cm"># en ignorant la casse</span>
+uniq -f<span class="nb">1</span> fichier<span class="sy">.</span>txt           <span class="cm"># ignorer le premier champ dans la comparaison</span>
+uniq -w<span class="nb">10</span> fichier<span class="sy">.</span>txt          <span class="cm"># ne comparer que les 10 premiers caractères</span></code></pre>
+<p><code>sort -u</code> fait le même travail que <code>sort | uniq</code>, en une passe et plus vite. En revanche, <code>sort</code> n’a pas d’équivalent à <code>uniq -c</code>, l’option la plus utilisée : elle compte les occurrences de chaque valeur, comme un <code>GROUP BY</code>.</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># les dix adresses les plus fréquentes dans un journal web</span>
+awk <span class="st">'{print $1}'</span> access<span class="sy">.</span>log <span class="sy">|</span> sort <span class="sy">|</span> uniq -c <span class="sy">|</span> sort -rn <span class="sy">|</span> head -<span class="nb">10</span></code></pre>
+<p>Ce pipeline équivaut à <code>SELECT ip, COUNT(*) FROM log GROUP BY ip ORDER BY 2 DESC LIMIT 10</code>, mais sans base de données, sans schéma et sans import : il s’applique directement au fichier.</p>
+<p><code>uniq -f</code> et <code>uniq -w</code>, moins connues, permettent de dédoublonner des lignes dont le début varie, par exemple un journal horodaté dont on veut un exemplaire de chaque message :</p>
+<pre class="code"><code class="langage-bash">sort -k<span class="nb">3</span> journal<span class="sy">.</span>log <span class="sy">|</span> uniq -f<span class="nb">2</span>     <span class="cm"># ignorer les deux premiers champs</span></code></pre>
+<h3 id="traduire-des-caractères-tr">Traduire des caractères : <code>tr</code></h3>
+<p><code>tr</code> opère caractère par caractère. Il ne lit que stdin, et il ne connaît pas les expressions régulières.</p>
+<pre class="code"><code class="langage-bash">tr <span class="st">'a-z'</span> <span class="st">'A-Z'</span> <span class="sy">&lt;</span> fichier<span class="sy">.</span>txt      <span class="cm"># en majuscules</span>
+tr <span class="st">':'</span> <span class="st">','</span> <span class="sy">&lt;</span> fichier<span class="sy">.</span>txt          <span class="cm"># remplacer un caractère</span>
+tr -d <span class="st">'</span><span class="sp">\r</span><span class="st">'</span> <span class="sy">&lt;</span> windows<span class="sy">.</span>txt          <span class="cm"># supprimer les retours chariot</span>
+tr -d <span class="st">'[:digit:]'</span> <span class="sy">&lt;</span> fichier<span class="sy">.</span>txt   <span class="cm"># supprimer les chiffres</span>
+tr -s <span class="st">' '</span> <span class="sy">&lt;</span> fichier<span class="sy">.</span>txt           <span class="cm"># comprimer les espaces répétés</span>
+tr -c <span class="st">'[:print:]</span><span class="sp">\n</span><span class="st">'</span> <span class="st">'?'</span> <span class="sy">&lt;</span> bin     <span class="cm"># remplacer tout ce qui n'est pas imprimable</span></code></pre>
+<p>On l’utilise surtout dans deux cas. Le premier est la conversion des fins de ligne CRLF en LF, à faire en priorité sur un fichier venu de Windows :</p>
+<pre class="code"><code class="langage-bash">tr -d <span class="st">'</span><span class="sp">\r</span><span class="st">'</span> <span class="sy">&lt;</span> fichier_windows<span class="sy">.</span>txt <span class="sy">&gt;</span> fichier_unix<span class="sy">.</span>txt</code></pre>
+<p>Le second est le découpage en mots, qui met un mot par ligne et permet ensuite de compter leur fréquence :</p>
+<pre class="code"><code class="langage-bash">tr -cs <span class="st">'[:alpha:]'</span> <span class="st">'</span><span class="sp">\n</span><span class="st">'</span> <span class="sy">&lt;</span> texte<span class="sy">.</span>txt <span class="sy">\</span>
+  <span class="sy">|</span> tr <span class="st">'A-Z'</span> <span class="st">'a-z'</span> <span class="sy">\</span>
+  <span class="sy">|</span> sort <span class="sy">|</span> uniq -c <span class="sy">|</span> sort -rn <span class="sy">|</span> head -<span class="nb">20</span></code></pre>
+<p>On obtient ainsi les mots les plus fréquents d’un livre. Cet exemple classique, repris de Kernighan et Pike, fonctionne toujours.</p>
+<p>Attention cependant : <code>tr</code> travaille par octets et non par caractères. En UTF-8, <code>tr 'a-z' 'A-Z'</code> transforme <code>café</code> en <code>CAFé</code>, parce que <code>é</code> est formé de deux octets dont aucun n’est dans la plage. Pour un changement de casse correct en français, il faut <code>sed 's/.*/\U&amp;/'</code> avec GNU sed, ou <code>awk '{print toupper($0)}'</code>, qui respectent la locale.</p>
+<h3 id="dupliquer-un-flux-tee">Dupliquer un flux : <code>tee</code></h3>
+<p><code>tee</code> écrit son entrée à la fois dans un fichier et sur sa sortie standard, ce qui permet de voir un résultat tout en le conservant.</p>
+<pre class="code"><code class="langage-bash">make <span class="nb">2</span><span class="sy">&gt;&amp;</span><span class="nb">1</span> <span class="sy">|</span> tee build<span class="sy">.</span>log                 <span class="cm"># compiler, voir, et garder</span>
+commande <span class="sy">|</span> tee -a journal<span class="sy">.</span>log <span class="sy">|</span> suite     <span class="cm"># en ajout</span>
+commande <span class="sy">|</span> tee f1<span class="sy">.</span>txt f2<span class="sy">.</span>txt <span class="sy">|</span> suite      <span class="cm"># plusieurs fichiers</span>
+commande <span class="sy">|</span> tee <span class="sy">&gt;(</span>grep ERREUR <span class="sy">&gt;</span> err<span class="sy">.</span>txt<span class="sy">)</span> <span class="sy">|</span> suite   <span class="cm"># vers un processus</span></code></pre>
+<p>Les deux derniers usages sont les plus utiles. <code>tee</code> vers plusieurs fichiers enregistre un flux en plusieurs exemplaires en une seule passe, et <code>tee</code> combiné à la substitution de processus du chapitre <em>Redirections et tubes</em> envoie une copie du flux vers un autre pipeline sans interrompre le principal.</p>
+<p><code>tee</code> sert aussi à écrire dans un fichier qui demande des droits particuliers, depuis un pipeline qui ne les a pas :</p>
+<pre class="code"><code class="langage-bash">echo <span class="st">&quot;parametre = valeur&quot;</span> <span class="sy">|</span> sudo tee -a /etc/application<span class="sy">.</span>conf</code></pre>
+<p>La forme naïve <code>sudo echo ... &gt;&gt; /etc/application.conf</code> échoue, parce que la redirection est faite par le shell de l’utilisateur, avant que <code>sudo</code> ne s’exécute. Avec <code>tee</code>, c’est le processus lancé par <code>sudo</code> qui écrit.</p>
+<h3 id="transformer-un-flux-en-arguments-xargs">Transformer un flux en arguments : <code>xargs</code></h3>
+<p>La plupart des commandes ne lisent pas l’entrée standard et attendent des arguments, comme <code>rm</code> :</p>
+<pre class="code"><code class="langage-bash">find <span class="sy">.</span> -name <span class="st">'*.tmp'</span> <span class="sy">|</span> rm          <span class="cm"># ne fait rien : rm ignore stdin</span>
+find <span class="sy">.</span> -name <span class="st">'*.tmp'</span> <span class="sy">|</span> xargs rm    <span class="cm"># fonctionne</span></code></pre>
+<p><code>xargs</code> lit l’entrée standard et construit des lignes de commande, en regroupant autant d’arguments que le système en accepte. Il ne lance donc pas une commande par ligne d’entrée, mais le moins de commandes possible.</p>
+<pre class="code"><code class="langage-bash">ls <span class="sy">*.</span>txt <span class="sy">|</span> xargs wc -l                     <span class="cm"># un seul appel à wc</span>
+find <span class="sy">.</span> -name <span class="st">'*.log'</span> -print<span class="nb">0</span> <span class="sy">|</span> xargs -<span class="nb">0</span> rm <span class="cm"># robuste aux espaces</span>
+cat liste<span class="sy">.</span>txt <span class="sy">|</span> xargs -I{} cp {} /dest<span class="sy">/</span>    <span class="cm"># placer l'argument</span>
+echo <span class="st">&quot;a b c d&quot;</span> <span class="sy">|</span> xargs -n<span class="nb">2</span> echo            <span class="cm"># deux arguments par appel</span>
+find <span class="sy">.</span> -name <span class="st">'*.png'</span> -print<span class="nb">0</span> <span class="sy">|</span> xargs -<span class="nb">0</span> -P<span class="nb">4</span> -I{} optimiser {}  <span class="cm"># 4 en parallèle</span>
+xargs -p rm <span class="sy">&lt;</span> a_supprimer<span class="sy">.</span>txt              <span class="cm"># confirmation interactive</span></code></pre>
+<p>Deux options sont presque indispensables.</p>
+<p><strong><code>-0</code> avec <code>find -print0</code>.</strong> Par défaut, <code>xargs</code> découpe sur les espaces : un fichier nommé <code>mon rapport.txt</code> devient deux arguments, et <code>rm</code> essaie de supprimer deux fichiers qui n’existent pas, ou pire, deux fichiers qui existent. Le caractère NUL est le seul octet qui ne peut pas apparaître dans un nom de fichier, d’où son usage comme séparateur.</p>
+<p><strong><code>-P</code> pour le parallélisme.</strong> Cette option n’a pas d’équivalent simple dans le shell. <code>xargs -P$(nproc)</code> occupe tous les cœurs disponibles sur un travail découpé par fichier, et le gain est réel sur une conversion d’images ou une compression en masse.</p>
+<p>Faut-il préférer <code>xargs</code> ou une boucle <code>for</code> ? La boucle est plus lisible, et elle gère correctement les noms avec espaces si les variables sont entre guillemets. <code>xargs</code> a deux avantages : le parallélisme, et un nombre de processus réduit, puisqu’il regroupe les arguments au lieu de lancer une commande par fichier. Il évite aussi l’erreur « liste d’arguments trop longue » que provoque une commande comme <code>rm *.txt</code> au-delà de quelques dizaines de milliers de fichiers.</p>
+<h3 id="mettre-en-forme-fmt-fold-column-expand">Mettre en forme : <code>fmt</code>, <code>fold</code>, <code>column</code>, <code>expand</code></h3>
+<pre class="code"><code class="langage-bash">fmt -w <span class="nb">72</span> texte<span class="sy">.</span>txt           <span class="cm"># reformater en paragraphes de 72 colonnes</span>
+fmt -s -w <span class="nb">72</span> texte<span class="sy">.</span>txt        <span class="cm"># sans jamais fusionner de lignes courtes</span>
+fold -w <span class="nb">80</span> -s fichier<span class="sy">.</span>txt     <span class="cm"># couper à 80 colonnes, aux espaces</span>
+expand -t<span class="nb">4</span> code<span class="sy">.</span>py            <span class="cm"># tabulations vers espaces</span>
+unexpand -t<span class="nb">4</span> code<span class="sy">.</span>py          <span class="cm"># l'inverse</span>
+column -t fichier<span class="sy">.</span>txt         <span class="cm"># aligner en colonnes</span>
+column -t -s<span class="st">','</span> donnees<span class="sy">.</span>csv   <span class="cm"># aligner un CSV</span>
+column -J -N a<span class="sy">,</span>b<span class="sy">,</span>c            <span class="cm"># produire du JSON (util-linux récent)</span></code></pre>
+<p><code>column -t</code> est utile à la fin d’un pipeline : il aligne les colonnes d’un flux sur la valeur la plus longue.</p>
+<pre class="code"><code>$ awk '{print $1&quot;,&quot;$2&quot;,&quot;$3}' emp.txt | column -t -s,
+Alice  30  45000
+Bob    25  52000
+Carol  35  38000</code></pre>
+<p>C’est l’étage « présenter » de l’entonnoir décrit dans la section <em>La forme d’un pipeline</em>.</p>
+<h3 id="convertir-lencodage-iconv">Convertir l’encodage : <code>iconv</code></h3>
+<pre class="code"><code class="langage-bash">iconv -f latin1 -t utf-<span class="nb">8</span> fichier<span class="sy">.</span>txt <span class="sy">&gt;</span> utf8<span class="sy">.</span>txt
+iconv -f cp1252 -t utf-<span class="nb">8</span> fichier<span class="sy">.</span>txt <span class="sy">&gt;</span> utf8<span class="sy">.</span>txt     <span class="cm"># Windows occidental</span>
+iconv -f utf-<span class="nb">16</span> -t utf-<span class="nb">8</span> fichier<span class="sy">.</span>txt <span class="sy">&gt;</span> utf8<span class="sy">.</span>txt
+iconv -f utf-<span class="nb">8</span> -t ascii//TRANSLIT texte<span class="sy">.</span>txt         <span class="cm"># café → cafe</span>
+iconv -f utf-<span class="nb">8</span> -t utf-<span class="nb">8</span> fichier<span class="sy">.</span>txt <span class="sy">&gt;</span> /dev/null     <span class="cm"># valider l'encodage</span>
+iconv -l                                            <span class="cm"># lister les encodages</span></code></pre>
+<p>Deux formes sont à retenir. <code>//TRANSLIT</code> translittère au lieu d’échouer, ce qui sert à fabriquer des noms de fichiers sans accents. Et <code>iconv -f utf-8 -t utf-8</code> ne convertit rien mais <strong>valide</strong> : si le fichier contient une séquence UTF-8 invalide, <code>iconv</code> échoue en indiquant la position de l’octet fautif. C’est le moyen le plus simple de détecter un fichier corrompu.</p>
+<p>Pour deviner l’encodage d’un fichier inconnu, <code>file</code> donne une réponse approximative et <code>uchardet</code> une réponse plus fiable. Aucun des deux n’est sûr, car l’encodage n’est pas inscrit dans le fichier : c’est une information extérieure, qu’un flux d’octets ne transporte pas. La section <em>Texte ou objets typés : bash et PowerShell</em> revient sur cette limite.</p>
+<h2 id="les-expressions-régulières">4.3 Les expressions régulières</h2>
+<p><code>grep</code>, <code>sed</code> et <code>awk</code> utilisent tous les trois les expressions régulières : il suffit donc de les apprendre une fois. Une expression régulière décrit un <strong>ensemble de chaînes</strong> au moyen d’un motif ; c’est l’outil qui décide de ce qu’il en fait (afficher, remplacer, découper).</p>
+<h3 id="trois-syntaxes">Trois syntaxes</h3>
+<p>Pour des raisons historiques, il existe trois syntaxes, et beaucoup d’erreurs viennent de ce qu’on utilise l’une en croyant écrire l’autre.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Dialecte</th>
+<th>Où</th>
+<th>Caractéristique</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><strong>BRE</strong> (regex de base)</td>
+<td><code>grep</code>, <code>sed</code> par défaut</td>
+<td><code>+</code>, <code>?</code>, <code>\|</code>, <code>()</code> doivent être échappés</td>
+</tr>
+<tr class="even">
+<td><strong>ERE</strong> (regex étendue)</td>
+<td><code>grep -E</code>, <code>sed -E</code>, <code>awk</code></td>
+<td>les métacaractères sont actifs tels quels</td>
+</tr>
+<tr class="odd">
+<td><strong>PCRE</strong> (à la Perl)</td>
+<td><code>grep -P</code>, <code>pcregrep</code></td>
+<td><code>\d</code>, <code>\b</code>, groupes non capturants, lookahead</td>
+</tr>
+</tbody>
+</table>
+<p>En BRE, le groupement et l’alternative s’écrivent avec des antislashs, ce qui rend les motifs difficiles à lire :</p>
+<pre class="code"><code class="langage-bash">grep <span class="st">'^</span><span class="sp">\(</span><span class="st">erreur</span><span class="sp">\|</span><span class="st">alerte</span><span class="sp">\)</span><span class="st">'</span> journal<span class="sy">.</span>log     <span class="cm"># BRE</span>
+grep -E <span class="st">'^(erreur|alerte)'</span> journal<span class="sy">.</span>log     <span class="cm"># ERE : la même chose, en lisible</span></code></pre>
+<p>En pratique, <strong>utilisez <code>-E</code> partout</strong>. Pour <code>awk</code>, la question ne se pose pas : il ne connaît que la syntaxe ERE. Pour <code>sed</code>, <code>-E</code> est normalisé par POSIX depuis 2024, et disponible depuis longtemps dans GNU sed comme dans BSD sed.</p>
+<p><code>grep -P</code> apporte deux choses qui n’existent pas en ERE : les <strong>assertions</strong> (<code>\b</code> pour une limite de mot, <code>(?=...)</code> et <code>(?&lt;=...)</code> pour examiner le contexte sans l’inclure dans le résultat) et les <strong>classes abrégées</strong> (<code>\d</code>, <code>\w</code>, <code>\s</code>).</p>
+<pre class="code"><code>$ echo &quot;2026-12-03 ERROR disque plein&quot; | grep -oP '^\S+(?=\s+ERROR)'
+2026-12-03</code></pre>
+<p>Le motif cherche, depuis le début de la ligne, une suite de caractères autres que des espaces, à condition qu’elle soit suivie d’espaces puis de <code>ERROR</code>, et n’affiche que cette suite. La condition ne fait pas partie du résultat, ce qu’on ne peut pas exprimer en ERE.</p>
+<h3 id="résumé-de-la-syntaxe">Résumé de la syntaxe</h3>
+<table>
+<thead>
+<tr class="header">
+<th>Construction</th>
+<th>Sens</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>.</code></td>
+<td>n’importe quel caractère, sauf le saut de ligne</td>
+</tr>
+<tr class="even">
+<td><code>^</code>, <code>$</code></td>
+<td>début, fin de ligne</td>
+</tr>
+<tr class="odd">
+<td><code>[abc]</code>, <code>[^abc]</code></td>
+<td>un caractère de l’ensemble, hors de l’ensemble</td>
+</tr>
+<tr class="even">
+<td><code>[a-z]</code></td>
+<td>plage, <strong>dépendante de la locale</strong> (voir la note)</td>
+</tr>
+<tr class="odd">
+<td><code>*</code>, <code>+</code>, <code>?</code></td>
+<td>zéro ou plus, un ou plus, zéro ou un</td>
+</tr>
+<tr class="even">
+<td><code>{n}</code>, <code>{n,}</code>, <code>{n,m}</code></td>
+<td>répétition exacte, minimale, bornée</td>
+</tr>
+<tr class="odd">
+<td><code>\|</code></td>
+<td>alternative (ERE)</td>
+</tr>
+<tr class="even">
+<td><code>(...)</code></td>
+<td>groupement et capture</td>
+</tr>
+<tr class="odd">
+<td><code>\1</code>, <code>\2</code></td>
+<td>rappel du groupe capturé</td>
+</tr>
+<tr class="even">
+<td><code>\&lt;</code>, <code>\&gt;</code>, <code>\b</code></td>
+<td>limites de mot (GNU)</td>
+</tr>
+<tr class="odd">
+<td><code>\.</code>, <code>\*</code></td>
+<td>le caractère littéral</td>
+</tr>
+</tbody>
+</table>
+<p>Les <strong>classes POSIX</strong> sont à retenir en priorité, car ce sont les seules qui fonctionnent correctement pour d’autres langues que l’anglais :</p>
+<table>
+<thead>
+<tr class="header">
+<th>Classe</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>[[:alpha:]]</code></td>
+<td>lettres, accents compris selon la locale</td>
+</tr>
+<tr class="even">
+<td><code>[[:digit:]]</code></td>
+<td>chiffres</td>
+</tr>
+<tr class="odd">
+<td><code>[[:alnum:]]</code></td>
+<td>lettres et chiffres</td>
+</tr>
+<tr class="even">
+<td><code>[[:space:]]</code></td>
+<td>espace, tabulation, saut de ligne</td>
+</tr>
+<tr class="odd">
+<td><code>[[:upper:]]</code>, <code>[[:lower:]]</code></td>
+<td>majuscules, minuscules</td>
+</tr>
+<tr class="even">
+<td><code>[[:punct:]]</code></td>
+<td>ponctuation</td>
+</tr>
+<tr class="odd">
+<td><code>[[:print:]]</code>, <code>[[:cntrl:]]</code></td>
+<td>imprimables, caractères de contrôle</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Note.</strong> <code>[a-z]</code> n’est pas <code>[[:lower:]]</code>. La plage <code>a-z</code> désigne un intervalle dans l’ordre de tri de la locale courante, et cet ordre décide seul de son contenu. Mesuré avec GNU grep 3.12 : en <code>fr_FR.UTF-8</code>, <code>[a-z]</code> retient <code>é</code>, <code>è</code>, <code>ç</code> et <code>ü</code>, que l’ordre de tri français classe avec leur lettre de base, mais ni <code>A</code> ni <code>É</code> ; en <code>C.utf8</code>, elle se réduit aux vingt-six lettres sans accent alors que <code>[[:lower:]]</code> y garde les accentuées ; en locale <code>C</code>, les deux formes valent les vingt-six lettres. Autrement dit <code>[a-z]</code> ne désigne pas le même ensemble sur deux machines. Pour un texte français, <code>[[:alpha:]]</code> est la seule forme correcte :</p>
+<pre><code>$ echo &quot;Été 2026&quot; | grep -o &#39;[[:alpha:]]*&#39; | head -1
+Été</code></pre>
+<p>Le résultat ci-dessus a été obtenu en locale <code>C.UTF-8</code>, où les classes POSIX sont déjà conscientes de l’Unicode. En <code>fr_FR.UTF-8</code>, le résultat est le même, <code>Été</code>. C’est en locale <code>C</code> tout court que la ligne se casse : elle affiche <code>t</code>, parce que <code>É</code> n’y est pas une lettre, que la première correspondance est donc vide, et que <code>grep -o</code> saute les correspondances vides jusqu’à trouver la suivante. La locale ne décide pas seulement de l’affichage : elle détermine aussi ce qui compte comme une lettre.</p>
+</blockquote>
+<h3 id="les-quantificateurs-gourmands">Les quantificateurs gourmands</h3>
+<p>Les quantificateurs sont <strong>gourmands</strong> : ils prennent le plus de caractères possible. C’est la source d’erreur la plus fréquente.</p>
+<pre class="code"><code class="langage-bash">echo <span class="st">'&lt;b&gt;gras&lt;/b&gt; et &lt;i&gt;italique&lt;/i&gt;'</span> <span class="sy">|</span> sed -E <span class="st">'s/&lt;.*&gt;//'</span>
+<span class="cm"># résultat :  (vide)</span></code></pre>
+<p><code>&lt;.*&gt;</code> a pris toute la ligne, du premier <code>&lt;</code> au dernier <code>&gt;</code>. Le motif fait exactement ce qu’il dit, mais pas ce qu’on attendait. Deux solutions :</p>
+<pre class="code"><code class="langage-bash">echo <span class="st">'&lt;b&gt;gras&lt;/b&gt; et &lt;i&gt;italique&lt;/i&gt;'</span> <span class="sy">|</span> sed -E <span class="st">'s/&lt;[^&gt;]*&gt;//g'</span>
+<span class="cm"># gras et italique</span>
+echo <span class="st">'&lt;b&gt;gras&lt;/b&gt; et &lt;i&gt;italique&lt;/i&gt;'</span> <span class="sy">|</span> grep -oP <span class="st">'&lt;.*?&gt;'</span> <span class="sy">|</span> head -<span class="nb">2</span>
+<span class="cm"># &lt;b&gt;</span>
+<span class="cm"># &lt;/b&gt;</span></code></pre>
+<p>La première solution, <code>[^&gt;]*</code>, est à privilégier : au lieu de « n’importe quoi », on demande « n’importe quoi sauf le caractère de fin ». Elle fonctionne dans les trois outils. La seconde, <code>*?</code>, est le quantificateur paresseux de PCRE, disponible seulement avec <code>grep -P</code> et dans les langages de programmation.</p>
+<h3 id="ce-quune-expression-régulière-ne-peut-pas-faire">Ce qu’une expression régulière ne peut pas faire</h3>
+<p>Une expression régulière reconnaît un <strong>langage régulier</strong>. Elle ne peut pas compter les niveaux d’imbrication, ce qui demanderait une pile. Elle ne peut donc pas analyser du HTML, du XML, du JSON ni du code source, non par faiblesse des outils, mais pour une raison mathématique. Un motif qui fonctionne sur trois exemples échouera sur la première imbrication qu’on n’a pas testée.</p>
+<p>Dans ce cas, il ne faut pas compliquer le motif, mais changer d’outil :</p>
+<pre class="code"><code class="langage-bash">jq <span class="st">'.items[].nom'</span> donnees<span class="sy">.</span>json        <span class="cm"># JSON : un vrai analyseur</span>
+xmlstarlet sel -t -v <span class="st">'//titre'</span> f<span class="sy">.</span>xml  <span class="cm"># XML</span>
+python3 -c <span class="st">'import csv,sys; …'</span>        <span class="cm"># CSV avec guillemets et virgules</span></code></pre>
+<p>Le CSV est un piège fréquent : un CSV dont les champs contiennent des guillemets et des virgules <strong>ne peut pas être découpé</strong> par <code>cut -d,</code> ni par <code>awk -F,</code>. Le format ressemble à du texte simple, mais il a une grammaire, et cette grammaire n’est pas régulière. Pour du CSV réel, il faut un analyseur : <code>csvtool</code>, <code>mlr</code>, <code>xsv</code>, ou le module <code>csv</code> de Python.</p>
+<p>Enfin, certains motifs peuvent être extrêmement lents. Les moteurs à retour arrière, comme PCRE, peuvent prendre un temps exponentiel sur des motifs à quantificateurs imbriqués. Les moteurs de <code>grep</code> et d’<code>awk</code>, eux, construisent un automate déterministe et restent linéaires, au prix de l’absence d’assertions. C’est pourquoi <code>grep</code> sans <code>-P</code> est à la fois plus limité et plus robuste.</p>
+
+<nav class="livre-nav"><a class="prec" href="partie-2.html">← Partie II — Les outils en ligne de commande</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-05-grep-sed-awk.html">Chapitre 5 — grep, sed et awk →</a></nav>
+</div>{% endraw %}
