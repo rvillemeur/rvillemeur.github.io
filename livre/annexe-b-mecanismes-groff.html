@@ -7,7 +7,7 @@ permalink: /livre/annexe-b-mecanismes-groff.html
 <div class="livre tex2jax_ignore" lang="fr">
 <nav class="livre-nav"><a class="prec" href="annexe-a-emacs.html">← Annexe A — Emacs, un environnement texte à part</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="bibliographie.html">Bibliographie →</a></nav>
 <h1 class="titre-livre page-title">Annexe B — Les mécanismes internes de groff</h1>
-<p>Le chapitre <em>Composer avec groff</em> suffit pour écrire un livre, et le chapitre <em>Groff sous le capot : la machine à mettre en page</em> pour en construire la chaîne de fabrication. Cette annexe s’adresse à qui veut écrire ses propres macros, ou comprendre pourquoi un titre reste seul en bas de page : elle décrit le fonctionnement interne du formateur.</p>
+<p>Le chapitre <em>Composer avec groff</em> suffit pour écrire un livre, et le chapitre <em>La chaîne de composition autour de groff</em> pour le produire de bout en bout. Cette annexe s’adresse à qui veut écrire ses propres macros, ou comprendre pourquoi un titre reste seul en bas de page : elle décrit le fonctionnement interne du formateur.</p>
 <p>Prenons un problème concret. Une note de bas de page doit se placer en bas de la page où se trouve son appel. Mais au moment où l’auteur écrit l’appel, on ne sait pas encore sur quelle page il tombera, ni combien de place prendra la note, ni si une autre note la précède, ni si elle débordera. La mise en page ne se fait donc pas ligne à ligne : il faut mesurer, décider, et parfois revenir en arrière.</p>
 <p>groff s’appuie pour cela sur quatre mécanismes.</p>
 <h2 id="b.1-les-environnements-des-piles-détat-typographique">B.1 Les environnements : des piles d’état typographique</h2>

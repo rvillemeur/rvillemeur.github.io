@@ -1,12 +1,12 @@
 ---
 layout: livre
-title: "Chapitre 11 — Groff sous le capot : la machine à mettre en page"
-permalink: /livre/chapitre-11-machine-mise-en-page.html
+title: "Chapitre 11 — La chaîne de composition autour de groff"
+permalink: /livre/chapitre-11-chaine-composition.html
 ---
 {% raw %}<link rel="stylesheet" href="livre.css">
 <div class="livre tex2jax_ignore" lang="fr">
 <nav class="livre-nav"><a class="prec" href="chapitre-10-composer-groff.html">← Chapitre 10 — Composer avec groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-5.html">Partie V — Un environnement qui évolue →</a></nav>
-<h1 class="titre-livre page-title">Chapitre 11 — Groff sous le capot : la machine à mettre en page</h1>
+<h1 class="titre-livre page-title">Chapitre 11 — La chaîne de composition autour de groff</h1>
 <p>Le chapitre précédent montrait comment se servir de groff. Celui-ci décrit les outils qui l’accompagnent : les préprocesseurs, qui appliquent à la typographie l’idée des tubes, le dessin, la chaîne d’outils qui produit ce livre, et enfin la place de groff parmi les outils de composition de 2026.</p>
 <p>Le fonctionnement interne du formateur (environnements, diversions, trappes, registres d’état) n’est utile qu’à qui écrit ses propres macros ou cherche pourquoi une macro se comporte mal. Il est décrit à part, dans l’annexe <em>Les mécanismes internes de groff</em>.</p>
 <h2 id="les-préprocesseurs-et-les-petits-langages">11.1 Les préprocesseurs et les petits langages</h2>
@@ -27,7 +27,7 @@ box &quot;\fIgtroff\fP(1)&quot;;
 arrow;
 ellipse &quot;PostScript&quot;
 .PE</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-1.svg" alt="" style="width:755px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-chaine-composition-exemple-1.svg" alt="" style="width:755px"></figure>
 <p>Neuf lignes, sans aucune coordonnée. On écrit « une ellipse, puis une flèche, puis une boîte », et <code>pic</code> place les objets les uns après les autres, dimensionne les boîtes selon leur texte et raccorde les flèches.</p>
 <p>Voici sa sortie :</p>
 <pre class="code"><code class="langage-bash">pic pic1<span class="sy">.</span>pic <span class="sy">|</span> grep -E <span class="st">'</span><span class="sp">\\</span><span class="st">D|</span><span class="sp">\\</span><span class="st">h'</span> <span class="sy">|</span> head</code></pre>
@@ -83,25 +83,25 @@ T}
 <pre class="code"><code class="langage-eqn">.EQ
 pi = int from -1 to 1 dx over sqrt {1 - x sup 2}
 .EN</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-2.svg" alt="" style="width:106px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-chaine-composition-exemple-2.svg" alt="" style="width:106px"></figure>
 <pre class="code"><code class="langage-eqn">.EQ
 y = sqrt { {sum from i=1 to N (x sub i - x bar ) sup 2} over {N-1} }
 .EN</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-3.svg" alt="" style="width:156px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-chaine-composition-exemple-3.svg" alt="" style="width:156px"></figure>
 <p>Le vocabulaire : <code>sup</code> et <code>sub</code> pour les exposants et indices, <code>over</code> pour les fractions, <code>sqrt</code>, <code>sum</code>, <code>int</code>, <code>prod</code>, <code>from</code> et <code>to</code> pour les bornes, <code>bar</code>, <code>hat</code>, <code>tilde</code>, <code>vec</code> pour les accents, les accolades pour grouper. Les lettres grecques s’écrivent par leur nom : <code>alpha</code>, <code>phi</code>, <code>Omega</code>.</p>
 <p>Deux fonctions sont indispensables. <code>define</code> crée une abréviation :</p>
 <pre class="code"><code class="langage-eqn">.EQ
 define disc 'b sup 2 - 4ac'
 x = {-b +- sqrt disc} over 2a
 .EN</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-4.svg" alt="" style="width:142px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-chaine-composition-exemple-4.svg" alt="" style="width:142px"></figure>
 <p><code>delim</code> permet d’écrire des formules dans le texte :</p>
 <pre class="code"><code class="langage-eqn">.EQ
 delim $$
 .EN
 .PP
 On a donc $3 alpha + 10 beta = 4p$ dans le corps du texte.</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-5.svg" alt="" style="width:332px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-chaine-composition-exemple-5.svg" alt="" style="width:332px"></figure>
 <p><code>eqn</code> et le formateur doivent viser le même périphérique. Appelé seul, <code>eqn</code> ne dit rien ; l’avertissement vient de troff, par un <code>.tm</code> qu’<code>eqn</code> insère dans son flux, et seulement quand les deux périphériques diffèrent :</p>
 <pre class="code"><code class="langage-bash">eqn formules<span class="sy">.</span>tr <span class="sy">|</span> groff -Tutf<span class="nb">8</span>
 <span class="cm"># warning: eqn should have been given a '-Tutf8' option</span></code></pre>
@@ -114,7 +114,7 @@ box &quot;box&quot;; move; line &quot;line&quot; &quot;&quot;; move; arrow &quot
 move; circle &quot;circle&quot;; move; ellipse &quot;ellipse&quot;;
 move; arc; down; move; &quot;arc&quot;
 .PE</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-6.svg" alt="" style="width:710px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-chaine-composition-exemple-6.svg" alt="" style="width:710px"></figure>
 <p>Les attributs, qui se cumulent. <code>move to</code> ramène le crayon sous la première boîte pour commencer une nouvelle rangée :</p>
 <pre class="code"><code class="langage-pic">.PS
 box width 3 &quot;un texte trop long pour une boîte par défaut&quot;;
@@ -131,7 +131,7 @@ spline right 1 then down .5 left 1 then right 1;
 move;
 line right 1.2 &quot;texte au-dessus du trait&quot; above;
 .PE</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-7.svg" alt="" style="width:519px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-chaine-composition-exemple-7.svg" alt="" style="width:519px"></figure>
 <p>Les directions <code>right</code>, <code>left</code>, <code>up</code> et <code>down</code> orientent la suite du dessin. <code>then</code> enchaîne les segments. <code>at</code>, <code>with</code>, <code>from</code> et <code>to</code> placent un objet par rapport à un objet existant, et les objets ont des points nommés : <code>.n</code>, <code>.s</code>, <code>.e</code>, <code>.w</code>, <code>.nw</code>, <code>.center</code>, ainsi que <code>last box</code>, <code>2nd last []</code>, ou une étiquette posée avec <code>Nom:</code>.</p>
 <p>Ce sont les macros et les boucles qui font de <code>pic</code> un langage, et pas seulement un format. L’exemple suivant dessine un bloc de cavaliers de carte électronique, et vaut d’être lu en entier :</p>
 <pre class="code"><code class="langage-pic">.PS
@@ -165,7 +165,7 @@ for i = 0 to 2 * pi by 0.1 do {
     &quot;:&quot; at (i/2, -1.6 + cos(i)/2);
 };
 .PE</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-8.svg" alt="" style="width:792px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-chaine-composition-exemple-8.svg" alt="" style="width:792px"></figure>
 <p>On y trouve une macro paramétrée, une macro qui en appelle une autre six fois, des blocs composites entre crochets avec leur propre espace de noms, un remplissage calculé à partir d’un argument (<code>box fill (!$1)</code>), des accolades pour dessiner sans déplacer le curseur, et une boucle <code>for</code> qui trace deux sinusoïdes avec des caractères. Le tout en 1982.</p>
 <h3 id="les-autres-préprocesseurs">Les autres préprocesseurs</h3>
 <p><code>refer</code> gère les bibliographies à partir d’une base de données texte. Il est livré avec groff mais pas toujours installé.</p>
