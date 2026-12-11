@@ -5,7 +5,7 @@ permalink: /livre/chapitre-11-composer-groff.html
 ---
 {% raw %}<link rel="stylesheet" href="livre.css">
 <div class="livre tex2jax_ignore" lang="fr">
-<nav class="livre-nav"><a class="prec" href="partie-4.html">← Partie IV — groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-12-machine-mise-en-page.html">Chapitre 12 — La machine à mettre en page →</a></nav>
+<nav class="livre-nav"><a class="prec" href="partie-4.html">← Partie IV — groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-12-machine-mise-en-page.html">Chapitre 12 — Groff sous le capot : la machine à mettre en page →</a></nav>
 <h1 class="titre-livre page-title">Chapitre 11 — Composer avec groff</h1>
 <p>Quand on tape <code>man ls</code>, un programme met la page en forme avant de l’afficher : c’est groff, la version GNU de troff, le formateur de texte écrit aux Bell Labs dans les premières années d’Unix. On le connaît peu en dehors de ce rôle, et pourtant il sait faire bien plus que des pages de manuel. À partir de simples fichiers texte, il compose des rapports, des articles et des livres, pour l’impression comme pour le terminal. C’est avec lui qu’est composé ce livre.</p>
 <p>Ce chapitre montre ce que groff sait produire et d’où il vient, puis comment s’en servir : les commandes de base, les trois niveaux de syntaxe de son langage, les paquets de macros, et l’écriture de ses propres macros.</p>
@@ -421,7 +421,7 @@ Chapitre \n[CHAPITRE].</code></pre>
 .as TITRE &quot; et le terminal sous Linux
 \*[TITRE]</code></pre>
 <p>La requête <code>.af</code> change le format d’affichage d’un registre : <code>.af CHAPITRE i</code> l’affiche en chiffres romains minuscules, <code>A</code> en lettres majuscules. C’est ainsi que les paquets numérotent en romain les pages liminaires.</p>
-<p>groff expose aussi, en lecture seule, des dizaines de registres qui décrivent son propre état : <code>\n[.ll]</code> la longueur de ligne, <code>\n[nl]</code> la position verticale courante, <code>\n[%]</code> le numéro de page. Ce sont eux qui permettent à une macro de prendre des décisions ; la section <em>Sous le capot : la machine à mettre en page</em> leur est consacrée.</p>
+<p>groff expose aussi, en lecture seule, des dizaines de registres qui décrivent son propre état : <code>\n[.ll]</code> la longueur de ligne, <code>\n[nl]</code> la position verticale courante, <code>\n[%]</code> le numéro de page. Ce sont eux qui permettent à une macro de prendre des décisions ; la section <em>Les mécanismes internes de groff</em> leur est consacrée.</p>
 <h2 id="les-paquets-de-macros">11.5 Les paquets de macros</h2>
 <p>Personne n’écrit un livre avec des requêtes. On travaille au niveau 2 : un <em>paquet de macros</em> fournit le vocabulaire du document (titre, paragraphe, liste, note, figure) et se charge de la mise en page.</p>
 <p>Un paquet de macros est un simple fichier de code groff, nommé <code>nom.tmac</code> et rangé dans <code>/usr/share/groff/&lt;version&gt;/tmac/</code>. L’option <code>-mnom</code> le charge. Il n’y a aucune différence de nature entre un paquet livré avec groff et celui que vous écrirez à la section <em>Écrire ses propres macros</em>.</p>
@@ -711,5 +711,5 @@ aplatit les inclusions.</code></pre>
 <p><strong>Préfixer tout ce qui est privé.</strong> <code>mom*illus*w</code> ne risque pas d’entrer en conflit avec un registre de <code>-mom</code> ni avec un autre des nôtres.</p>
 <p>Les paquets livrés avec groff appliquent ces quatre règles à une autre échelle : <code>s.tmac</code> est fait comme <code>style.mom</code>, en plus long.</p>
 
-<nav class="livre-nav"><a class="prec" href="partie-4.html">← Partie IV — groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-12-machine-mise-en-page.html">Chapitre 12 — La machine à mettre en page →</a></nav>
+<nav class="livre-nav"><a class="prec" href="partie-4.html">← Partie IV — groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-12-machine-mise-en-page.html">Chapitre 12 — Groff sous le capot : la machine à mettre en page →</a></nav>
 </div>{% endraw %}

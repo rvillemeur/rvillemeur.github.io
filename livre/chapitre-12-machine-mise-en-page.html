@@ -1,14 +1,14 @@
 ---
 layout: livre
-title: "Chapitre 12 — La machine à mettre en page"
+title: "Chapitre 12 — Groff sous le capot : la machine à mettre en page"
 permalink: /livre/chapitre-12-machine-mise-en-page.html
 ---
 {% raw %}<link rel="stylesheet" href="livre.css">
 <div class="livre tex2jax_ignore" lang="fr">
 <nav class="livre-nav"><a class="prec" href="chapitre-11-composer-groff.html">← Chapitre 11 — Composer avec groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-5.html">Partie V — Un environnement qui évolue →</a></nav>
-<h1 class="titre-livre page-title">Chapitre 12 — La machine à mettre en page</h1>
+<h1 class="titre-livre page-title">Chapitre 12 — Groff sous le capot : la machine à mettre en page</h1>
 <p>Le chapitre précédent montrait comment se servir de groff. Celui-ci regarde comment il fonctionne : groff est une petite machine, avec des registres, un flux, des tampons nommés, des déclenchements liés à la position sur la page, et des procédures. Nous verrons ensuite les préprocesseurs, qui appliquent à la typographie l’idée des tubes, puis la chaîne d’outils qui produit ce livre, et enfin la place de groff parmi les outils de composition de 2026.</p>
-<h2 id="sous-le-capot-la-machine-à-mettre-en-page">12.1 Sous le capot : la machine à mettre en page</h2>
+<h2 id="les-mécanismes-internes-de-groff">12.1 Les mécanismes internes de groff</h2>
 <p>Le chapitre précédent suffit pour écrire un livre. Cette section explique comment cela fonctionne.</p>
 <p>Prenons un problème concret. Une note de bas de page doit se placer en bas de la page où se trouve son appel. Mais au moment où l’auteur écrit l’appel, on ne sait pas encore sur quelle page il tombera, ni combien de place prendra la note, ni si une autre note la précède, ni si elle débordera. La mise en page ne se fait donc pas ligne à ligne : il faut mesurer, décider, et parfois revenir en arrière.</p>
 <p>groff s’appuie pour cela sur quatre mécanismes.</p>
