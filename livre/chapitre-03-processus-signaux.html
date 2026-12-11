@@ -720,6 +720,7 @@ commande_suspecte
 </tbody>
 </table>
 <p>On choisit donc <code>#!/usr/bin/env bash</code> dès qu’on utilise l’une de ces fonctionnalités, et <code>#!/bin/sh</code> seulement quand la portabilité est un objectif, en vérifiant alors le script avec <code>shellcheck -s sh</code>.</p>
+<p>Ces limites sont connues depuis longtemps, et bash ne les a pas corrigées. Il n’a jamais eu à rivaliser avec Python sur le calcul, seulement à lancer Python, <code>awk</code> ou <code>jq</code> quand il le fallait. C’est pourquoi on le trouve encore partout où il s’agit d’enchaîner des programmes : scripts de démarrage, recettes d’intégration continue, <code>Containerfile</code>, et la plupart des commandes qu’un agent logiciel lance sur une machine.</p>
 <h2 id="pour-aller-plus-loin">Pour aller plus loin</h2>
 <p><strong>Références normatives</strong></p>
 <ul>

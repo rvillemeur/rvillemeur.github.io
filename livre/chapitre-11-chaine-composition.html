@@ -7,7 +7,7 @@ permalink: /livre/chapitre-11-chaine-composition.html
 <div class="livre tex2jax_ignore" lang="fr">
 <nav class="livre-nav"><a class="prec" href="chapitre-10-composer-groff.html">← Chapitre 10 — Composer avec groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-5.html">Partie V — Un environnement qui évolue →</a></nav>
 <h1 class="titre-livre page-title">Chapitre 11 — La chaîne de composition autour de groff</h1>
-<p>Le chapitre précédent montrait comment se servir de groff. Celui-ci décrit les outils qui l’accompagnent : les préprocesseurs, qui appliquent à la typographie l’idée des tubes, le dessin, la chaîne d’outils qui produit ce livre, et enfin la place de groff parmi les outils de composition de 2026.</p>
+<p>Une page de ce livre passe par six programmes avant d’arriver dans le PDF : <code>md2mom.pl</code> traduit le Markdown en macros, <code>preconv</code> convertit l’encodage, <code>pic</code> dessine les figures, <code>tbl</code> compose les tableaux, <code>troff</code> met en page et <code>gropdf</code> écrit le fichier. Aucun ne connaît les autres. Ce chapitre décrit ces programmes : les préprocesseurs, qui appliquent à la typographie l’idée des tubes, le dessin, la chaîne d’outils qui produit ce livre, et enfin la place de groff parmi les outils de composition de 2026.</p>
 <p>Le fonctionnement interne du formateur (environnements, diversions, trappes, registres d’état) n’est utile qu’à qui écrit ses propres macros ou cherche pourquoi une macro se comporte mal. Il est décrit à part, dans l’annexe <em>Les mécanismes internes de groff</em>.</p>
 <h2 id="les-préprocesseurs-et-les-petits-langages">11.1 Les préprocesseurs et les petits langages</h2>
 <p>Les préprocesseurs de groff appliquent à la typographie l’idée vue dans la première partie : un programme par tâche, reliés par des tubes.</p>
@@ -177,7 +177,7 @@ for i = 0 to 2 * pi by 0.1 do {
 <pre class="code"><code class="langage-bash">groff -V -s -k -t -e -p -R -mom -Tpdf fichier<span class="sy">.</span>mom
 <span class="cm"># preconv | soelim | refer | pic | tbl | eqn -Tpdf | troff -mom -Tpdf | gropdf</span></code></pre>
 <p>Cette ligne réserve une surprise : <code>preconv</code> passe <strong>avant</strong> <code>soelim</code>. C’est ce qu’indique groff(1) : « A preprocessor unique to GNU roff is preconv(1) […] When used, it is run before any other preprocessors. » Conséquence directe, et pénible à découvrir soi-même : les fichiers inclus par <code>.so</code> ne passent jamais par la conversion d’encodage.</p>
-<p>Le symptôme est déroutant. Un fichier maître qui ne contient que des <code>.so</code> vers les chapitres est converti, puis groff résout lui-même les inclusions, <em>après</em> la conversion. Les chapitres arrivent donc avec leurs octets UTF-8 bruts, et chaque caractère accentué devient deux caractères : <code>é</code>, codé <code>0xC3 0xA9</code>, s’affiche <code>Ã©</code>. La solution consiste à aplatir d’abord, puis à convertir, et c’est pourquoi le Makefile de ce livre appelle lui-même <code>soelim</code> en premier :</p>
+<p>Le symptôme est déroutant. Un fichier maître qui ne contient que des <code>.so</code> vers les chapitres est converti, puis groff résout lui-même les inclusions, <em>après</em> la conversion. Les chapitres arrivent donc avec leurs octets UTF-8 bruts, et chaque caractère accentué devient deux caractères : <code>é</code>, codé <code>0xC3 0xA9</code>, s’affiche <code>Ã©</code>. La solution consiste à aplatir d’abord, puis à convertir, en appelant soi-même <code>soelim</code> en premier :</p>
 <pre class="code"><code class="langage-bash">soelim main<span class="sy">.</span>mom <span class="sy">|</span> preconv -e utf8 <span class="sy">|</span> groff -M <span class="sy">.</span> -mom -Tpdf <span class="sy">&gt;</span> document<span class="sy">.</span>pdf</code></pre>
 <p>Chacun des trois programmes a un rôle distinct. <code>soelim</code> résout les inclusions et ignore tout de l’encodage. <code>preconv</code> convertit l’encodage et ignore tout de la mise en page. <code>groff</code> reçoit un flux aplati et converti, sans savoir d’où vient le texte. Comme aucun étage ne dépend des autres, on peut réparer la chaîne étage par étage.</p>
 <p>On peut observer le problème d’encodage sans construire de document complet, avec un simple tableau contenant un accent :</p>
@@ -280,7 +280,7 @@ groff -k -t -Tutf<span class="nb">8</span> t<span class="sy">.</span>tr         
 <p><strong>Pas de dégradés.</strong> Il n’existe aucun mécanisme natif. On peut contourner le problème de deux façons, dont une seule est recommandable.</p>
 <p>La première consiste à injecter un <em>shading dictionary</em> PostScript, avec des coordonnées en points PostScript, ce qui oblige à calculer la position absolue sur la page. C’est fragile, et limité à <code>-Tps</code>.</p>
 <p>La seconde passe par une image externe : un script, avec Cairo, Python ou Inkscape, produit un PDF contenant le dégradé, que le document inclut :</p>
-<pre class="code"><code>.ILLUSTRATION chapitres/04-groff/assets/degrade.pdf &quot;Dégradé calculé&quot; 120</code></pre>
+<pre class="code"><code>.PDF_IMAGE -C degrade.pdf 340p 120p</code></pre>
 <p>C’est la meilleure solution, pour trois raisons : elle fonctionne avec <code>-Tpdf</code>, elle ne dépend pas de la position de l’image dans la page, et elle reste dans la logique du chapitre. Quand groff ne sait pas faire quelque chose, un autre programme s’en charge, et le résultat entre dans la chaîne sous forme de fichier.</p>
 <p>Le document n’est donc pas produit par groff seul, mais par une chaîne d’outils dont groff est le dernier maillon.</p>
 <h2 id="tout-piloter-depuis-la-ligne-de-commande">11.3 Tout piloter depuis la ligne de commande</h2>
@@ -288,6 +288,10 @@ groff -k -t -Tutf<span class="nb">8</span> t<span class="sy">.</span>tr         
 <h3 id="les-outils-de-la-chaîne">Les outils de la chaîne</h3>
 <p>Pour produire le PDF, la chaîne utilise :</p>
 <table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
 <thead>
 <tr class="header">
 <th>Outil</th>
@@ -296,83 +300,93 @@ groff -k -t -Tutf<span class="nb">8</span> t<span class="sy">.</span>tr         
 </thead>
 <tbody>
 <tr class="odd">
+<td><code>vi</code></td>
+<td>rédaction des chapitres, en Markdown</td>
+</tr>
+<tr class="even">
 <td><code>git</code></td>
 <td>versionnement des sources</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>make</code></td>
 <td>ordonnancement des dépendances</td>
 </tr>
-<tr class="odd">
-<td><code>inotifywait</code></td>
-<td>déclenchement sur modification de fichier</td>
-</tr>
 <tr class="even">
-<td><code>soelim</code></td>
-<td>aplatissement des inclusions</td>
+<td><code>md2mom.pl</code></td>
+<td>traduction du Markdown en macros <code>-mom</code></td>
 </tr>
 <tr class="odd">
 <td><code>preconv</code></td>
 <td>conversion d’encodage</td>
 </tr>
 <tr class="even">
-<td><code>groff</code></td>
-<td>composition</td>
+<td><code>pic</code>, <code>tbl</code></td>
+<td>figures et tableaux</td>
 </tr>
 <tr class="odd">
+<td><code>groff</code>, <code>pdfmom</code></td>
+<td>composition, en deux passes pour la table des matières</td>
+</tr>
+<tr class="even">
 <td><code>gropdf</code></td>
 <td>pilote de sortie PDF</td>
 </tr>
+<tr class="odd">
+<td><code>bibliographie.pl</code></td>
+<td>bibliographie, lue dans une base au format de <code>refer</code></td>
+</tr>
 <tr class="even">
-<td><code>grep</code></td>
-<td>lecture du journal d’avertissements</td>
+<td><code>index.pl</code></td>
+<td>index, à partir des pages que groff écrit dans son journal</td>
 </tr>
 <tr class="odd">
-<td><code>rsvg-convert</code></td>
-<td>conversion des figures SVG en PDF</td>
+<td><code>veuves.pl</code>, <code>pdftotext</code></td>
+<td>repérage des lignes restées seules en haut de page</td>
 </tr>
 <tr class="even">
-<td><code>magick</code></td>
-<td>conversion des images bitmap en EPS</td>
+<td><code>signets.pl</code></td>
+<td>retouche des signets du PDF</td>
 </tr>
 <tr class="odd">
-<td><code>install-font.sh</code></td>
-<td>installation d’une police</td>
+<td><code>fontforge</code>, <code>afmtodit</code></td>
+<td>préparation des polices du code</td>
 </tr>
 <tr class="even">
-<td><code>m4</code></td>
-<td>génération de source, si nécessaire</td>
+<td><code>source-highlight</code></td>
+<td>coloration du code, pour l’édition en couleur</td>
 </tr>
 </tbody>
 </table>
 <p>Aucun de ces programmes ne connaît les autres. Chacun lit des fichiers ou un flux, écrit des fichiers ou un flux, et renvoie un code de retour : il n’en faut pas plus pour les combiner.</p>
-<h3 id="le-makefile">Le <code>Makefile</code></h3>
-<pre class="code"><code class="langage-make"><span class="ty">PDF    =</span> document.pdf
-<span class="ty">SOURCE =</span> main.mom style.mom <span class="sy">\</span>
-         <span class="va">$(</span>wildcard chapitres<span class="sy">/*</span>/index.mom<span class="sy">)</span>
-<span class="ty">ASSETS =</span> <span class="va">$(</span>wildcard chapitres<span class="sy">/*</span>/assets<span class="sy">/*)</span>
+<p>Cinq d’entre eux, les scripts Perl en <code>.pl</code>, ont été écrits pour ce livre. Chacun fait une seule chose, et ils tiennent ensemble en moins de mille cinq cents lignes. Ils ont été écrits avec l’aide d’un modèle de langage, comme le raconte la section <em>Des outils anciens redevenus abordables</em>.</p>
+<h3 id="du-markdown-aux-macros-md2mom.pl">Du Markdown aux macros : <code>md2mom.pl</code></h3>
+<p>groff ne lit pas le Markdown. Le Markdown a pourtant un avantage pour écrire : il se lit tel quel, sans un point en début de ligne tous les trois mots. Le livre est donc rédigé en Markdown, et un script le traduit en <code>-mom</code> au moment de la composition. Un fichier comme celui-ci :</p>
+<pre class="code"><code>## 1.1 Un exemple
 
-<span class="sy">all:</span> <span class="va">$(PDF)</span>
-
-<span class="va">$(PDF)</span><span class="sy">:</span> <span class="va">$(SOURCE)</span> <span class="va">$(ASSETS)</span>
-    soelim main.mom <span class="sy">|</span> preconv -e utf8 <span class="sy">|</span> groff -M <span class="sy">.</span> -mom -Tpdf <span class="sy">&gt;</span> <span class="va">$(PDF)</span> <span class="nb">2</span><span class="sy">&gt;</span>groff.log
-    @<span class="kw">if</span> <span class="sy">[</span> -s groff.log <span class="sy">];</span> <span class="kw">then</span> <span class="sy">\</span>
-      echo <span class="st">&quot;=== Avertissements groff ===&quot;</span> <span class="sy">;</span> cat groff.log <span class="sy">;</span> <span class="kw">fi</span>
-
-<span class="sy">watch:</span>
-    <span class="kw">while</span> inotifywait -e modify <span class="va">$(SOURCE)</span><span class="sy">;</span> <span class="kw">do</span> make<span class="sy">;</span> <span class="kw">done</span>
-
-<span class="sy">clean:</span>
-    rm -f <span class="va">$(PDF)</span> groff.log
-
-<span class="pp">.PHONY:</span> all watch clean</code></pre>
-<p>Ces quatorze lignes méritent qu’on s’y arrête.</p>
-<p>La liste des sources est construite par <code>$(wildcard)</code> : ajouter un chapitre ne demande pas de modifier le <code>Makefile</code>. Les figures sont une dépendance au même titre que le texte, par <code>$(ASSETS)</code> : remplacer un schéma recompile le document.</p>
-<p>La recette est la ligne de commande vue dans la section <em>Les commandes de base</em>, sans modification : le <code>Makefile</code> ne cache pas la commande, il la reprend telle quelle. C’est utile quand la compilation échoue : on peut copier la ligne et la relancer à la main, étage par étage, avec <code>-Z</code> ou un <code>head</code> intercalé.</p>
-<p>Le test <code>[ -s groff.log ]</code> n’affiche le journal que s’il n’est pas vide : c’est la convention Unix du silence en cas de succès.</p>
-<p>La cible <code>watch</code> est une boucle <code>while</code> sur <code>inotifywait</code>, le même schéma que dans la première partie : un programme qui attend un événement, et une boucle shell qui réagit. Il n’y a ni démon, ni configuration, ni service.</p>
+Le shell lit une **ligne**, puis lance `grep`.</code></pre>
+<p>devient, pour l’essentiel :</p>
+<pre class="code"><code>.HEADING 2 &quot;1.1 Un exemple&quot;
+.PP
+Le shell lit une \f[B]ligne\f[R], puis lance \f[CR]grep\f[R].</code></pre>
+<p>Un titre devient <code>.HEADING</code>, un paragraphe <code>.PP</code>, le gras et le code des changements de police. Un tableau devient un bloc <code>.TS</code>/<code>.TE</code> pour <code>tbl</code>, et une image renvoie à sa source <code>pic</code>, que le script insère entre <code>.PS</code> et <code>.PE</code>. Les notes de travail qui accompagnent chaque chapitre dans les sources sont écartées.</p>
+<p>Le script est aussi l’endroit où vivent les décisions de mise en page : paragraphes sans retrait séparés d’une demi-ligne, titres de chapitre soulignés, code en DejaVu Sans Mono de 8 points, blocs de code courts qui ne se coupent pas d’une page à l’autre. Il les écrit en tête du fichier <code>-mom</code> qu’il produit, sous forme de réglages et de quelques macros. Les chapitres, eux, ne contiennent aucune instruction de mise en page.</p>
+<h3 id="le-makefile-et-compose.sh">Le <code>Makefile</code> et <code>compose.sh</code></h3>
+<p>La cible principale du <code>Makefile</code> tient en deux lignes :</p>
+<pre class="code"><code class="langage-make"><span class="sy">livre.pdf:</span> <span class="va">$(LIVRE_DEPS)</span>
+    outils/compose.sh <span class="va">$@</span> <span class="va">$(LIVRE_MD)</span></code></pre>
+<p><code>LIVRE_MD</code> est la liste des fichiers Markdown dans l’ordre de lecture, construite par <code>$(wildcard)</code> : ajouter un chapitre ne demande pas de modifier le <code>Makefile</code>. <code>LIVRE_DEPS</code> ajoute les scripts, la bibliographie et les polices : modifier <code>md2mom.pl</code> recompose le livre.</p>
+<p><code>compose.sh</code> est un script shell d’une centaine de lignes, qui enchaîne les étapes dans l’ordre :</p>
+<ol type="1">
+<li>traduire chaque chapitre avec <code>md2mom.pl</code>, et mettre les résultats bout à bout ;</li>
+<li>composer une première fois sans rien produire (<code>groff -z</code>), pour relever dans le journal les pages où tombent les entrées d’index ;</li>
+<li>écrire l’index avec <code>index.pl</code> et la bibliographie avec <code>bibliographie.pl</code> ;</li>
+<li>composer le livre avec <code>pdfmom</code>, qui fait deux passes pour placer la table des matières ;</li>
+<li>lire le PDF avec <code>pdftotext</code> et demander à <code>veuves.pl</code> si une dernière ligne de paragraphe se retrouve seule en haut d’une page ; si oui, forcer le saut une ligne plus tôt et recommencer à l’étape 2.</li>
+</ol>
+<p>L’étape 5 tourne en général deux ou trois fois. Elle remplace ce que groff ne sait pas faire seul, comme on le verra plus loin avec TeX : revenir sur une page déjà composée.</p>
+<p>Chaque étape lit des fichiers et en écrit, dans le répertoire <code>.livre/</code>. Quand la composition échoue, on peut donc reprendre une étape à la main, sur les fichiers qu’a laissés la précédente, avec <code>-Z</code> ou un <code>head</code> intercalé. Les avertissements de groff vont dans <code>livre.log</code>, qui reste vide quand tout va bien : c’est la convention Unix du silence en cas de succès.</p>
 <h3 id="convertir-les-figures">Convertir les figures</h3>
-<p>Pour une sortie PDF, groff accepte deux formats d’image : EPS et PDF. Ni SVG, ni PNG, ni JPEG. Ce n’est pas un oubli, mais une conséquence de l’architecture : <code>gropdf</code> incorpore l’image telle quelle, et ne contient aucun décodeur.</p>
+<p>Les figures de ce livre sont toutes décrites en <code>pic</code>, et n’ont pas besoin de conversion. Une photographie ou un schéma venu d’ailleurs en a besoin : pour une sortie PDF, groff accepte deux formats d’image : EPS et PDF. Ni SVG, ni PNG, ni JPEG. Ce n’est pas un oubli, mais une conséquence de l’architecture : <code>gropdf</code> incorpore l’image telle quelle, et ne contient aucun décodeur.</p>
 <p>Il faut donc une étape de conversion, qui se fait en ligne de commande comme le reste :</p>
 <pre class="code"><code class="langage-bash"><span class="cm"># SVG vers PDF, pour les schémas vectoriels</span>
 rsvg-convert -f pdf -o chapitres<span class="sy">/</span><span class="nb">03</span>-terminal/assets/pty<span class="sy">.</span>pdf <span class="sy">\</span>
@@ -391,10 +405,9 @@ magick adm3a<span class="sy">.</span>png eps3<span class="sy">:</span>chapitres<
     rsvg-convert -f pdf -o <span class="va">$@</span> <span class="va">$&lt;</span></code></pre>
 <p>La dépendance des figures dans la cible principale fait le reste.</p>
 <h3 id="installer-une-police">Installer une police</h3>
-<p>Pour installer une police TrueType ou OpenType, il faut générer les tables de largeurs dont le formateur a besoin : c’est le fichier de description, hérité de 1973, qui rend la mise en page indépendante du périphérique. Peter Schaffter, l’auteur de <code>-mom</code>, distribue pour cela un script shell, <code>install-font.sh</code>.</p>
-<pre class="code"><code class="langage-bash"><span class="sy">.</span>/install-font<span class="sy">.</span>sh -F Libertinus LibertinusSerif-Regular<span class="sy">.</span>otf</code></pre>
-<p>Le script appelle <code>fontforge</code> pour convertir en Type42 et Type1, génère la police groff, la range dans <code>site-font/devps/</code>, l’inscrit dans le fichier <code>download</code>, et la rend disponible à <code>gropdf</code>.</p>
-<p>Dans ce système de composition qu’on dit archaïque, l’installation d’une police est donc un script bash de sept cents lignes qui enchaîne des programmes existants, sans format d’extension, sans API, sans service. On peut le lire, le modifier, et comprendre ce qu’il fait.</p>
+<p>Pour utiliser une police TrueType ou OpenType, il faut générer les tables de largeurs dont le formateur a besoin : c’est le fichier de description, hérité de 1973, qui rend la mise en page indépendante du périphérique.</p>
+<p>Ce livre en a eu besoin pour le code. Les polices de base du PDF n’ont pas les traits de boîte (<code>├─┐</code>) des arborescences et des tableaux dessinés, et le code est donc composé en DejaVu Sans Mono. Le script <code>polices.sh</code> du livre prépare cette police en trois commandes : <code>fc-match</code> trouve le fichier TrueType installé sur le système, <code>fontforge</code> le convertit en Type 1, et <code>afmtodit</code>, livré avec groff, écrit la description de la police. Le résultat va dans un répertoire <code>polices/</code> que l’option <code>-F</code> désigne à groff. Peter Schaffter, l’auteur de <code>-mom</code>, distribue un script plus complet, <code>install-font.sh</code>, qui fait le même travail pour une famille entière.</p>
+<p>Dans ce système de composition qu’on dit archaïque, l’installation d’une police est donc un script shell qui enchaîne des programmes existants, sans format d’extension, sans API, sans service. On peut le lire, le modifier, et comprendre ce qu’il fait.</p>
 <h3 id="générer-du-contenu-depuis-le-shell">Générer du contenu depuis le shell</h3>
 <p>Comme un document groff est du texte, n’importe quel programme peut en produire, ce qui ouvre beaucoup de possibilités.</p>
 <p>Un tableau construit depuis un fichier de données :</p>
@@ -494,10 +507,10 @@ REPETE(<span class="kw">decr</span>(<span class="va">$1</span>), [[<span class="
 <li>Un <code>$1</code> dans un exemple de shell sera pris pour un argument de macro <code>m4</code> s’il apparaît dans le corps d’une macro. Il faut le citer ou l’échapper.</li>
 <li><code>include()</code> n’est pas <code>.so</code> : <code>include()</code> développe les macros <code>m4</code> du fichier inclus, alors que <code>.so</code> se contente de l’insérer pour groff. Les deux peuvent coexister dans une même chaîne, et il faut choisir à chaque inclusion.</li>
 </ol>
-<p>Ce livre n’utilise pas <code>m4</code> : <code>.so</code> et <code>-mom</code> suffisent, et chaque couche supplémentaire est une couche de plus à déboguer. Mais la question se pose dès qu’un document doit exister en plusieurs éditions à partir d’une seule source, ou qu’une partie de son contenu est répétitive et structurée. <code>m4</code> est installé sur toutes les machines Unix, n’a aucune dépendance, et ne sait rien de groff, ce qui permet justement de l’utiliser avec lui.</p>
+<p>Ce livre n’utilise pas <code>m4</code>. Ses éditions en noir et blanc et en couleur viennent pourtant d’une seule source : <code>md2mom.pl</code> lit une variable d’environnement et choisit les figures et la police du code en conséquence. Chaque couche supplémentaire est une couche de plus à déboguer, et <code>m4</code> n’aurait rien ajouté ici. La question se pose pourtant dès qu’un document doit exister en plusieurs éditions à partir d’une seule source, ou qu’une partie de son contenu est répétitive et structurée. <code>m4</code> est installé sur toutes les machines Unix, n’a aucune dépendance, et ne sait rien de groff, ce qui permet justement de l’utiliser avec lui.</p>
 <h3 id="pas-dapplication-de-publication">Pas d’application de publication</h3>
-<p>Reprenons le tableau du début de la section : douze programmes, dont aucun n’a été écrit pour ce livre ni ne connaît les onze autres, produisent ensemble un ouvrage composé.</p>
-<p>Aucune application de publication ne figure dans cette liste. Il n’y a pas de projet, pas de base de données de document, pas de format de sauvegarde, pas de version de fichier à migrer : seulement des fichiers texte, un <code>Makefile</code> de quatorze lignes, et des programmes qui lisent et écrivent des flux.</p>
+<p>Reprenons le tableau du début de la section : une quinzaine de programmes, dont aucun ne connaît les autres, produisent ensemble un ouvrage composé. Ceux qui manquaient ont été écrits pour l’occasion, chacun pour une seule tâche.</p>
+<p>Aucune application de publication ne figure dans cette liste. Il n’y a pas de projet, pas de base de données de document, pas de format de sauvegarde, pas de version de fichier à migrer : seulement des fichiers texte, un <code>Makefile</code>, un script shell, et des programmes qui lisent et écrivent des flux.</p>
 <h2 id="les-limites-de-groff-et-les-autres-outils">11.4 Les limites de groff et les autres outils</h2>
 <p>groff a des limites, et d’autres outils les traitent mieux.</p>
 <h3 id="groff-et-tex">groff et TeX</h3>

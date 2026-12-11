@@ -7,7 +7,7 @@ permalink: /livre/chapitre-08-tty.html
 <div class="livre tex2jax_ignore" lang="fr">
 <nav class="livre-nav"><a class="prec" href="partie-3.html">← Partie III — Le terminal</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-09-codes-tui.html">Chapitre 9 — Codes de contrôle et interfaces texte →</a></nav>
 <h1 class="titre-livre page-title">Chapitre 8 — Du télétype au pseudo-terminal</h1>
-<p>Ce chapitre commence par l’histoire, qui seule explique la forme actuelle du terminal. Il décrit ensuite la pile du noyau, faite de trois couches sous un seul nom, les trois façons d’obtenir un tty sous Linux, et ce que cette pile ajoute aux octets : les sessions, les groupes de processus, les signaux.</p>
+<p>On appuie sur <code>Ctrl-C</code>, et la commande en cours s’arrête. Entre la touche et l’arrêt, l’octet <code>0x03</code> a traversé l’émulateur de terminal, un pseudo-terminal, puis un module du noyau qui l’a reconnu et a envoyé un signal à tout un groupe de processus. Ce trajet a été fixé pour des téléimprimeurs, et c’est par cette histoire que commence le chapitre. Il décrit ensuite la pile du noyau, faite de trois couches sous un seul nom, les trois façons d’obtenir un tty sous Linux, et ce que cette pile ajoute aux octets : les sessions, les groupes de processus, les signaux.</p>
 <h2 id="le-télétype-et-lorigine-du-terminal">8.1 Le télétype et l’origine du terminal</h2>
 <h3 id="le-ticker-de-bourse-de-1869">Le <em>ticker</em> de bourse de 1869</h3>
 <p>L’ancêtre du terminal n’est pas un ordinateur, mais le <em>ticker</em> de bourse de 1869 : une machine électromécanique faite d’une machine à écrire, d’une longue paire de fils et d’une imprimante à bande de papier. Il servait à distribuer les cours de la bourse à distance, en temps réel.</p>
@@ -359,6 +359,7 @@ sudo systemctl restart kmsconvt@tty3</code></pre>
 <li>Avec <code>fg</code>, le shell procède dans le bon ordre : il <strong>restaure d’abord</strong> la configuration de discipline de ligne qu’il avait mise de côté, puis il fait du job le groupe de premier plan, puis il envoie <code>SIGCONT</code> au groupe. Le redessin réussit, parce que cette fois l’éditeur est bien au premier plan.</li>
 </ol>
 <p>Cet enchaînement illustre la remarque faite plus haut : le pilote tty est passif. Rien dans ces cinq étapes n’est décidé par le noyau. Le shell sauvegarde, restaure, s’installe, signale ; l’éditeur intercepte, range, s’arrête, redessine. Le noyau ne fait que transporter les octets et produire les signaux qu’on lui demande.</p>
+<p>Cette organisation est celle des premiers Unix, et un noyau Linux de 2026 la garde presque telle quelle ; le passage des consoles à <code>kmscon</code> n’y change rien. Reste à voir ce que les programmes écrivent dans ce flux d’octets pour placer le texte à l’écran au lieu de l’empiler : c’est le sujet du chapitre suivant.</p>
 
 <nav class="livre-nav"><a class="prec" href="partie-3.html">← Partie III — Le terminal</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-09-codes-tui.html">Chapitre 9 — Codes de contrôle et interfaces texte →</a></nav>
 </div>{% endraw %}

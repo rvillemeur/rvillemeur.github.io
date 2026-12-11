@@ -947,6 +947,7 @@ find <span class="sy">.</span> -name <span class="sy">*.</span>log         <span
 <p>Un outil détecte automatiquement la plupart des pièges décrits dans cette section :</p>
 <pre class="code"><code class="langage-bash">shellcheck monscript<span class="sy">.</span>sh</code></pre>
 <p><code>shellcheck</code> repère les variables non protégées, les <code>$*</code> dangereux, les comparaisons incorrectes, les redirections suspectes et quelques dizaines d’autres pièges. On peut le lancer à chaque modification d’un script, comme un compilateur, ou l’intégrer à l’éditeur.</p>
+<p>Les règles d’expansion décrites dans ce chapitre viennent pour l’essentiel du shell Bourne de 1977, et elles n’ont pas changé : trop de scripts en dépendent. Ce qui a changé, ce sont les outils qui aident à les respecter. <code>shellcheck</code>, écrit en 2012, tourne aujourd’hui dans les éditeurs et dans les chaînes d’intégration continue, et il relit aussi bien un script écrit à la main qu’une commande proposée par un modèle de langage.</p>
 
 <nav class="livre-nav"><a class="prec" href="partie-1.html">← Partie I — Le shell</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-02-redirections-tubes.html">Chapitre 2 — Redirections et tubes →</a></nav>
 </div>{% endraw %}

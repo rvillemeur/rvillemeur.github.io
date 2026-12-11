@@ -28,19 +28,18 @@ permalink: /livre/chapitre-10-composer-groff.html
 </ul>
 <p>Ce dernier point est le plus important. Pour groff, une page de manuel et un livre imprimé sont le même genre d’objet. La source ne décrit pas une apparence mais une structure, et c’est le périphérique de sortie qui décide de l’apparence : c’est la séparation du contenu et du rendu, menée jusqu’au bout.</p>
 <h3 id="un-livre-composé-avec-groff">Un livre composé avec groff</h3>
-<p>Ce livre est composé avec groff, avec le paquet de macros <code>-mom</code> et une sortie PDF. Sa source est une arborescence de fichiers texte :</p>
-<pre class="code"><code>main.mom                       ← fichier maître : métadonnées, appels .so
-style.mom                      ← mise en page, macros maison
-chapitres/00-avant-propos/     ← avant-propos
-chapitres/01-bash/             ← ouverture de partie + trois chapitres
-chapitres/02-outils/           ← ouverture de partie + quatre chapitres
-chapitres/03-terminal/         ← ouverture de partie + trois chapitres
-chapitres/04-groff/            ← ouverture de partie + deux chapitres
-chapitres/05-evolution/        ← ouverture de partie + deux chapitres
-chapitres/99-conclusion/       ← conclusion, hors partie</code></pre>
-<p>La commande qui produit le PDF tient sur une ligne :</p>
-<pre class="code"><code class="langage-bash">soelim main<span class="sy">.</span>mom <span class="sy">|</span> preconv -e utf8 <span class="sy">|</span> groff -M <span class="sy">.</span> -mom -Tpdf <span class="sy">&gt;</span> document<span class="sy">.</span>pdf <span class="nb">2</span><span class="sy">&gt;</span>groff<span class="sy">.</span>log</code></pre>
-<p>Trois programmes reliés par des tubes, une redirection pour le résultat, une autre pour le journal. Rien dans cette ligne n’est propre à l’édition : c’est la forme habituelle d’un traitement Unix, décrite dans la première partie.</p>
+<p>Ce livre est composé avec groff, avec le paquet de macros <code>-mom</code> et une sortie PDF. Il n’est pourtant pas écrit en langage groff : chaque chapitre est un fichier Markdown, rédigé avec vi dans un terminal, et un script Perl, <code>md2mom.pl</code>, le traduit en macros <code>-mom</code>. La source est une arborescence de fichiers texte :</p>
+<pre class="code"><code>chapitres/00-avant-propos/avant-propos.md   ← un fichier Markdown par chapitre
+chapitres/01-bash/partie-1.md               ← la page d'ouverture d'une partie
+chapitres/01-bash/assets/*.pic              ← les figures, décrites en pic
+bibliographie.ref                           ← la bibliographie, au format de refer
+outils/md2mom.pl                            ← Markdown vers macros -mom
+outils/compose.sh                           ← assemble et compose le livre entier
+Makefile                                    ← make livre</code></pre>
+<p>Pour un seul chapitre, une commande suffit :</p>
+<pre class="code"><code class="langage-bash">outils/md2mom<span class="sy">.</span>pl chapitres<span class="sy">/</span><span class="nb">99</span>-conclusion/conclusion<span class="sy">.</span>md <span class="sy">\</span>
+    <span class="sy">|</span> preconv -e utf8 <span class="sy">|</span> groff -mom -p -t -Tpdf <span class="sy">&gt;</span> conclusion<span class="sy">.</span>pdf</code></pre>
+<p>Trois programmes reliés par des tubes et une redirection pour le résultat. Rien dans cette ligne n’est propre à l’édition : c’est la forme habituelle d’un traitement Unix, décrite dans la première partie. Le livre entier s’obtient par <code>make livre</code>, qui ajoute à cette ligne la table des matières, l’index et la bibliographie. La section <em>Tout piloter depuis la ligne de commande</em>, au chapitre suivant, décrit cette chaîne.</p>
 <p>Tout ce que ce chapitre dit de groff peut donc se vérifier en compilant le livre.</p>
 <h3 id="ce-que-groff-ne-fait-pas">Ce que groff ne fait pas</h3>
 <p>groff a aussi des manques, qu’il vaut mieux connaître dès le départ.</p>
@@ -486,10 +485,10 @@ Une note de bas de page, qui se place et se numérote seule.
 <p>Enfin, et c’est souvent ce qui décide, sa documentation. <code>-mom</code> est accompagné d’un manuel HTML complet et d’un PDF de plusieurs centaines de pages, rédigés par son auteur, avec des exemples qui compilent. C’est rare pour un paquet de macros groff.</p>
 <p>Une macro de <code>-mom</code> est à connaître dès le début, car elle détermine tout le reste : <code>.PRINTSTYLE</code>. En <code>TYPESET</code>, <code>-mom</code> compose pour l’impression, avec des polices proportionnelles, la justification et des corps variables. En <code>TYPEWRITE</code>, il compose en chasse fixe et en double interligne, comme un manuscrit tapé à la machine. La même source produit les deux : la séparation du contenu et du rendu tient ici en une macro.</p>
 <h3 id="les-défauts-de--mom">Les défauts de <code>-mom</code></h3>
-<p><code>-mom</code> a aussi ses défauts, et le fichier <code>main.mom</code> de ce livre en garde la trace dans ses commentaires. En voici deux.</p>
-<p>La macro <code>.DATE</code> ne fonctionne pas avec <code>DOCTYPE DEFAULT</code> dans <code>-mom</code> 1.23.0 : elle est prévue pour <code>DOCTYPE LETTER</code>, et son appel ouvre la diversion <code>LETTERHEAD1</code> sans la refermer, ce qui avale tout le document. On obtient un PDF vide, sans message d’erreur. Le projet contourne le problème en omettant la date de l’en-tête et en l’écrivant à la main dans l’avant-propos.</p>
-<p>Une page de titre séparée demande <code>DOCTYPE CHAPTER</code> ou <code>NAMED</code>, ce qui impose de restructurer chaque fichier de chapitre. Le compromis retenu est l’en-tête automatique en haut de la première page.</p>
-<p>Ces deux décisions sont expliquées en commentaire dans la source, à l’endroit exact où elles s’appliquent. La méthode vaut au-delà de groff : quand un outil impose un compromis, le commentaire se place là où quelqu’un se posera la question, et non dans un fichier de notes séparé.</p>
+<p><code>-mom</code> a aussi ses défauts, et la composition de ce livre en a rencontré plusieurs. En voici deux.</p>
+<p>La macro <code>.DATE</code> ne fonctionne pas avec <code>DOCTYPE DEFAULT</code> dans <code>-mom</code> 1.23.0 : elle est prévue pour <code>DOCTYPE LETTER</code>, et son appel ouvre la diversion <code>LETTERHEAD1</code> sans la refermer, ce qui avale tout le document. On obtient un PDF vide, sans message d’erreur.</p>
+<p><code>-mom</code> ne sait pas souligner un titre qui tient sur deux lignes : le filet barre la seconde ligne au lieu de passer dessous. Les titres de chapitre de ce livre sont soulignés, et les plus longs ont donc demandé une petite macro de plus, qui mesure la plus longue des deux lignes et trace le filet elle-même.</p>
+<p>Ces contournements sont expliqués en commentaire dans la source, à l’endroit exact où ils s’appliquent. La méthode vaut au-delà de groff : quand un outil impose un compromis, le commentaire se place là où quelqu’un se posera la question, et non dans un fichier de notes séparé.</p>
 <h3 id="lire-le-code-des-paquets">Lire le code des paquets</h3>
 <p>Pour comprendre un paquet, le mieux est de lire son code. Les sources sont là :</p>
 <pre class="code"><code class="langage-bash">ls /usr/share/groff<span class="sy">/</span><span class="nb">1.23</span><span class="sy">.</span><span class="nb">0</span>/tmac<span class="sy">/</span>

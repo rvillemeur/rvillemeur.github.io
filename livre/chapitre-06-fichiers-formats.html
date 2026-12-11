@@ -1,12 +1,12 @@
 ---
 layout: livre
-title: "Chapitre 6 — Fichiers, formats et objets"
+title: "Chapitre 6 — Fichiers et formats"
 permalink: /livre/chapitre-06-fichiers-formats.html
 ---
 {% raw %}<link rel="stylesheet" href="livre.css">
 <div class="livre tex2jax_ignore" lang="fr">
 <nav class="livre-nav"><a class="prec" href="chapitre-05-grep-sed-awk.html">← Chapitre 5 — grep, sed et awk</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-07-piloter-systeme.html">Chapitre 7 — Piloter le système →</a></nav>
-<h1 class="titre-livre page-title">Chapitre 6 — Fichiers, formats et objets</h1>
+<h1 class="titre-livre page-title">Chapitre 6 — Fichiers et formats</h1>
 <p>Tout n’est pas du texte : il y a aussi des fichiers à trouver, des archives, des binaires, et des données structurées (JSON, CSV, YAML) qui demandent un vrai analyseur.</p>
 <h2 id="fichiers-archives-et-binaires">6.1 Fichiers, archives et binaires</h2>
 <p>Le texte est rangé dans des fichiers, qu’il faut trouver, comparer, archiver, et parfois inspecter alors qu’ils ne contiennent pas de texte du tout.</p>
@@ -196,6 +196,7 @@ sys | get host.name</code></pre>
 <blockquote>
 <p><strong>Note.</strong> <code>mlr --icsv join …</code> produit du DKVP, et non du CSV : <code>--icsv</code> ne fixe que le format d’entrée. Pour obtenir du CSV en sortie, il faut <code>--c2c</code> ou <code>--ocsv</code>.</p>
 </blockquote>
+<p>Ces outils récents n’ont rien remplacé : <code>jq</code> et Miller lisent l’entrée standard, écrivent sur la sortie standard, et prennent place dans un pipeline à côté de <code>sort</code> et d’<code>awk</code>. Le chapitre suivant montre que cette même ligne de commande suffit pour piloter le reste du système.</p>
 
 <nav class="livre-nav"><a class="prec" href="chapitre-05-grep-sed-awk.html">← Chapitre 5 — grep, sed et awk</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-07-piloter-systeme.html">Chapitre 7 — Piloter le système →</a></nav>
 </div>{% endraw %}

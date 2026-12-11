@@ -5,7 +5,7 @@ permalink: /livre/chapitre-07-piloter-systeme.html
 ---
 {% raw %}<link rel="stylesheet" href="livre.css">
 <div class="livre tex2jax_ignore" lang="fr">
-<nav class="livre-nav"><a class="prec" href="chapitre-06-fichiers-formats.html">← Chapitre 6 — Fichiers, formats et objets</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-3.html">Partie III — Le terminal →</a></nav>
+<nav class="livre-nav"><a class="prec" href="chapitre-06-fichiers-formats.html">← Chapitre 6 — Fichiers et formats</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-3.html">Partie III — Le terminal →</a></nav>
 <h1 class="titre-livre page-title">Chapitre 7 — Piloter le système</h1>
 <p>Les chapitres précédents ont montré que le texte, malgré son dénuement, suffit à extraire et à transformer de l’information. Ce chapitre va plus loin : <strong>tout ce qu’une machine Linux sait faire est accessible depuis la ligne de commande</strong>, des périphériques au réseau, du son au bureau graphique, jusqu’à la création d’environnements isolés.</p>
 <p>Cela tient à l’architecture du système, pour deux raisons.</p>
@@ -236,7 +236,7 @@ ip addr add <span class="nb">198.51</span><span class="sy">.</span><span class="
 ip route add default via <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.1</span>   <span class="cm"># passerelle par défaut</span>
 ip netns list                       <span class="cm"># les espaces de noms réseau</span></code></pre>
 <p><code>ip route get</code>, peu connue, répond directement à « pourquoi ce paquet ne part-il pas ? » : elle donne l’interface, l’adresse source choisie et la passerelle pour une destination donnée.</p>
-<p>L’option <code>-j</code> produit du JSON, que l’on traite comme dans le chapitre <em>Fichiers, formats et objets</em> :</p>
+<p>L’option <code>-j</code> produit du JSON, que l’on traite comme dans le chapitre <em>Fichiers et formats</em> :</p>
 <pre class="code"><code class="langage-bash">ip -j addr <span class="sy">|</span> jq -r <span class="st">'.[] | &quot;</span><span class="sp">\(</span><span class="st">.ifname) </span><span class="sp">\(</span><span class="st">.addr_info[0].local // &quot;—&quot;)&quot;'</span>
 ip -j route <span class="sy">|</span> jq -r <span class="st">'.[] | select(.dst==&quot;default&quot;) | .gateway'</span></code></pre>
 <h3 id="les-sockets-avec-ss">Les sockets avec <code>ss</code></h3>
@@ -610,7 +610,7 @@ podman generate systemd --new --name web       <span class="cm"># produire une u
 <pre class="code"><code class="langage-bash">podman inspect web <span class="sy">|</span> jq -r <span class="st">'.[0].NetworkSettings.IPAddress'</span>
 podman ps --format json <span class="sy">|</span> jq -r <span class="st">'.[] | &quot;</span><span class="sp">\(</span><span class="st">.Names[0]) </span><span class="sp">\(</span><span class="st">.State)&quot;'</span>
 podman ps --format <span class="st">'{{.Names}} {{.Status}}'</span>     <span class="cm"># ou le format intégré</span></code></pre>
-<p>Les commandes récentes ont presque toutes une option <code>--format json</code> : la sortie lisible par un humain reste la sortie par défaut, et une sortie structurée est disponible pour les programmes, comme le décrit le chapitre <em>Fichiers, formats et objets</em>.</p>
+<p>Les commandes récentes ont presque toutes une option <code>--format json</code> : la sortie lisible par un humain reste la sortie par défaut, et une sortie structurée est disponible pour les programmes, comme le décrit le chapitre <em>Fichiers et formats</em>.</p>
 <h3 id="construire-une-image">Construire une image</h3>
 <p>Le fichier de construction s’appelle <code>Containerfile</code>, ou <code>Dockerfile</code> : les deux noms sont reconnus. C’est une suite d’instructions, et chacune produit une couche du système de fichiers de l’image.</p>
 <pre class="code"><code class="langage-dockerfile">FROM fedora:43
@@ -727,11 +727,11 @@ podman run -it --rm <span class="sy">\</span>
 <p>Ces outils ont en commun des programmes petits, une interface commune, aucun accès réservé, et une compatibilité qui se compte en décennies. Un choix fait en 1973, faire circuler des octets plutôt que des structures, permet encore des usages que ses auteurs n’avaient pas imaginés : <code>jq</code>, <code>podman</code> et <code>wpctl</code> s’y branchent comme les outils d’origine.</p>
 <h2 id="pour-aller-plus-loin">Pour aller plus loin</h2>
 <p><strong>Les outils de texte.</strong> <em>The AWK Programming Language</em>, d’Aho, Weinberger et Kernighan, deuxième édition en 2023 : soixante pages pour tout <code>awk</code>, par ses auteurs : un modèle de livre technique court. <em>sed &amp; awk</em> de Dougherty et Robbins, chez O’Reilly, pour le détail de <code>sed</code>. <em>Mastering Regular Expressions</em> de Jeffrey Friedl pour les expressions régulières, y compris les moteurs et leurs performances. Les manuels GNU de <code>grep</code>, <code>sed</code> et <code>gawk</code> sont complets et bien écrits : <code>info gawk</code> en particulier.</p>
-<p><strong>La ligne de commande en général.</strong> <em>The Linux Command Line</em> de William Shotts, libre et régulièrement mis à jour, est la meilleure introduction d’ensemble ; une copie est dans les références de ce livre. <em>Classic Shell Scripting</em> de Robbins et Beebe pour l’écriture de scripts portables. <em>The Art of Unix Programming</em> d’Eric Raymond pour la philosophie, à lire avec un peu de recul critique.</p>
+<p><strong>La ligne de commande en général.</strong> <em>The Linux Command Line</em> de William Shotts, libre et régulièrement mis à jour, est la meilleure introduction d’ensemble. <em>Classic Shell Scripting</em> de Robbins et Beebe pour l’écriture de scripts portables. <em>The Art of Unix Programming</em> d’Eric Raymond pour la philosophie, à lire avec un peu de recul critique.</p>
 <p><strong>Les formats structurés.</strong> Le manuel de <code>jq</code> (<code>jqlang.github.io/jq</code>), celui de Miller (<code>miller.readthedocs.io</code>), et le livre de Nushell (<code>nushell.sh/book</code>) pour l’approche par tables typées.</p>
 <p><strong>Le système.</strong> La documentation de <code>systemd</code> sur <code>freedesktop.org/software/systemd</code>, la spécification D-Bus sur <code>dbus.freedesktop.org/doc/dbus-specification.html</code>, et le tutoriel D-Bus sur la même adresse. <code>man 7 namespaces</code> et <code>man 7 cgroups</code> pour les mécanismes d’isolation, qui sont parmi les pages de manuel les mieux écrites du système.</p>
 <p><strong>Les conteneurs.</strong> La documentation de Podman (<code>docs.podman.io/en/stable/Commands.html</code>), celle de Docker (<code>docs.docker.com/reference/cli/docker/</code>) qui éclaire parfois les subtilités des commandes de Podman, la spécification des conteneurs de développement sur <code>containers.dev</code>, et <code>langserver.org</code> pour choisir un serveur de langage.</p>
 <p><strong>La gestion de versions.</strong> <em>Pro Git</em> de Scott Chacon, libre sur <code>git-scm.com/book/fr</code>, en français.</p>
 
-<nav class="livre-nav"><a class="prec" href="chapitre-06-fichiers-formats.html">← Chapitre 6 — Fichiers, formats et objets</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-3.html">Partie III — Le terminal →</a></nav>
+<nav class="livre-nav"><a class="prec" href="chapitre-06-fichiers-formats.html">← Chapitre 6 — Fichiers et formats</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-3.html">Partie III — Le terminal →</a></nav>
 </div>{% endraw %}

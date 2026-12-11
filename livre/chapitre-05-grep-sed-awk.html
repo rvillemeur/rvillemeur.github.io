@@ -5,7 +5,7 @@ permalink: /livre/chapitre-05-grep-sed-awk.html
 ---
 {% raw %}<link rel="stylesheet" href="livre.css">
 <div class="livre tex2jax_ignore" lang="fr">
-<nav class="livre-nav"><a class="prec" href="chapitre-04-texte-interface.html">← Chapitre 4 — Le texte, les filtres et les motifs</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-06-fichiers-formats.html">Chapitre 6 — Fichiers, formats et objets →</a></nav>
+<nav class="livre-nav"><a class="prec" href="chapitre-04-texte-interface.html">← Chapitre 4 — Le texte, les filtres et les motifs</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-06-fichiers-formats.html">Chapitre 6 — Fichiers et formats →</a></nav>
 <h1 class="titre-livre page-title">Chapitre 5 — grep, sed et awk</h1>
 <p>Trois outils font l’essentiel du travail sur le texte, et chacun a son rôle : <code>grep</code> choisit les lignes à garder, <code>sed</code> les modifie, <code>awk</code> les découpe en champs pour calculer dessus. Chacun est un petit langage, et chacun a des limites qu’il vaut mieux connaître.</p>
 <h2 id="garder-ou-jeter-des-lignes-grep">5.1 Garder ou jeter des lignes : <code>grep</code></h2>
@@ -716,6 +716,7 @@ awk -F<span class="st">';'</span> <span class="st">'NR==FNR {lib[$1]=$2; next} {
 <li>il faut lire un format comme JSON, XML ou YAML, qui demande un analyseur et non un simple découpage. Le CSV avec guillemets fait exception depuis que <code>gawk --csv</code> sait le lire.</li>
 </ul>
 <p>Dans ces trois cas, Python ou Perl sont plus lisibles et plus faciles à maintenir. Mais le seuil est plus haut qu’on ne le croit : bien des scripts Python d’une centaine de lignes pourraient s’écrire en dix lignes d’<code>awk</code>.</p>
+<p><code>grep</code>, <code>sed</code> et <code>awk</code> datent tous trois des années soixante-dix, et ils évoluent encore : <code>sed -E</code> est entré dans POSIX en 2024, <code>awk</code> lit le CSV et l’UTF-8 depuis 2023, et <code>ripgrep</code> a repris l’idée de <code>grep</code> pour les arborescences de code. Le chapitre suivant quitte les lignes de texte pour les fichiers eux-mêmes, et pour les formats qui demandent un vrai analyseur.</p>
 
-<nav class="livre-nav"><a class="prec" href="chapitre-04-texte-interface.html">← Chapitre 4 — Le texte, les filtres et les motifs</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-06-fichiers-formats.html">Chapitre 6 — Fichiers, formats et objets →</a></nav>
+<nav class="livre-nav"><a class="prec" href="chapitre-04-texte-interface.html">← Chapitre 4 — Le texte, les filtres et les motifs</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-06-fichiers-formats.html">Chapitre 6 — Fichiers et formats →</a></nav>
 </div>{% endraw %}
