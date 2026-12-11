@@ -7,7 +7,7 @@ permalink: /livre/annexe-b-mecanismes-groff.html
 <div class="livre tex2jax_ignore" lang="fr">
 <nav class="livre-nav"><a class="prec" href="annexe-a-emacs.html">← Annexe A — Emacs, un environnement texte à part</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="bibliographie.html">Bibliographie →</a></nav>
 <h1 class="titre-livre page-title">Annexe B — Les mécanismes internes de groff</h1>
-<p>Le chapitre <em>Composer avec groff</em> suffit pour écrire un livre, et le chapitre <em>La chaîne de composition autour de groff</em> pour le produire de bout en bout. Cette annexe s’adresse à qui veut écrire ses propres macros, ou comprendre pourquoi un titre reste seul en bas de page : elle décrit le fonctionnement interne du formateur.</p>
+<p>Le chapitre <em>Composer avec groff</em> suffit pour écrire un livre, et le chapitre <em>La chaîne de composition autour de groff</em> pour le produire de bout en bout. Cette annexe s’adresse à qui veut écrire ses propres macros, ou comprendre pourquoi un titre reste seul en bas de page. Elle décrit d’abord le fonctionnement interne du formateur, puis la façon d’écrire ses propres macros et de les rassembler dans un fichier de style.</p>
 <p>Prenons un problème concret. Une note de bas de page doit se placer en bas de la page où se trouve son appel. Mais au moment où l’auteur écrit l’appel, on ne sait pas encore sur quelle page il tombera, ni combien de place prendra la note, ni si une autre note la précède, ni si elle débordera. La mise en page ne se fait donc pas ligne à ligne : il faut mesurer, décider, et parfois revenir en arrière.</p>
 <p>groff s’appuie pour cela sur quatre mécanismes.</p>
 <h2 id="b.1-les-environnements-des-piles-détat-typographique">B.1 Les environnements : des piles d’état typographique</h2>
@@ -300,6 +300,207 @@ permalink: /livre/annexe-b-mecanismes-groff.html
 <p>La figure ci-dessus représente ces relations. Les registres d’état sont lus par les macros et les requêtes, qui composent dans un environnement. Le texte va directement sur la page, ou il est capturé dans une diversion, qui sera rejouée sur la page plus tard. Quand la composition atteint la position d’une trappe, la trappe appelle une macro. À la fermeture d’une diversion, groff range sa hauteur et sa largeur dans <code>dn</code> et <code>dl</code> : c’est ce retour qui permet de mesurer avant de décider.</p>
 <p>La pagination n’est donc pas un calcul fait une fois pour toutes, mais une boucle qui mesure sa propre sortie et s’ajuste. Sans ce retour, un formateur ne saurait pas placer une note de bas de page.</p>
 <p>Cette architecture date de 1973 et n’a pas changé. Comme le montre la section <em>Les limites de groff et les autres outils</em>, elle diffère de celle de TeX sur un point : elle est entièrement <em>locale</em> et <em>impérative</em>. Chaque décision se prend avec l’état du moment, sans vue d’ensemble du document. Elle est donc prévisible et facile à suivre et à déboguer, mais typographiquement moins bonne qu’un algorithme global.</p>
+<h2 id="b.6-écrire-ses-propres-macros">B.6 Écrire ses propres macros</h2>
+<p>Le principe est simple, mais demande de la rigueur : <strong>on n’écrit pas de mise en page dans le texte</strong>. On écrit des macros qui nomment des intentions, on les rassemble dans un fichier de style, et le texte n’appelle plus que ces noms.</p>
+<h3 id="définir-une-macro">Définir une macro</h3>
+<pre class="code"><code>.de NOM
+.   requêtes et texte
+.   autant de lignes qu'on veut
+..</code></pre>
+<p><code>.de</code> ouvre la définition, et <code>..</code> seul sur sa ligne la ferme. La variante <code>.de1</code> définit la macro avec le mode de compatibilité désactivé, ce qui est préférable pour du code neuf.</p>
+<p>Les arguments sont repérés par leur position, et c’est le premier point d’attention :</p>
+<pre class="code"><code>\$1 … \$9       arguments 1 à 9
+\$[10]          argument 10 et au-delà
+\$*             tous les arguments, séparés par des espaces
+\$@             tous les arguments, chacun entre guillemets
+\$#             nombre d'arguments reçus
+\$0             nom sous lequel la macro a été appelée</code></pre>
+<p>Dans le corps d’une macro, ces séquences s’écrivent avec un antislash <strong>doublé</strong> : <code>\\$1</code> et non <code>\$1</code>. Le paragraphe suivant explique pourquoi.</p>
+<p>Un argument contenant des espaces doit être passé entre guillemets à l’appel : <code>.TITRE "Un titre long"</code>. Sans guillemets, <code>Un</code>, <code>titre</code> et <code>long</code> sont trois arguments.</p>
+<h3 id="le-piège-du-doublement-de-lantislash">Le piège du doublement de l’antislash</h3>
+<p>Dans un corps de macro, il faut écrire <code>\\$1</code> et non <code>\$1</code>, <code>\\n[reg]</code> et non <code>\n[reg]</code>. La raison est que le corps est lu une première fois à la définition et une seconde à l’appel. Un <code>\</code> simple est consommé au moment de la définition ; le doubler le fait survivre jusqu’à l’appel.</p>
+<p>Voici l’erreur et son effet. Une macro d’encadré qui sauvegarde la géométrie avant de la modifier, écrite avec un seul antislash :</p>
+<pre class="code"><code>.ll 60n
+.de ENCADRE
+.br
+.nr enc*in \n[.i]
+.nr enc*ll \n[.l]
+.in +4n
+.ll -4n
+..
+.de ENCADRE_FIN
+.br
+.in \n[enc*in]u
+.ll \n[enc*ll]u
+..</code></pre>
+<p>À la compilation, le texte qui suit <code>.ENCADRE_FIN</code> sort en colonne, un mot par ligne, précédé d’une avalanche de <code>warning: cannot break line</code>. L’explication : <code>\n[.l]</code> a été évalué au moment de la <em>définition</em> de la macro, et non à son appel. Le registre <code>enc*ll</code> contient donc une valeur sans rapport, et la restauration ramène la longueur de ligne presque à zéro.</p>
+<p>La correction est de doubler les antislashs, et rien d’autre :</p>
+<pre class="code"><code>.de ENCADRE
+.br
+.nr enc*in \\n[.i]
+.nr enc*ll \\n[.l]
+.in +4n
+.ll -4n
+.sp 0.5v
+..
+.de ENCADRE_FIN
+.br
+.sp 0.5v
+.in \\n[enc*in]u
+.ll \\n[enc*ll]u
+..</code></pre>
+<p>On retrouve le rendu attendu : un bloc en retrait des deux côtés, puis le retour à la pleine largeur.</p>
+<p>Dans le corps d’une macro, tout <code>\</code> qui doit agir <em>à l’appel</em> se double. La seule exception courante est le commentaire <code>\"</code>, qu’on veut voir disparaître dès la définition.</p>
+<h3 id="il-ny-a-pas-de-portée-locale">Il n’y a pas de portée locale</h3>
+<p>Registres, chaînes et macros sont <strong>globaux</strong>. Une macro qui modifie <code>\n[.in]</code> sans le restaurer casse la mise en page de tout ce qui suit. Une macro qui pose un registre nommé <code>i</code> écrase celui du voisin.</p>
+<p>Deux habitudes compensent cette absence, et il faut les appliquer systématiquement.</p>
+<p><strong>Sauvegarder et restaurer explicitement</strong>, comme dans <code>ENCADRE</code> ci-dessus : on copie l’état dans un registre à soi, on le modifie, et la macro de fermeture le rétablit.</p>
+<p><strong>Préfixer les noms.</strong> Tout registre interne porte un préfixe qui désigne son propriétaire, avec un séparateur qu’on n’utilise pas dans un nom public : <code>enc*in</code>, <code>nh*hl</code>, <code>pg@bottom</code>. Les caractères <code>*</code>, <code>@</code> et <code>:</code> sont les séparateurs traditionnels, parce qu’ils ne gênent pas l’analyseur et signalent au lecteur que le nom est privé.</p>
+<p>Il ne faut jamais définir une macro portant le nom d’une requête que les outils eux-mêmes envoient. Définir <code>.sp</code>, <code>.ft</code> ou <code>.ll</code> masque la requête d’origine : le document compile toujours, mais la mise en page devient inexplicable.</p>
+<h3 id="contrôle-de-flux">Contrôle de flux</h3>
+<pre class="code"><code>.if condition action                     exécution conditionnelle
+.ie condition action                     si-alors…
+.el action                               …sinon
+.if cond \{\                             bloc multi-lignes
+.   plusieurs lignes
+.\}
+.while condition \{\                     boucle
+.   corps
+.\}</code></pre>
+<p>Les conditions prennent plusieurs formes, et les plus utiles sont :</p>
+<table>
+<thead>
+<tr class="header">
+<th>Forme</th>
+<th>Vrai si</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>\\n[X]&gt;10</code></td>
+<td>comparaison numérique</td>
+</tr>
+<tr class="even">
+<td><code>'\\$1'FIN'</code></td>
+<td>l’argument 1 vaut exactement <code>FIN</code></td>
+</tr>
+<tr class="odd">
+<td><code>n</code></td>
+<td>sortie en mode terminal (nroff)</td>
+</tr>
+<tr class="even">
+<td><code>t</code></td>
+<td>sortie en mode composition (troff)</td>
+</tr>
+<tr class="odd">
+<td><code>d MACRO</code></td>
+<td>la macro est définie</td>
+</tr>
+<tr class="even">
+<td><code>r REG</code></td>
+<td>le registre existe</td>
+</tr>
+<tr class="odd">
+<td><code>!cond</code></td>
+<td>négation</td>
+</tr>
+</tbody>
+</table>
+<p>Les conditions <code>n</code> et <code>t</code> sont la forme la plus ancienne de rendu conditionnel : la même source peut choisir un soulignement pour le terminal et un italique pour l’impression.</p>
+<h3 id="ouvrir-et-fermer-un-bloc">Ouvrir et fermer un bloc</h3>
+<p>Un bloc qui a un début et une fin s’écrit avec deux macros, ou avec une seule qui examine son premier argument. Le fichier de style de ce livre utilise la seconde solution :</p>
+<pre class="code"><code>.de BLOC_CODE
+.if '\\$1'END' \{\
+.  fi
+.  in 0
+.  fam T
+.  ps 11
+.  vs 15p
+.  sp 6p
+.\}
+.if !'\\$1'END' \{\
+.  sp 6p
+.  in 0.8c
+.  fam C
+.  ps 9
+.  vs 11p
+.  nf
+.\}
+..</code></pre>
+<p>Ce qui donne, à l’usage :</p>
+<pre class="code"><code>.BLOC_CODE
+for f in *.mom; do
+    soelim &quot;$f&quot; | preconv -e utf8
+done
+.BLOC_CODE END</code></pre>
+<p>La même macro a deux comportements, selon la valeur de son argument. À l’ouverture, elle passe en chasse fixe, en corps 9 points avec un interligne de 11 points, avec un retrait de 8 millimètres, et coupe le remplissage. À la fermeture, elle rétablit les valeurs du corps de texte. Elle les rétablit <em>en dur</em>, sans sauvegarde, parce que dans ce livre un bloc de code n’en contient jamais un autre ; c’est un choix, et il est noté dans le fichier.</p>
+<h3 id="le-fichier-de-style-du-livre">Le fichier de style du livre</h3>
+<p>Le projet définit six macros. Les voici telles qu’elles figurent dans <code>style.mom</code>, parce qu’elles forment un exemple complet et court de ce que veut dire « personnaliser un document ».</p>
+<p>Deux macros inline, qui ne font qu’envelopper du texte dans une police :</p>
+<pre class="code"><code>.de CMD
+\f[CB]\\$1\f[]
+..
+.de TERM
+\f[BI]\\$1\f[]
+..</code></pre>
+<p><code>.CMD ls</code> compose <code>ls</code> en chasse fixe grasse. <code>.TERM groff</code> compose le terme en gras italique, pour sa première apparition. Ces macros s’insèrent dans la phrase parce qu’elles ne contiennent aucune rupture : en mode remplissage, les sauts de ligne autour de l’appel deviennent des espaces.</p>
+<pre class="code"><code>La commande
+.CMD soelim
+aplatit les inclusions.</code></pre>
+<p>Une troisième dans le même esprit, avec de la décoration :</p>
+<pre class="code"><code>.de TOUCHE
+[\f[CB]\\$1\f[]]
+..</code></pre>
+<p><code>.TOUCHE Ctrl-C</code> donne <code>[Ctrl-C]</code>. Les crochets sont dans la macro, pas dans le texte : si on décide plus tard de dessiner une vraie touche de clavier, un seul endroit change.</p>
+<p>Deux macros de bloc, <code>BLOC_CODE</code> vue plus haut et <code>NOTE</code>, sur le même patron mais en jouant sur la longueur de ligne et le retrait des deux côtés :</p>
+<pre class="code"><code>.de NOTE
+.if '\\$1'END' \{\
+.  br
+.  ll +1.2c
+.  in -1.2c
+.  ft R
+.  sp 8p
+.\}
+.if !'\\$1'END' \{\
+.  br
+.  sp 8p
+.  in +1.2c
+.  ll -1.2c
+.  ft I
+.\}
+..</code></pre>
+<p>Ici, les modifications sont <em>relatives</em> (<code>.in +1.2c</code> puis <code>.in -1.2c</code>). C’est la façon la plus sûre de revenir à l’état initial sans registre de sauvegarde, à condition que les deux appels aillent toujours par paire.</p>
+<p>La sixième est la plus instructive, parce qu’elle fait un vrai calcul :</p>
+<pre class="code"><code>.de ILLUSTRATION
+.\&quot; $1=chemin  $2=légende  $3=largeur_mm
+.nr mom*illus*w (\\$3*2835/1000)
+.sp 8p
+.PDFPIC -C -W \\n[mom*illus*w]p \\$1
+.if !'\\$2'' \{\
+.  br
+.  sp 4p
+.  ce 1
+.  ft I
+.  ps 9
+\\$2
+.  ps 11
+.  ft R
+.\}
+.sp 8p
+..</code></pre>
+<p>Trois points sont à remarquer.</p>
+<p>D’abord la conversion d’unité. L’auteur veut indiquer une largeur en millimètres, parce que c’est ce qu’on a en tête pour placer une figure sur une page A4, alors que <code>.PDFPIC</code> attend des points. Le facteur est de 2,835 points par millimètre, et comme groff ne calcule qu’en entiers, on écrit <code>(\\$3*2835/1000)</code> : la multiplication d’abord, la division ensuite, pour ne pas perdre les décimales.</p>
+<p>Ensuite l’argument facultatif. <code>.if !'\\$2''</code> se lit « si l’argument 2 n’est pas la chaîne vide ». La légende est donc facultative : <code>.ILLUSTRATION fig.pdf "" 120</code> place l’image sans texte en dessous.</p>
+<p>Enfin l’interface. L’appel ressemble à ceci :</p>
+<pre class="code"><code>.ILLUSTRATION chapitres/04-groff/assets/pipeline.pdf &quot;Pipeline de compilation&quot; 150</code></pre>
+<p>Un chemin, une légende, une largeur : aucune mention de police, de centrage, d’espacement ou de taille de légende. Si la maquette change, avec une légende en 8 points au lieu de 9 ou une image alignée à gauche au lieu d’être centrée, on modifie une macro et les cent illustrations du livre suivent.</p>
+<h3 id="quatre-règles">Quatre règles</h3>
+<p>La démarche se résume en quatre règles, qui valent au-delà de groff.</p>
+<p><strong>Nommer les intentions, pas les apparences.</strong> La macro s’appelle <code>TERM</code> parce que le texte veut dire « ceci est un terme technique introduit ici », et non <code>GRAS_ITALIQUE</code>. Si le rendu change, le nom reste juste.</p>
+<p><strong>Un seul endroit par décision.</strong> Le corps du texte ne contient aucun <code>\f[CB]</code>, aucun <code>.ps 9</code>, aucun <code>.in 0.8c</code>. Ces valeurs sont dans <code>style.mom</code>, et nulle part ailleurs.</p>
+<p><strong>Noter les compromis là où ils s’appliquent.</strong> Le fichier de style du livre explique en commentaire pourquoi le filet vertical à gauche des blocs de code n’est pas implémenté : il faudrait des primitives PostScript embarquées, ou une compilation en deux passes pour connaître à l’avance la hauteur du bloc. Le retrait et la chasse fixe ont été retenus à la place. La question se reposera, et la réponse est déjà là.</p>
+<p><strong>Préfixer tout ce qui est privé.</strong> <code>mom*illus*w</code> ne risque pas d’entrer en conflit avec un registre de <code>-mom</code> ni avec un autre des nôtres.</p>
+<p>Les paquets livrés avec groff appliquent ces quatre règles à une autre échelle : <code>s.tmac</code> est fait comme <code>style.mom</code>, en plus long.</p>
 
 <nav class="livre-nav"><a class="prec" href="annexe-a-emacs.html">← Annexe A — Emacs, un environnement texte à part</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="bibliographie.html">Bibliographie →</a></nav>
 </div>{% endraw %}
