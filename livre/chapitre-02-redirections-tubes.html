@@ -96,7 +96,7 @@ grep motif fichier <span class="st">'pas un fichier'</span> <span class="sy">&gt
 <p><code>grep</code> a écrit la phrase par le FD 1, positionné au début du fichier, puis le message d’erreur par le FD 2, positionné <em>lui aussi</em> au début. La seconde écriture a écrasé le début de la première. Comme deux fichiers sont donnés à <code>grep</code>, la phrase était préfixée de <code>fichier2:</code>, et c’est ce préfixe qui a disparu le premier. La coupure exacte varie d’une machine à l’autre : elle tombe là où s’arrête le message d’erreur, dont la longueur dépend de la langue du système et de la version de la bibliothèque C.</p>
 <p>La solution est de <strong>dupliquer</strong> un descripteur plutôt que d’en ouvrir un second :</p>
 <pre class="code"><code class="langage-bash">grep motif fichier <span class="st">'pas un fichier'</span> <span class="sy">&gt;</span> journal <span class="nb">2</span><span class="sy">&gt;&amp;</span><span class="nb">1</span></code></pre>
-<p><strong>Bash traite les redirections de gauche à droite.</strong> D’abord, <code>stdout</code> est branché sur <code>journal</code>. Ensuite, <code>2&gt;&amp;1</code> <em>duplique</em> le FD 1 et place la copie dans le FD 2. Les deux descripteurs partagent alors la même position d’écriture, et leurs écritures s’enchaînent proprement.</p>
+<p>Bash traite les redirections de gauche à droite. D’abord, <code>stdout</code> est branché sur <code>journal</code>. Ensuite, <code>2&gt;&amp;1</code> <em>duplique</em> le FD 1 et place la copie dans le FD 2. Les deux descripteurs partagent alors la même position d’écriture, et leurs écritures s’enchaînent proprement.</p>
 <p>Inverser l’ordre change tout :</p>
 <pre class="code"><code class="langage-bash">grep motif fichier <span class="st">'pas un fichier'</span> <span class="nb">2</span><span class="sy">&gt;&amp;</span><span class="nb">1</span> <span class="sy">&gt;</span> journal</code></pre>
 <p>Ici, <code>2&gt;&amp;1</code> duplique le FD 1 <strong>tel qu’il est alors</strong>, c’est-à-dire pointant sur le terminal ; puis <code>&gt;</code> branche <code>stdout</code> sur <code>journal</code>. Résultat : la sortie normale est journalisée, les erreurs continuent de s’afficher. C’est l’inverse de ce qu’on voulait.</p>
@@ -185,7 +185,7 @@ commande <span class="sy">|&amp;</span> less               <span class="cm"># ra
 commande <span class="sy">|</span> tee journal<span class="sy">.</span>txt
 commande <span class="sy">|</span> tee -a journal<span class="sy">.</span>txt <span class="sy">|</span> grep ERREUR</code></pre>
 <h4 id="chaque-étape-est-un-sous-shell">Chaque étape est un sous-shell</h4>
-<p><strong>L’opérateur de tube crée un sous-shell pour chaque commande.</strong> Une variable modifiée ou créée dans la seconde commande reste inchangée en dehors.</p>
+<p>L’opérateur de tube crée un sous-shell pour chaque commande : une variable modifiée ou créée dans la seconde commande reste inchangée en dehors.</p>
 <pre class="code"><code class="langage-bash"><span class="invite">$ </span><span class="va">message</span><span class="sy">=</span>Test
 <span class="invite">$ </span>echo <span class="st">'Salut, le monde !'</span> <span class="sy">|</span> <span class="kw">read</span> message
 <span class="invite">$ </span>echo <span class="st">&quot;Le message est : $message&quot;</span>

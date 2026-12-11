@@ -157,12 +157,12 @@ cat fichier<span class="sy">.</span>txt <span class="sy">|</span> wc -l    <span
 <blockquote>
 <p><strong>Note.</strong> Réduire tôt et agréger tard a un effet direct sur les performances. Sur un journal de plusieurs gigaoctets, la différence entre <code>grep | sort</code> et <code>sort | grep</code> se compte en minutes. Le tube n’optimise rien : il n’y a pas de planificateur de requêtes, c’est à vous d’ordonner les étages.</p>
 </blockquote>
-<h3 id="trois-propriétés-du-tube">Trois propriétés du tube</h3>
-<p><strong>Le tube a un tampon.</strong> Le noyau alloue en général 64 Kio par tube. Un programme qui écrit peu continue donc à tourner alors que rien n’apparaît encore à l’écran. La bibliothèque C ajoute un second tampon : elle écrit par blocs quand sa sortie n’est pas un terminal, et ligne par ligne quand c’en est un. D’où l’effet bien connu : <code>commande | grep motif</code> semble bloqué pendant une minute, puis affiche tout d’un coup. Pour l’éviter, on force l’écriture ligne par ligne :</p>
+<h3 id="le-tampon-les-codes-de-retour-le-parallélisme">Le tampon, les codes de retour, le parallélisme</h3>
+<p>Le tube a un tampon : le noyau alloue en général 64 Kio par tube. Un programme qui écrit peu continue donc à tourner alors que rien n’apparaît encore à l’écran. La bibliothèque C ajoute un second tampon : elle écrit par blocs quand sa sortie n’est pas un terminal, et ligne par ligne quand c’en est un. D’où l’effet bien connu : <code>commande | grep motif</code> semble bloqué pendant une minute, puis affiche tout d’un coup. Pour l’éviter, on force l’écriture ligne par ligne :</p>
 <pre class="code"><code class="langage-bash">tail -f journal<span class="sy">.</span>log <span class="sy">|</span> grep --line-buffered <span class="st">&quot;ERREUR&quot;</span>
 commande_bavarde <span class="sy">|</span> stdbuf -oL grep <span class="st">&quot;ERREUR&quot;</span></code></pre>
-<p><strong>Le tube ne transmet pas les codes de retour, sauf si on le demande.</strong> Un pipeline renvoie par défaut le code du <em>dernier</em> étage. Si <code>grep</code> échoue au premier étage mais que <code>wc -l</code> réussit, le pipeline réussit. C’est pour cela que la section <em>Le filet de sécurité : <code>set -euo pipefail</code></em> recommandait cette option, et que <code>${PIPESTATUS[@]}</code> existe.</p>
-<p><strong>Tous les étages tournent en même temps.</strong> Les processus d’un pipeline s’exécutent en parallèle, reliés par des tubes. Quand <code>head -3</code> s’arrête, il ferme son entrée, et le producteur en amont reçoit <code>SIGPIPE</code> et se termine : c’est ce qui rend <code>yes | head -3</code> instantané. Un autre piège tient à l’ordre des opérations : on ne peut pas écrire dans le fichier qu’on est en train de lire.</p>
+<p>Le tube ne transmet pas les codes de retour, sauf si on le demande : un pipeline renvoie par défaut le code du <em>dernier</em> étage. Si <code>grep</code> échoue au premier étage mais que <code>wc -l</code> réussit, le pipeline réussit. C’est pour cela que la section <em>Le filet de sécurité : <code>set -euo pipefail</code></em> recommandait cette option, et que <code>${PIPESTATUS[@]}</code> existe.</p>
+<p>Enfin, les processus d’un pipeline s’exécutent tous en même temps. Quand <code>head -3</code> s’arrête, le producteur en amont reçoit <code>SIGPIPE</code> et se termine (voir la section <em>Les signaux</em>). Un autre piège tient à l’ordre des opérations : on ne peut pas écrire dans le fichier qu’on est en train de lire.</p>
 <pre class="code"><code class="langage-bash">sort fichier<span class="sy">.</span>txt <span class="sy">&gt;</span> fichier<span class="sy">.</span>txt      <span class="cm"># DÉTRUIT fichier.txt</span>
 sort fichier<span class="sy">.</span>txt <span class="sy">&gt;</span> tmp <span class="sy">&amp;&amp;</span> mv tmp fichier<span class="sy">.</span>txt   <span class="cm"># correct</span>
 sort -o fichier<span class="sy">.</span>txt fichier<span class="sy">.</span>txt     <span class="cm"># correct : sort gère le cas</span></code></pre>
@@ -285,7 +285,7 @@ sort -u fichier<span class="sy">.</span>txt        <span class="cm"># dédoublon
 sort -s -k<span class="nb">2</span> fichier<span class="sy">.</span>txt    <span class="cm"># tri stable sur le champ 2</span>
 sort -t<span class="st">','</span> -k<span class="nb">3</span><span class="sy">,</span>3n a<span class="sy">.</span>csv    <span class="cm"># CSV, champ 3, numérique</span>
 sort -z                    <span class="cm"># enregistrements séparés par NUL</span></code></pre>
-<p>Trois de ces options évitent souvent d’écrire un script.</p>
+<p>Certaines de ces options évitent d’écrire un script.</p>
 <p>Le tri numérique, d’abord. Sans <code>-n</code>, <code>sort</code> compare des chaînes, et <code>"10"</code> passe avant <code>"9"</code> parce que <code>1</code> précède <code>9</code> :</p>
 <pre class="code"><code>$ printf '9\n10\n100\n' | sort
 10
@@ -363,7 +363,7 @@ cat liste<span class="sy">.</span>txt <span class="sy">|</span> xargs -I{} cp {}
 echo <span class="st">&quot;a b c d&quot;</span> <span class="sy">|</span> xargs -n<span class="nb">2</span> echo            <span class="cm"># deux arguments par appel</span>
 find <span class="sy">.</span> -name <span class="st">'*.png'</span> -print<span class="nb">0</span> <span class="sy">|</span> xargs -<span class="nb">0</span> -P<span class="nb">4</span> -I{} optimiser {}  <span class="cm"># 4 en parallèle</span>
 xargs -p rm <span class="sy">&lt;</span> a_supprimer<span class="sy">.</span>txt              <span class="cm"># confirmation interactive</span></code></pre>
-<p>Deux options sont presque indispensables.</p>
+<p>Deux options servent presque à chaque fois.</p>
 <p><strong><code>-0</code> avec <code>find -print0</code>.</strong> Par défaut, <code>xargs</code> découpe sur les espaces : un fichier nommé <code>mon rapport.txt</code> devient deux arguments, et <code>rm</code> essaie de supprimer deux fichiers qui n’existent pas, ou pire, deux fichiers qui existent. Le caractère NUL est le seul octet qui ne peut pas apparaître dans un nom de fichier, d’où son usage comme séparateur.</p>
 <p><strong><code>-P</code> pour le parallélisme.</strong> Cette option n’a pas d’équivalent simple dans le shell. <code>xargs -P$(nproc)</code> occupe tous les cœurs disponibles sur un travail découpé par fichier, et le gain est réel sur une conversion d’images ou une compression en masse.</p>
 <p>Faut-il préférer <code>xargs</code> ou une boucle <code>for</code> ? La boucle est plus lisible, et elle gère correctement les noms avec espaces si les variables sont entre guillemets. <code>xargs</code> a deux avantages : le parallélisme, et un nombre de processus réduit, puisqu’il regroupe les arguments au lieu de lancer une commande par fichier. Il évite aussi l’erreur « liste d’arguments trop longue » que provoque une commande comme <code>rm *.txt</code> au-delà de quelques dizaines de milliers de fichiers.</p>
@@ -389,11 +389,11 @@ iconv -f utf-<span class="nb">16</span> -t utf-<span class="nb">8</span> fichier
 iconv -f utf-<span class="nb">8</span> -t ascii//TRANSLIT texte<span class="sy">.</span>txt         <span class="cm"># café → cafe</span>
 iconv -f utf-<span class="nb">8</span> -t utf-<span class="nb">8</span> fichier<span class="sy">.</span>txt <span class="sy">&gt;</span> /dev/null     <span class="cm"># valider l'encodage</span>
 iconv -l                                            <span class="cm"># lister les encodages</span></code></pre>
-<p>Deux formes sont à retenir. <code>//TRANSLIT</code> translittère au lieu d’échouer, ce qui sert à fabriquer des noms de fichiers sans accents. Et <code>iconv -f utf-8 -t utf-8</code> ne convertit rien mais <strong>valide</strong> : si le fichier contient une séquence UTF-8 invalide, <code>iconv</code> échoue en indiquant la position de l’octet fautif. C’est le moyen le plus simple de détecter un fichier corrompu.</p>
+<p>Deux usages sont utiles. <code>//TRANSLIT</code> translittère au lieu d’échouer, ce qui sert à fabriquer des noms de fichiers sans accents. Et <code>iconv -f utf-8 -t utf-8</code> ne convertit rien mais <strong>valide</strong> : si le fichier contient une séquence UTF-8 invalide, <code>iconv</code> échoue en indiquant la position de l’octet fautif. C’est le moyen le plus simple de détecter un fichier corrompu.</p>
 <p>Pour deviner l’encodage d’un fichier inconnu, <code>file</code> donne une réponse approximative et <code>uchardet</code> une réponse plus fiable. Aucun des deux n’est sûr, car l’encodage n’est pas inscrit dans le fichier : c’est une information extérieure, qu’un flux d’octets ne transporte pas. La section <em>Texte ou objets typés : bash et PowerShell</em> revient sur cette limite.</p>
 <h2 id="les-expressions-régulières">4.3 Les expressions régulières</h2>
 <p><code>grep</code>, <code>sed</code> et <code>awk</code> utilisent tous les trois les expressions régulières : il suffit donc de les apprendre une fois. Une expression régulière décrit un <strong>ensemble de chaînes</strong> au moyen d’un motif ; c’est l’outil qui décide de ce qu’il en fait (afficher, remplacer, découper).</p>
-<h3 id="trois-syntaxes">Trois syntaxes</h3>
+<h3 id="bre-ere-et-pcre">BRE, ERE et PCRE</h3>
 <p>Pour des raisons historiques, il existe trois syntaxes, et beaucoup d’erreurs viennent de ce qu’on utilise l’une en croyant écrire l’autre.</p>
 <table>
 <colgroup>

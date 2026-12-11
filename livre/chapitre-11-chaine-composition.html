@@ -273,7 +273,7 @@ groff -k -t -Tutf<span class="nb">8</span> t<span class="sy">.</span>tr         
    0 -(\\n[rst]u+\\n[rsb]u-4p)''\\$1
 ..</code></pre>
 <p><code>\w'…'</code> mesure la largeur du texte, <code>\n[rst]</code> et <code>\n[rsb]</code> donnent sa hauteur et sa profondeur après cette mesure, <code>\Z</code> dessine le cadre sans bouger, puis le texte est écrit par-dessus. Ces cinq lignes montrent pourquoi <code>pic</code> existe : personne ne veut dessiner ses figures de cette façon.</p>
-<h3 id="deux-limites">Deux limites</h3>
+<h3 id="courbes-et-dégradés">Courbes et dégradés</h3>
 <p><strong>Pas de courbe de Bézier cubique exacte.</strong> <code>\D'~'</code> trace une B-spline, qui passe près des points de contrôle et non par eux : c’est un autre objet. <code>grops</code> la traduit en <code>rcurveto</code> PostScript, donc en courbes de Bézier, mais les points qu’on écrit ne sont pas ceux de la courbe. Pour une Bézier exacte, il faut injecter du PostScript :</p>
 <pre class="code"><code>\X'ps: exec 100 200 moveto 150 300 250 300 300 200 curveto stroke'</code></pre>
 <p>Cela ne fonctionne qu’avec <code>-Tps</code> : la sortie PDF ignore ces injections.</p>
@@ -501,7 +501,7 @@ m4            livre<span class="sy">.</span>mom<span class="sy">.</span>m4 <span
 <pre class="code"><code class="langage-m4"><span class="kw">define</span>([[REPETE]], [[<span class="kw">ifelse</span>(<span class="va">$1</span>, 0, [[]], [[<span class="va">$2</span>
 REPETE(<span class="kw">decr</span>(<span class="va">$1</span>), [[<span class="va">$2</span>]])]])]])<span class="kw">dnl</span></code></pre>
 <p>La chaîne vide s’y écrit <code>[[]]</code>, et non <code>[]</code> : avec des citations de deux caractères, <code>[]</code> est une paire de crochets littéraux, que <code>m4</code> recopie dans la sortie.</p>
-<p>Trois pièges sont à connaître :</p>
+<p><code>m4</code> a ses pièges :</p>
 <ol type="1">
 <li>L’ordre d’expansion n’est pas intuitif : <code>m4</code> développe les arguments avant la macro, sauf s’ils sont cités. Une macro qui en contient une autre doit donc citer son corps.</li>
 <li>Un <code>$1</code> dans un exemple de shell sera pris pour un argument de macro <code>m4</code> s’il apparaît dans le corps d’une macro. Il faut le citer ou l’échapper.</li>
@@ -514,9 +514,9 @@ REPETE(<span class="kw">decr</span>(<span class="va">$1</span>), [[<span class="
 <h2 id="les-limites-de-groff-et-les-autres-outils">11.4 Les limites de groff et les autres outils</h2>
 <p>groff a des limites, et d’autres outils les traitent mieux.</p>
 <h3 id="groff-et-tex">groff et TeX</h3>
-<p>On compare souvent les deux, mais la comparaison est souvent mal posée : il ne s’agit pas de deux mises en œuvre d’une même idée, mais de deux idées différentes.</p>
-<p><strong>groff remplit ligne par ligne.</strong> Il accumule des mots jusqu’à ce que la ligne soit pleine, la coupe, puis passe à la suivante. La décision est locale et définitive : une seule passe, un état courant, pas de retour en arrière.</p>
-<p><strong>TeX traite le paragraphe comme un tout.</strong> Donald Knuth, en 1978, pose le problème autrement : parmi toutes les façons de découper un paragraphe en lignes, trouver celle qui minimise une mesure globale de laideur (espaces trop étirés, césures trop nombreuses, césures sur deux lignes consécutives). C’est un problème d’optimisation, résolu par programmation dynamique.</p>
+<p>On compare souvent les deux, alors qu’ils reposent sur deux idées différentes.</p>
+<p>groff remplit ligne par ligne : il accumule des mots jusqu’à ce que la ligne soit pleine, la coupe, puis passe à la suivante. La décision est locale et définitive : une seule passe, un état courant, pas de retour en arrière.</p>
+<p>TeX traite le paragraphe comme un tout. Donald Knuth, en 1978, pose le problème autrement : parmi toutes les façons de découper un paragraphe en lignes, trouver celle qui minimise une mesure globale de laideur (espaces trop étirés, césures trop nombreuses, césures sur deux lignes consécutives). C’est un problème d’optimisation, résolu par programmation dynamique.</p>
 <p>La différence se voit sur un paragraphe difficile : TeX produit un gris typographique plus régulier, parce qu’il accepte de dégrader une ligne pour en améliorer trois. groff ne le peut pas : quand il arrive à la ligne difficile, les précédentes sont déjà composées.</p>
 <p>Les autres différences tiennent au contexte plus qu’à la qualité.</p>
 <table>
@@ -594,8 +594,8 @@ REPETE(<span class="kw">decr</span>(<span class="va">$1</span>), [[<span class="
 <p>Ses points faibles actuels : les graphiques avancés, où il reste loin de <code>pic</code> et de TikZ ; l’absence d’un algorithme de paragraphe du niveau de celui de TeX ; et surtout le monde de l’édition, puisque les revues et arXiv demandent toujours du LaTeX.</p>
 <p><strong>Quarkdown</strong>, né d’un mémoire universitaire en 2024 et publié à partir de 2025, part d’un autre constat : le problème n’est plus la typographie, mais la multiplication des formats de sortie. Écrit en Kotlin, c’est un langage de mise en page proche de Markdown, Turing-complet, qui produit à partir d’une seule source du HTML continu, du HTML paginé, des diapositives reveal.js et du PDF. Il suffit de déclarer <code>.doctype {paged}</code> pour que le même document devienne un livre.</p>
 <p>Sa limite tient à sa chaîne : le PDF est produit par un navigateur sans interface, Puppeteer. La typographie fine est donc celle de CSS, bien meilleure qu’il y a dix ans, mais toujours en dessous d’un moteur dédié.</p>
-<h3 id="quatre-générations-doutils">Quatre générations d’outils</h3>
-<p>Le plus éclairant n’est pas de comparer les fonctions, mais les problèmes que chaque outil a voulu résoudre.</p>
+<h3 id="les-générations-doutils">Les générations d’outils</h3>
+<p>Plutôt que leurs fonctions, on peut comparer les problèmes que chaque outil a voulu résoudre.</p>
 <table>
 <thead>
 <tr class="header">
@@ -627,18 +627,18 @@ REPETE(<span class="kw">decr</span>(<span class="va">$1</span>), [[<span class="
 </tr>
 </tbody>
 </table>
-<p>Chacun a résolu son problème, et garde les faiblesses de ne pas avoir traité les autres. Le plus récent ne remplace pas les précédents : ce sont des réponses à des questions différentes, posées à cinquante ans d’écart.</p>
+<p>Chacun a résolu son problème et garde les faiblesses de ceux qu’il n’a pas traités. Le plus récent ne remplace donc pas les précédents.</p>
 <h3 id="dans-quels-cas-utiliser-groff">Dans quels cas utiliser groff</h3>
 <p>groff convient si le document doit se composer avec les outils déjà présents sur n’importe quel Unix ; s’il s’agit d’une page de manuel, où il n’a pas d’équivalent ; si la chaîne doit rester lisible et déboguable de bout en bout ; si la source doit rester exploitable dans trente ans ; ou si l’on veut comprendre comment fonctionne un formateur, car celui-ci est petit et son code se lit.</p>
 <p>Un autre outil conviendra mieux si le document contient beaucoup de mathématiques, s’il doit être soumis à une revue, s’il est rédigé à plusieurs par des personnes qui n’écriront pas de macros, si la qualité du paragraphe passe avant tout, ou si l’aperçu instantané est indispensable.</p>
 <p>Pour ce livre, une raison de plus a compté : il parle de l’environnement texte sous Linux, et il aurait été étrange de le composer avec autre chose.</p>
 <h2 id="ce-que-groff-nous-apprend">11.5 Ce que groff nous apprend</h2>
-<p>La première partie présentait bash comme un langage pour enchaîner des commandes, et la partie <em>Le terminal</em> le terminal comme un empilement de couches qui s’ignorent. groff complète cette série, et il en ressort cinq observations.</p>
-<p><strong>Le texte brut se conserve.</strong> Les sources de ce livre sont des fichiers que n’importe quel éditeur ouvre, que <code>diff</code> compare, que <code>git</code> versionne, que <code>grep</code> fouille et qu’on lit sans outil. Elles seront encore lisibles dans trente ans, puisqu’il n’y a rien à décoder. Ce n’est pas le cas des formats de traitement de texte des années quatre-vingt-dix, et une partie des documents écrits avec eux est déjà perdue.</p>
-<p><strong>Séparer le contenu du rendu demande un effort au départ</strong> : nommer ses intentions, écrire un fichier de style, s’abstenir de mettre un <code>\f[B]</code> dans le texte. Cet effort est récompensé à chaque changement de maquette, à chaque nouveau format de sortie, et chaque fois qu’on reprend le document après six mois.</p>
-<p><strong>Une architecture claire survit à son matériel.</strong> La boucle registres, environnements, diversions, trappes, décrite dans l’annexe <em>Les mécanismes internes de groff</em>, a été conçue pour une photocomposeuse de 1973 qui n’existe plus, et elle fonctionne toujours. Chacun des quatre mécanismes répond à une question précise et indépendante des autres : mesurer avant de décider, isoler l’état typographique, déclencher du code à une position donnée, exposer l’état interne en lecture.</p>
-<p><strong>L’assemblage de petits outils s’étend facilement.</strong> On peut ajouter à groff un domaine entier, formules, tableaux, schémas, graphes ou molécules, sans toucher une ligne du formateur : il suffit d’écrire un programme qui produit son langage. La chaîne <code>grap | pic | tbl | eqn | groff</code> compte quatre étages de traduction, dont aucun ne connaît les autres, exactement comme les tubes de la première partie.</p>
-<p><strong>groff répond à sa propre question.</strong> Ce n’est pas un TeX de moindre qualité, mais la réponse à une autre question, posée cinq ans plus tôt : comment organiser un flux de texte en pages, sur une machine lente, avec une sortie interchangeable, tout en restant combinable avec le reste du système ? Pour cette question, il reste la meilleure réponse, et elle tient en quelques mégaoctets, installés partout.</p>
+<p>La première partie présentait bash comme un langage pour enchaîner des commandes, et la partie <em>Le terminal</em> le terminal comme un empilement de couches qui s’ignorent. groff prolonge cette série.</p>
+<p>Le texte brut se conserve. Les sources de ce livre sont des fichiers que n’importe quel éditeur ouvre, que <code>diff</code> compare, que <code>git</code> versionne, que <code>grep</code> fouille et qu’on lit sans outil. Elles seront encore lisibles dans trente ans, puisqu’il n’y a rien à décoder. Ce n’est pas le cas des formats de traitement de texte des années quatre-vingt-dix, et une partie des documents écrits avec eux est déjà perdue.</p>
+<p>Séparer le contenu du rendu demande un effort au départ : nommer ses intentions, écrire un fichier de style, s’abstenir de mettre un <code>\f[B]</code> dans le texte. Cet effort est récompensé à chaque changement de maquette, à chaque nouveau format de sortie, et chaque fois qu’on reprend le document après six mois.</p>
+<p>La boucle registres, environnements, diversions, trappes, décrite dans l’annexe <em>Les mécanismes internes de groff</em>, a été conçue pour une photocomposeuse de 1973 qui n’existe plus, et elle fonctionne toujours. Chacun des quatre mécanismes répond à une question précise et indépendante des autres : mesurer avant de décider, isoler l’état typographique, déclencher du code à une position donnée, exposer l’état interne en lecture.</p>
+<p>On peut aussi ajouter à groff un domaine entier, formules, tableaux, schémas, graphes ou molécules, sans toucher une ligne du formateur : il suffit d’écrire un programme qui produit son langage. La chaîne <code>grap | pic | tbl | eqn | groff</code> compte quatre étages de traduction, dont aucun ne connaît les autres, exactement comme les tubes de la première partie.</p>
+<p>Enfin, groff n’est pas un TeX de moindre qualité. Il répond à une autre question, posée cinq ans plus tôt : comment organiser un flux de texte en pages, sur une machine lente, avec une sortie interchangeable, tout en restant combinable avec le reste du système ? Il y répond toujours bien, en quelques mégaoctets installés partout.</p>
 <h2 id="pour-aller-plus-loin">Pour aller plus loin</h2>
 <h3 id="les-pages-de-manuel">Les pages de manuel</h3>
 <pre class="code"><code class="langage-bash">man groff          <span class="cm"># le langage, la référence des requêtes et des escapes</span>
@@ -681,9 +681,9 @@ less /usr/share/groff<span class="sy">/</span><span class="nb">1.23</span><span 
 less /usr/share/groff<span class="sy">/</span><span class="nb">1.23</span><span class="sy">.</span><span class="nb">0</span>/font/devps/prologue
 ls   /usr/share/doc/groff<span class="sy">/</span>              <span class="cm"># le manuel en texte, les sources -ms et -me</span>
 ls   /usr/share/doc/groff/examples<span class="sy">/</span>     <span class="cm"># chem, hdtbl, et un jeu complet pour -mom</span></code></pre>
-<h3 id="deux-livres">Deux livres</h3>
+<h3 id="livres">Livres</h3>
 <p><em>Unix Text Processing</em>, écrit en 1987 par Dale Dougherty et Tim O’Reilly, est entièrement consacré à la chaîne <code>vi</code>, <code>nroff</code>, <code>troff</code>, <code>tbl</code>, <code>eqn</code>, <code>sed</code> et <code>awk</code>, c’est-à-dire au sujet du présent ouvrage. Sa version 1.0 est librement distribuable et se trouve en ligne.</p>
-<p><em>The Unix Programming Environment</em>, de Brian Kernighan et Rob Pike (Prentice Hall, 1984), le complète. Son chapitre 9 compose un document complet avec troff, <code>tbl</code> et <code>eqn</code>, en partant du principe qui guide toute cette partie : le formateur est un programme de plus dans un tube, et la mise en page se fait en combinant de petits langages. Ses huit premiers chapitres sont la référence de la première partie de ce livre. On le trouve encore.</p>
+<p><em>The Unix Programming Environment</em>, de Brian Kernighan et Rob Pike, déjà cité dans la première partie, le complète : son chapitre 9 compose un document avec troff, <code>tbl</code> et <code>eqn</code>.</p>
 <pre class="code"><code class="langage-bash">pic -Tpdf figure<span class="sy">.</span>pic <span class="sy">|</span> groff -Tpdf <span class="sy">&gt;</span> chapitres<span class="sy">/</span><span class="nb">04</span>-groff/assets/figure<span class="sy">.</span>pdf</code></pre>
 
 <nav class="livre-nav"><a class="prec" href="chapitre-10-composer-groff.html">← Chapitre 10 — Composer avec groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-5.html">Partie V — Un environnement qui évolue →</a></nav>

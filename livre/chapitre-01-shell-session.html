@@ -72,9 +72,8 @@ permalink: /livre/chapitre-01-shell-session.html
 <h2 id="les-huit-responsabilités-de-bash">1.2 Les huit responsabilités de bash</h2>
 <p>Les manuels présentent en général bash dans l’ordre de son implémentation : la syntaxe, puis les expansions, puis les redirections. On ne le découvre pas dans cet ordre.</p>
 <p>Nous suivons plutôt l’ordre dans lequel un utilisateur <em>rencontre</em> ses responsabilités : ce que bash prépare avant la première frappe, puis ce que nous lui demandons au clavier, enfin ce qu’il exécute seul dans un script.</p>
-<p>Le schéma qui suit regroupe les huit étapes en cinq phases. Il appelle deux remarques.</p>
-<p><strong>Les étapes 3, 4 et 5 forment un tout.</strong> Elles ne sont pas trois moments distincts : un seul appui sur <kbd>Entrée</kbd> les déclenche toutes, toujours dans le même ordre. Cet ordre explique la plupart des comportements de bash qui semblent inexplicables, comme une variable vide qui fait disparaître un argument, ou un <code>*</code> transmis tel quel à la commande.</p>
-<p><strong>Le mode d’exécution (interactif ou batch) change ce qui est accessible.</strong> En mode interactif, devant un clavier, bash offre l’historique, la complétion et le contrôle des tâches ; un script n’en dispose pas. À l’inverse, l’orchestration et les <code>trap</code> ne prennent leur sens que dans un script. Les étapes 3 à 5 servent dans les deux modes. Un script qui fonctionnait à l’invite et échoue en production a presque toujours buté sur l’une de ces différences : un alias ou une variable définis dans <code>.bashrc</code>, par exemple, que bash ne lit pas quand il exécute un script.</p>
+<p>Le schéma qui suit regroupe les huit étapes en cinq phases. Les étapes 3, 4 et 5 ne sont pas trois moments distincts : un seul appui sur <kbd>Entrée</kbd> les déclenche toutes, toujours dans le même ordre. Cet ordre explique la plupart des comportements de bash qui semblent inexplicables, comme une variable vide qui fait disparaître un argument, ou un <code>*</code> transmis tel quel à la commande.</p>
+<p>Le mode d’exécution, interactif ou batch, change aussi ce qui est accessible. En mode interactif, devant un clavier, bash offre l’historique, la complétion et le contrôle des tâches ; un script n’en dispose pas. À l’inverse, l’orchestration et les <code>trap</code> ne prennent leur sens que dans un script. Les étapes 3 à 5 servent dans les deux modes. Un script qui fonctionnait à l’invite et échoue en production a presque toujours buté sur l’une de ces différences : un alias ou une variable définis dans <code>.bashrc</code>, par exemple, que bash ne lit pas quand il exécute un script.</p>
 <figure class="figure"><img src="figures/responsabilites-bash.svg" alt="Les responsabilités de bash, dans l'ordre où l'utilisateur les rencontre" style="width:697px"><figcaption>Les responsabilités de bash, dans l'ordre où l'utilisateur les rencontre</figcaption></figure>
 <h2 id="étape-1-lenvironnement-et-la-session">1.3 Étape 1 : l’environnement et la session</h2>
 <p>Avant notre première frappe, bash a déjà lu des fichiers de configuration, construit un environnement, fixé un répertoire courant, et activé ou désactivé une vingtaine d’options. Rien de cela n’apparaît à l’écran, et c’est pourquoi les problèmes qui en viennent sont difficiles à diagnostiquer : un alias absent, un <code>PATH</code> différent, une locale inattendue.</p>
@@ -183,7 +182,7 @@ bash -c <span class="st">'echo &quot;[$nom]&quot;'</span>        <span class="cm
 <span class="sortie"></span>
 <span class="invite">$ </span><span class="kw">command</span> -v python3
 <span class="sortie">/usr/bin/python3</span></code></pre>
-<p>Trois pièges classiques :</p>
+<p>Les pièges classiques :</p>
 <pre class="code"><code class="langage-bash"><span class="cm"># 1. Ajouter en préservant l'existant, jamais PATH=&quot;/mon/bin&quot; seul</span>
 <span class="kw">export</span> <span class="va">PATH</span><span class="sy">=</span><span class="st">&quot;$HOME/.local/bin:$PATH&quot;</span>
 
@@ -195,7 +194,7 @@ bash -c <span class="st">'echo &quot;[$nom]&quot;'</span>        <span class="cm
 <span class="kw">hash</span> -r           <span class="cm"># la vide, après avoir déplacé ou installé un exécutable</span></code></pre>
 <p>Le troisième point explique un comportement déroutant : on installe une nouvelle version d’un outil dans un répertoire placé plus tôt dans <code>PATH</code>, et bash continue d’exécuter l’ancienne. Il n’a pas refait la recherche : il a gardé l’ancien chemin en mémoire. <code>hash -r</code> vide cette mémoire.</p>
 <h3 id="le-répertoire-courant">Le répertoire courant</h3>
-<p>Le répertoire courant est un attribut du <strong>processus</strong>, pas une variable. C’est pour cette raison que <code>cd</code> est obligatoirement une commande interne : un programme externe ne peut changer que son propre répertoire courant, et il meurt aussitôt après.</p>
+<p>Le répertoire courant est un attribut du <strong>processus</strong>, pas une variable. C’est pourquoi <code>cd</code> est une commande interne.</p>
 <pre class="code"><code class="langage-bash">cd /etc           <span class="cm"># chemin absolu</span>
 cd <span class="sy">..</span>             <span class="cm"># relatif</span>
 cd                <span class="cm"># retour à $HOME</span>
@@ -552,7 +551,7 @@ sudo <span class="sy">!!</span>              <span class="cm"># idiome : relance
 <li>L’enfant applique les redirections demandées, puis <strong><code>execve()</code></strong> remplace son propre code par celui du programme. Le processus garde son PID et ses descripteurs, mais ce n’est plus bash.</li>
 <li>Le parent attend (<code>wait()</code>) la fin de l’enfant et récupère son code de sortie.</li>
 </ol>
-<p>Cette séquence explique plusieurs comportements. Les redirections sont appliquées <em>avant</em> le lancement de la commande, par le shell et non par elle. L’enfant n’hérite que de l’environnement exporté. <code>cd</code> ne peut pas être une commande externe. Enfin, chaque commande externe coûte un <code>fork()</code>, ce qui rend le shell lent pour le calcul intensif.</p>
+<p>Cette séquence explique plusieurs comportements. Les redirections sont appliquées <em>avant</em> le lancement de la commande, par le shell et non par elle. L’enfant n’hérite que de l’environnement exporté. Enfin, chaque commande externe coûte un <code>fork()</code>, ce qui rend le shell lent pour le calcul intensif.</p>
 <p><code>exec</code> sans <code>fork</code> remplace le shell lui-même. Les scripts d’enveloppe l’utilisent souvent, pour ne pas laisser un processus bash inutile dans l’arbre des processus :</p>
 <pre class="code"><code class="langage-bash"><span class="cm">#!/usr/bin/env bash</span>
 <span class="kw">export</span> <span class="va">JAVA_OPTS</span><span class="sy">=</span><span class="st">&quot;-Xmx2g&quot;</span>
@@ -638,7 +637,7 @@ pwd                  <span class="cm"># → /tmp  (attention !)</span></code></p
 </ol>
 <p>puis la <strong>suppression des guillemets</strong> (<em>quote removal</em>).</p>
 <p>Les étapes 3, 4 et 5 se font en une seule passe, de gauche à droite. Les étapes <strong>7 et 8 causent la plupart des bugs de shell</strong>, et les guillemets doubles les désactivent toutes les deux. La règle « mettez vos variables entre guillemets » vient directement de cet ordre : <code>"$fichier"</code> reste un seul mot, même si le nom contient une espace ou un <code>*</code>.</p>
-<p>Deux conséquences surprennent souvent :</p>
+<p>Cet ordre a des conséquences qui surprennent :</p>
 <pre class="code"><code class="langage-bash"><span class="cm"># Le résultat d'une expansion n'est pas re-développé comme du code</span>
 <span class="va">cmd</span><span class="sy">=</span><span class="st">'ls -l'</span>
 <span class="va">$cmd</span>                 <span class="cm"># fonctionne : découpage en mots → ls, -l</span>
@@ -889,7 +888,7 @@ echo <span class="st">&quot;${#lignes[@]}&quot;</span></code></pre>
 echo <span class="va">$((2#1010))</span>           <span class="cm"># 10 — binaire</span>
 echo <span class="va">$((16#ff))</span>            <span class="cm"># 255 — hexadécimal</span>
 echo <span class="va">$((10#08))</span>            <span class="cm"># 8 — forcer la base 10</span></code></pre>
-<p>Deux limites à connaître. D’abord, <strong>bash ne fait que de l’arithmétique entière</strong> : <code>$((7 / 2))</code> vaut 3, et il n’y a pas de virgule flottante. Il faut sortir du shell :</p>
+<p>L’arithmétique de bash a ses limites. D’abord, <strong>bash ne fait que de l’arithmétique entière</strong> : <code>$((7 / 2))</code> vaut 3, et il n’y a pas de virgule flottante. Il faut sortir du shell :</p>
 <pre class="code"><code class="langage-bash">echo <span class="st">&quot;scale=4; 7/2&quot;</span> <span class="sy">|</span> bc          <span class="cm"># 3.5000</span>
 awk <span class="st">'BEGIN { printf &quot;%.4f</span><span class="sp">\n</span><span class="st">&quot;, 7/2 }'</span>
 <span class="kw">printf</span> <span class="st">'%.2f</span><span class="sp">\n</span><span class="st">'</span> <span class="st">&quot;$(bc -l &lt;&lt;&lt; '7/2')&quot;</span></code></pre>
@@ -903,7 +902,7 @@ echo <span class="va">$((08))</span>      <span class="cm"># erreur : « valeur 
 <span class="va">nb</span><span class="sy">=</span><span class="va">$(</span>wc -l <span class="sy">&lt;</span> fichier<span class="sy">.</span>txt<span class="sy">)</span>        <span class="cm"># redirection, pas « cat fichier | wc -l »</span>
 echo <span class="st">&quot;Il y a $(( $(ls | wc -l) )) entrées&quot;</span>    <span class="cm"># imbrication possible</span></code></pre>
 <p>La forme <code>`commande`</code> est l’ancienne syntaxe. <code>$( )</code> lui est préférable : elle s’imbrique sans échappement et se lit mieux.</p>
-<p>Deux comportements sont à connaître. <strong>Tous les retours à la ligne finaux sont supprimés</strong>, ce qui est en général souhaitable, mais empêche de capturer un fichier à l’identique. Et la substitution s’exécute dans un <strong>sous-shell</strong> : ce qu’elle modifie est perdu.</p>
+<p>La substitution a ses particularités. <strong>Tous les retours à la ligne finaux sont supprimés</strong>, ce qui est en général souhaitable, mais empêche de capturer un fichier à l’identique. Et la substitution s’exécute dans un <strong>sous-shell</strong> : ce qu’elle modifie est perdu.</p>
 <pre class="code"><code class="langage-bash"><span class="va">contenu</span><span class="sy">=</span><span class="va">$(</span>cat fichier<span class="sy">)</span>         <span class="cm"># les lignes vides finales disparaissent</span>
 <span class="va">contenu</span><span class="sy">=</span><span class="va">$(</span>cat fichier<span class="sy">;</span> echo x<span class="sy">)</span> <span class="cm"># idiome de préservation</span>
 <span class="va">contenu</span><span class="sy">=</span><span class="st">&quot;${contenu%x}&quot;</span></code></pre>

@@ -44,7 +44,7 @@ Makefile                                    ← make livre</code></pre>
 <h3 id="ce-que-groff-ne-fait-pas">Ce que groff ne fait pas</h3>
 <p>groff a aussi des manques, qu’il vaut mieux connaître dès le départ.</p>
 <p>Ses capacités de dessin sont limitées : pas de dégradés, par exemple. Il n’a pas d’aperçu interactif ni de réglage à la souris. Son algorithme de justification travaille ligne par ligne et non sur le paragraphe entier, ce qui le place derrière TeX sur les paragraphes difficiles. Ses messages d’erreur sont laconiques, l’installation d’une police demande un script, et sa documentation, très complète, suppose qu’on connaisse déjà le vocabulaire.</p>
-<p>La section <em>Les limites de groff et les autres outils</em> revient sur chacun de ces points. groff n’est pas le meilleur outil de composition de 2026. Mais il montre que du texte brut, transformé par quelques programmes, suffit pour produire un livre, et il le fait depuis cinquante ans.</p>
+<p>La section <em>Les limites de groff et les autres outils</em> revient sur chacun de ces points. groff n’est pas le meilleur outil de composition de 2026, mais il compose des livres à partir de texte brut, avec quelques programmes, depuis cinquante ans.</p>
 <h2 id="généalogie-de-runoff-à-groff-1.23">10.2 Généalogie : de RUNOFF à groff 1.23</h2>
 <p>Comme le télétype pour le terminal dans la partie <em>Le terminal</em>, l’histoire de groff explique sa forme. Elle montre aussi ce que ces outils ont fait avant les autres, à condition de préciser, à chaque étape, ce qui n’existait pas encore ailleurs.</p>
 <figure class="figure"><img src="figures/genealogie-groff.svg" alt="La généalogie de groff : les formateurs au-dessus de l'axe, les préprocesseurs en dessous" style="width:749px"><figcaption>La généalogie de groff : les formateurs au-dessus de l'axe, les préprocesseurs en dessous</figcaption></figure>
@@ -155,9 +155,8 @@ position 4 : BI</code></pre>
 <p><strong>La composition par petits langages.</strong> Un langage par domaine, enchaînés par tube, chacun ne sachant rien des autres.</p>
 <p><strong>Un langage de macros programmable.</strong> Variables, conditionnelles, boucles, procédures à arguments. L’auteur peut construire ses propres abstractions.</p>
 <p><strong>La description par contraintes.</strong> Avec <code>pic</code>, on écrit « une flèche depuis la droite de cette boîte vers le haut de ce cercle », et non deux paires de coordonnées. Le programme résout la géométrie.</p>
-<p>Aucun de ces six principes n’allait de soi à l’époque. Tous sont devenus des évidences, et chacun a été réinventé au moins une fois sous un autre nom. C’est en ce sens précis que ces outils étaient en avance : pas seulement anciens et respectables, mais justes avant les autres, et pour de bonnes raisons.</p>
+<p>Aucun de ces principes n’allait de soi à l’époque. Tous sont devenus des évidences, et chacun a été réinventé au moins une fois sous un autre nom.</p>
 <h2 id="les-commandes-de-base">10.3 Les commandes de base</h2>
-<p>Passons à la pratique.</p>
 <h3 id="vérifier-linstallation">Vérifier l’installation</h3>
 <p>La plupart des distributions installent un groff minimal, parce que les pages de manuel en dépendent, mais ce minimum ne suffit pas pour produire des PDF. Sur Fedora et les distributions de la famille Red Hat :</p>
 <pre class="code"><code class="langage-bash">dnf install groff          <span class="cm"># paquet complet, au-delà du socle man</span>
@@ -311,7 +310,7 @@ make watch
 <span class="cm"># Depuis vim, à l'enregistrement</span>
 au BufWritePost <span class="sy">*.</span>mom <span class="sy">!</span>make</code></pre>
 <p>Avec un lecteur de PDF qui recharge le fichier quand il change, comme <code>zathura</code> ou <code>evince</code>, on obtient un aperçu mis à jour au fil de l’écriture, sans aucun composant graphique dans la chaîne.</p>
-<h2 id="trois-niveaux-de-syntaxe">10.4 Trois niveaux de syntaxe</h2>
+<h2 id="les-niveaux-de-syntaxe">10.4 Les niveaux de syntaxe</h2>
 <p>Ce qui gêne le plus pour lire une source groff, ce n’est pas le nombre de commandes, mais le fait qu’il en existe trois sortes, qui se ressemblent sans être du même niveau. Une fois qu’on sait les distinguer, on ne se contente plus de recopier des exemples : on lit la source.</p>
 <h3 id="niveau-1-les-requêtes">Niveau 1 : les requêtes</h3>
 <p>Une <em>requête</em> est une instruction native de troff. Elle s’écrit en minuscules, historiquement sur deux caractères, en colonne 1, précédée d’un point.</p>

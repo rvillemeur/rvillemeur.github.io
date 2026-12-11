@@ -302,7 +302,6 @@ grep -q motif fichier <span class="sy">||</span> echo <span class="st">&quot;abs
 <span class="kw">if</span> <span class="va">valeur</span><span class="sy">=</span><span class="va">$(</span>mon_outil fichier<span class="sy">.</span>txt<span class="sy">);</span> <span class="kw">then</span>
     echo <span class="st">&quot;ok : $valeur&quot;</span>
 <span class="kw">fi</span></code></pre>
-<p>Trois règles résument leur fonctionnement.</p>
 <p><strong>La portée est globale par défaut.</strong> Une variable affectée dans une fonction modifie la variable globale. Seul <code>local</code> limite la variable à la fonction.</p>
 <pre class="code"><code class="langage-bash"><span class="fn">f()</span> {
     <span class="va">x</span><span class="sy">=</span><span class="nb">10</span>          <span class="cm"># modifie la variable globale !</span>
@@ -548,7 +547,7 @@ grep -q <span class="st">&quot;motif&quot;</span> fichier <span class="sy">&amp;
 <span class="kw">trap</span> <span class="st">'echo &quot;Interruption demandée&quot; &gt;&amp;2; exit 130'</span> INT TERM
 
 <span class="cm"># … corps du script …</span></code></pre>
-<p>Quatre précautions évitent des erreurs fréquentes :</p>
+<p>Quelques précautions évitent des erreurs fréquentes :</p>
 <p><strong>Capturer <code>$?</code> en première ligne du gestionnaire.</strong> La moindre commande l’écrase, <code>echo</code> compris.</p>
 <p><strong>Rendre le nettoyage idempotent.</strong> Il peut être appelé plus d’une fois, par exemple une fois pour <code>INT</code> et une fois pour <code>EXIT</code>. <code>rm -f</code> et <code>rm -rf</code> ne protestent pas sur un fichier absent ; une suppression plus élaborée doit vérifier.</p>
 <p><strong>Ne pas supposer que les variables sont définies.</strong> Une interruption précoce peut déclencher <code>EXIT</code> avant que <code>tmpdir</code> n’ait une valeur. Avec <code>set -u</code>, le gestionnaire échoue alors lui-même. On écrit donc <code>rm -rf "${tmpdir:-}"</code>, ou on installe le <code>trap</code> après l’affectation.</p>

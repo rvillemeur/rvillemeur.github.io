@@ -353,7 +353,7 @@ permalink: /livre/annexe-b-mecanismes-groff.html
 <p>Dans le corps d’une macro, tout <code>\</code> qui doit agir <em>à l’appel</em> se double. La seule exception courante est le commentaire <code>\"</code>, qu’on veut voir disparaître dès la définition.</p>
 <h3 id="il-ny-a-pas-de-portée-locale">Il n’y a pas de portée locale</h3>
 <p>Registres, chaînes et macros sont <strong>globaux</strong>. Une macro qui modifie <code>\n[.in]</code> sans le restaurer casse la mise en page de tout ce qui suit. Une macro qui pose un registre nommé <code>i</code> écrase celui du voisin.</p>
-<p>Deux habitudes compensent cette absence, et il faut les appliquer systématiquement.</p>
+<p>Deux habitudes compensent cette absence.</p>
 <p><strong>Sauvegarder et restaurer explicitement</strong>, comme dans <code>ENCADRE</code> ci-dessus : on copie l’état dans un registre à soi, on le modifie, et la macro de fermeture le rétablit.</p>
 <p><strong>Préfixer les noms.</strong> Tout registre interne porte un préfixe qui désigne son propriétaire, avec un séparateur qu’on n’utilise pas dans un nom public : <code>enc*in</code>, <code>nh*hl</code>, <code>pg@bottom</code>. Les caractères <code>*</code>, <code>@</code> et <code>:</code> sont les séparateurs traditionnels, parce qu’ils ne gênent pas l’analyseur et signalent au lecteur que le nom est privé.</p>
 <p>Il ne faut jamais définir une macro portant le nom d’une requête que les outils eux-mêmes envoient. Définir <code>.sp</code>, <code>.ft</code> ou <code>.ll</code> masque la requête d’origine : le document compile toujours, mais la mise en page devient inexplicable.</p>
@@ -464,13 +464,13 @@ done
 .  sp -1v
 ..</code></pre>
 <p>Elle ouvre un environnement à elle et y copie l’état courant (<code>.evc 0</code>), pour prendre la police et la taille du titre sans toucher à celles du texte. Elle mesure les deux lignes avec <code>\w</code>, garde la plus longue dans un registre, remonte de 27 points et trace un filet de cette longueur. Puis elle rend l’environnement et annule l’interligne qu’elle a consommé. On y retrouve, en douze lignes, un environnement, une mesure, un registre et un tracé.</p>
-<h3 id="quatre-règles">Quatre règles</h3>
-<p>La démarche se résume en quatre règles, qui valent au-delà de groff.</p>
+<h3 id="quelques-règles">Quelques règles</h3>
+<p>La démarche suit quelques règles, qui valent au-delà de groff.</p>
 <p><strong>Nommer les intentions, pas les apparences.</strong> Les chapitres de ce livre disent « ceci est un titre », « ceci est du code », avec la syntaxe de Markdown, et jamais « Times 15 points souligné ». Si le rendu change, le texte reste juste.</p>
 <p><strong>Un seul endroit par décision.</strong> Le corps du texte ne contient aucun <code>\f[CB]</code>, aucun <code>.ps 9</code>, aucun <code>.in 0.8c</code>. Ces valeurs sont dans l’en-tête que produit <code>md2mom.pl</code>, et nulle part ailleurs : pour changer la taille du code, on ne touche à aucun chapitre.</p>
 <p><strong>Noter les compromis là où ils s’appliquent.</strong> Chacune des macros ci-dessus est précédée d’un commentaire qui dit pourquoi elle existe : <code>md*filet</code> explique que <code>-mom</code> barre la seconde ligne d’un titre au lieu de la souligner. La question se reposera à la prochaine version de <code>-mom</code>, et la réponse est déjà là.</p>
 <p><strong>Préfixer tout ce qui est privé.</strong> <code>md*l</code> et <code>md*decalage</code> ne risquent pas d’entrer en conflit avec un registre de <code>-mom</code>, dont beaucoup de noms privés commencent par <code>#</code>, ni avec un autre des nôtres.</p>
-<p>Les paquets livrés avec groff appliquent ces quatre règles à une autre échelle : <code>s.tmac</code> est fait comme l’en-tête de <code>md2mom.pl</code>, en beaucoup plus long.</p>
+<p>Les paquets livrés avec groff appliquent ces règles à une autre échelle : <code>s.tmac</code> est fait comme l’en-tête de <code>md2mom.pl</code>, en beaucoup plus long.</p>
 
 <nav class="livre-nav"><a class="prec" href="annexe-a-emacs.html">← Annexe A — Emacs, un environnement texte à part</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="bibliographie.html">Bibliographie →</a></nav>
 </div>{% endraw %}

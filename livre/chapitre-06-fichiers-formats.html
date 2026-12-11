@@ -25,7 +25,7 @@ find <span class="sy">.</span> -maxdepth <span class="nb">2</span> -mindepth <sp
 find <span class="sy">.</span> -name <span class="st">'*.o'</span> -delete                 <span class="cm"># supprimer</span>
 find <span class="sy">.</span> -name <span class="st">'*.log'</span> -printf <span class="st">'%s %p</span><span class="sp">\n</span><span class="st">'</span>     <span class="cm"># format personnalisé</span>
 find <span class="sy">.</span> -path <span class="st">'./cache'</span> -prune -o -print    <span class="cm"># exclure une branche</span></code></pre>
-<p>Trois points demandent un peu plus d’explication.</p>
+<p>Les actions, le format de <code>-printf</code> et l’ordre des opérateurs demandent quelques explications.</p>
 <p><strong>Les actions.</strong> <code>find</code> peut exécuter lui-même une commande, sous deux formes qui ne sont pas équivalentes :</p>
 <pre class="code"><code class="langage-bash">find <span class="sy">.</span> -name <span class="st">'*.tmp'</span> -exec rm {} <span class="sy">\;</span>        <span class="cm"># un processus rm par fichier</span>
 find <span class="sy">.</span> -name <span class="st">'*.tmp'</span> -exec rm {} <span class="sy">+</span>         <span class="cm"># regroupe, comme xargs</span>

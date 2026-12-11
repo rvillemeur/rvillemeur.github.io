@@ -28,7 +28,7 @@ permalink: /livre/chapitre-08-tty.html
 <h3 id="lécran-puis-le-vt100">L’écran, puis le VT100</h3>
 <p>À la fin des années 1970 arrivent les terminaux vidéo, dont le plus célèbre est le <strong>VT100</strong> de Digital Equipment Corporation. L’écran remplace le papier, et apporte une possibilité nouvelle : <em>réécrire</em> un caractère déjà affiché. Le curseur cesse d’être une position mécanique irréversible pour devenir une adresse.</p>
 <p>Le VT100 n’a pas inventé les séquences d’échappement, mais il les a imposées. Son jeu de commandes, normalisé plus tard sous le nom ANSI, puis ECMA-48, est devenu le dialecte commun. Près de cinquante ans plus tard, les émulateurs de terminal comprennent encore ces séquences. La plupart, y compris sous Wayland, se déclarent avec <code>TERM=xterm-256color</code> : le nom de l’émulateur de X Window (le système de fenêtrage historique des Unix), qui imitait le VT100, est resté celui de la langue que parlent les terminaux.</p>
-<p>Les téléimprimeurs et les terminaux vidéo ont pratiquement disparu, mais ce qui reste porte leur nom et leur forme. Dans « The TTY demystified », l’article qui a inspiré ce chapitre, Linus Åkesson écrit que l’héritage de ces « vieilles bêtes en métal » continue de rôder sous la surface. Il prévient aussi que le sous-système tty n’est pas particulièrement élégant (« un petit fouillis tortueux de cas particuliers »), tout en rappelant qu’il est central dans la conception de Linux et d’Unix en général.</p>
+<p>Les téléimprimeurs et les terminaux vidéo ont pratiquement disparu, mais ce qui reste porte leur nom et leur forme. Dans « The TTY demystified », l’article qui a inspiré ce chapitre, Linus Åkesson rappelle que l’héritage de ces lourdes machines est toujours là, juste sous la surface. Il reconnaît aussi que le sous-système tty n’a rien d’élégant, qu’il est fait d’un enchevêtrement de cas particuliers, et pourtant central dans la conception de Linux et d’Unix en général.</p>
 <h2 id="anatomie-dun-tty-trois-couches-un-seul-nom">8.2 Anatomie d’un tty : trois couches, un seul nom</h2>
 <p>Un tty sous Linux est un empilement de trois éléments, que le noyau assemble. Il faut les nommer séparément pour comprendre les différences entre familles de terminaux : chacune modifie une couche et laisse les deux autres intactes.</p>
 <figure class="figure"><img src="figures/pile-tty-flux-octets.svg" alt="Pile tty, bash et application TUI : le flux d'octets dans les deux sens" style="width:731px"><figcaption>Pile tty, bash et application TUI : le flux d'octets dans les deux sens</figcaption></figure>
@@ -121,7 +121,7 @@ echo <span class="st">&quot;ceci va à l'écran&quot;</span> <span class="sy">&g
 <li>l’extrémité tenue par l’émulateur, obtenue en ouvrant <code>/dev/ptmx</code> (le <em>pseudo-teletype multiplexor</em>), que le noyau appelle le <strong>maître</strong> ;</li>
 <li>l’extrémité côté processus, qui apparaît comme un fichier <code>/dev/pts/N</code> et que le noyau appelle l’<strong>esclave</strong>. C’est elle qui devient <code>stdin</code>, <code>stdout</code> et <code>stderr</code> du shell.</li>
 </ul>
-<p>Les deux noms désignent une <strong>position</strong>, pas une hiérarchie. Le maître n’a aucune autorité sur l’esclave : il est simplement du côté de l’écran, et l’esclave du côté du programme. La fonction <code>ptsname(3)</code> donne, depuis le descripteur du maître, le nom du fichier esclave correspondant. Les fonctions <code>openpty(3)</code> et <code>forkpty(3)</code> font l’ensemble de la cérémonie en un appel.</p>
+<p>Les deux noms désignent une <strong>position</strong>, pas une hiérarchie. Le maître n’a aucune autorité sur l’esclave : il est simplement du côté de l’écran, et l’esclave du côté du programme. La fonction <code>ptsname(3)</code> donne, depuis le descripteur du maître, le nom du fichier esclave correspondant. Les fonctions <code>openpty(3)</code> et <code>forkpty(3)</code> font tout cela en un seul appel.</p>
 <blockquote>
 <p><strong>Note.</strong> <code>man 4 pts</code> décrit ces fichiers : <code>/dev/ptmx</code> est de type caractère, majeur 5, mineur 2, en mode 0666, et les esclaves apparaissent dans un système de fichiers <code>devpts</code> monté sur <code>/dev/pts</code>. Le numéro <code>N</code> dans <code>/dev/pts/N</code> est attribué à la création et réutilisé après fermeture.</p>
 </blockquote>
@@ -153,7 +153,7 @@ echo <span class="st">&quot;ceci va à l'écran&quot;</span> <span class="sy">&g
 <p>Sur le poste client, rien de nouveau : l’émulateur de terminal détient le maître d’un pty local, et le client <code>ssh</code> tourne dedans comme n’importe quel programme. Le client <code>ssh</code> met ce pty local en <strong>mode brut, sans écho</strong> : il ne veut rien interpréter, il veut seulement transporter des octets.</p>
 <p>Sur le serveur, <code>sshd</code> fait exactement le travail d’un émulateur de terminal : il demande un second pseudo-terminal, garde le maître, et lance le shell distant sur l’esclave <code>/dev/pts/M</code>. Ce pty distant est, lui, en <strong>mode canonique, avec écho et signaux</strong>. C’est le shell distant qui a un terminal de contrôle, une session, des groupes de processus.</p>
 <p>Entre les deux, le canal SSH chiffré ne fait que relayer des octets.</p>
-<p>Trois conséquences se lisent directement sur ce schéma.</p>
+<p>Ce schéma explique plusieurs comportements.</p>
 <ul>
 <li>L’écho visible en session distante est produit par la machine <strong>distante</strong>. C’est pourquoi on « sent » la latence du réseau à la frappe : chaque caractère fait l’aller-retour.</li>
 <li><code>Ctrl-C</code> est transmis comme l’octet <code>0x03</code> ; c’est la discipline de ligne du pty <strong>distant</strong> qui le transforme en <code>SIGINT</code>. Le signal n’a pas traversé le réseau, seulement l’octet.</li>
@@ -161,10 +161,20 @@ echo <span class="st">&quot;ceci va à l'écran&quot;</span> <span class="sy">&g
 </ul>
 <pre class="code"><code>Pseudo-terminal will not be allocated because stdin is not a terminal</code></pre>
 <p>Ce message n’indique pas une erreur : <code>ssh</code> constate qu’il n’y a pas de terminal à relayer, et n’en alloue donc pas à l’autre bout.</p>
-<p>Enfin, le même mécanisme s’empile. Un multiplexeur comme <code>tmux</code> ou <code>screen</code> tient lui-même les maîtres de plusieurs pseudo-terminaux, et tourne dans un pseudo-terminal. Les choses se compliquent encore quand on fait tourner des pseudo-terminaux dans des pseudo-terminaux, à la manière de <code>screen(1)</code> ou de <code>ssh(1)</code>. C’est pourtant ce qui fait l’intérêt de <code>tmux</code> : la session distante survit à la déconnexion, parce que le pty qui porte le shell n’est pas celui que <code>ssh</code> a fermé.</p>
+<h3 id="tmux-des-pseudo-terminaux-qui-survivent-à-la-déconnexion"><code>tmux</code> : des pseudo-terminaux qui survivent à la déconnexion</h3>
+<p>Le même mécanisme s’empile. Un multiplexeur comme <code>tmux</code> se compose de deux programmes. Le serveur n’a pas de terminal : il tient le maître d’un pseudo-terminal pour chaque panneau, et lance un shell sur chaque esclave. Le client tourne dans le terminal de l’utilisateur, le met en mode brut, et communique avec le serveur par une socket Unix rangée dans <code>/tmp/tmux-UID/</code>. Le serveur fait donc le travail d’un émulateur de terminal : il lit ce que les programmes écrivent dans chaque panneau, tient à jour une grille de caractères par panneau, et redessine le tout dans le terminal du client avec ses propres séquences. C’est pourquoi <code>TERM</code> vaut <code>tmux-256color</code> à l’intérieur, et non le nom de l’émulateur.</p>
+<p>La liste des processus montre cette organisation :</p>
+<pre class="code"><code>$ ps -eo pid,sid,tty,comm | grep -E 'tmux|pts/'
+ 4260  4260 ?        tmux: server
+ 4261  4261 pts/0    bash
+ 4366  4366 pts/2    tmux: client</code></pre>
+<p>Le serveur n’a pas de terminal de contrôle (le <code>?</code>). Le shell du panneau dirige sa propre session, sur son propre pseudo-terminal <code>pts/0</code>. Seul le client appartient au terminal de l’utilisateur, ici <code>pts/2</code>.</p>
+<p>Quand la connexion <code>ssh</code> tombe, <code>sshd</code> ferme le maître du pseudo-terminal distant, et le noyau envoie <code>SIGHUP</code> aux processus de la session qui en dépend. Le client <code>tmux</code> en fait partie, et il meurt. Le serveur et les shells des panneaux n’en font pas partie : ils ont leurs propres pseudo-terminaux, toujours ouverts, et ne reçoivent rien. Il suffit de se reconnecter et de lancer un nouveau client :</p>
 <pre class="code"><code class="langage-bash">tmux new -s travail      <span class="cm"># créer une session nommée</span>
-<span class="cm"># déconnexion sauvage, panne de réseau, fermeture du portable…</span>
+<span class="cm"># déconnexion, panne de réseau, fermeture du portable…</span>
 tmux attach -t travail   <span class="cm"># tout est là, inchangé</span></code></pre>
+<p>Rien de tout cela n’a demandé de modifier le noyau, <code>ssh</code> ou le shell : <code>tmux</code> utilise les pseudo-terminaux comme n’importe quel émulateur, et les sessions comme n’importe quel programme. <code>screen</code> procédait déjà ainsi en 1987.</p>
+<p>Ce livre est né d’une curiosité de ce genre. L’auteur travaillait dans <code>vim</code> et <code>tmux</code>, et a voulu comprendre ce qui se passait en dessous. En démontant le terminal couche par couche, il a trouvé un ensemble cohérent, alors que personne ne l’avait conçu d’un seul tenant : des pièces ajoutées sur cinquante ans, qui s’emboîtent parce que chacune respecte les mêmes conventions.</p>
 <h3 id="kmscon-la-console-linux-rejoint-les-pseudo-terminaux"><code>kmscon</code> : la console Linux rejoint les pseudo-terminaux</h3>
 <p>La deuxième famille est la seule des trois où l’émulation du terminal se fait dans le noyau. Cette exception est reconnue depuis longtemps, et elle est en train de disparaître. En 2026, Fedora 45 est la première distribution majeure à remplacer la console du noyau par un programme ordinaire : <strong><code>kmscon</code></strong>.</p>
 <h4 id="ce-qui-est-remplacé-exactement">Ce qui est remplacé, exactement</h4>
@@ -216,8 +226,8 @@ sudo systemctl restart kmsconvt@tty3</code></pre>
 </blockquote>
 <h2 id="session-groupes-de-processus-terminal-de-contrôle">8.4 Session, groupes de processus, terminal de contrôle</h2>
 <p>Jusqu’ici le tty transportait des octets. Il porte aussi une structure de contrôle, et c’est elle qui explique le comportement de <code>Ctrl-C</code>, de <code>Ctrl-Z</code>, de <code>&amp;</code>, et des commandes <code>jobs</code>, <code>fg</code> et <code>bg</code> vues au chapitre <em>Processus, orchestration et signaux</em>.</p>
-<h3 id="trois-niveaux-dappartenance">Trois niveaux d’appartenance</h3>
-<p>Un processus Unix appartient à trois collectivités emboîtées.</p>
+<h3 id="processus-groupe-session">Processus, groupe, session</h3>
+<p>Un processus Unix appartient à trois ensembles emboîtés.</p>
 <ul>
 <li>Le <strong>processus</strong> lui-même, identifié par son PID.</li>
 <li>Le <strong>groupe de processus</strong>, qui est l’unité du contrôle des tâches. Un <strong>job</strong> au sens du shell <em>est</em> un groupe de processus. Un <code>fork(2)</code> place l’enfant dans le groupe de son parent ; le shell, lui, crée explicitement un nouveau groupe pour chaque pipeline qu’il lance. C’est ce qui permet à <code>kill(2)</code> de signaler un pipeline entier d’un seul coup.</li>
@@ -345,9 +355,7 @@ sudo systemctl restart kmsconvt@tty3</code></pre>
 <p>Quelques remarques sur ce tableau.</p>
 <p><code>SIGINT</code> et <code>SIGTSTP</code> sont envoyés au <strong>groupe de premier plan</strong>, pas au processus. C’est pourquoi <code>Ctrl-C</code> dans un pipeline interrompt le pipeline entier : le pipeline est un groupe.</p>
 <p><code>SIGSTOP</code> ne peut pas être intercepté, et c’est pour cela que le contrôle des tâches n’en envoie pas. <code>^Z</code> déclenche <code>SIGTSTP</code>, que l’application <em>peut</em> intercepter, ce qui lui laisse l’occasion de ranger l’écran avant de s’arrêter, comme le montre l’exemple ci-dessous.</p>
-<p><code>SIGPIPE</code> est l’explication de <code>yes | head</code> : <code>head</code> affiche dix lignes puis se termine, et <code>yes</code>, qui écrit dans un tube désormais sans lecteur, reçoit <code>SIGPIPE</code> et meurt. Sans ce signal, <code>yes</code> tournerait indéfiniment.</p>
 <p><code>SIGTTOU</code> explique le réglage <code>tostop</code> essayé plus haut. Par défaut, un job d’arrière-plan peut écrire sur le terminal, d’où les sorties qui s’intercalent dans l’invite. Avec <code>stty tostop</code>, il est suspendu à sa première écriture. On peut d’ailleurs s’interroger sur l’intérêt de <code>SIGTTIN</code> et <code>SIGTTOU</code> plutôt que d’un blocage d’entrée-sortie ordinaire, et relever l’asymétrie : écrire sur un terminal <strong>arrêté par le contrôle de flux</strong> bloque le processus, alors qu’écrire depuis un job <strong>d’arrière-plan</strong> produit un <code>SIGTTOU</code>. L’explication : le pilote tty raisonne sur des jobs entiers, non sur des processus individuels.</p>
-<p>Les signaux d’Unix ne forment donc pas un mécanisme propre et général : chaque signal est un cas particulier, qu’il faut étudier pour lui-même.</p>
 <p>Enfin, le <strong>contrôle de flux</strong> par caractères survit : <code>^S</code> (ASCII 19) suspend l’affichage, <code>^Q</code> (ASCII 17) le reprend. C’est l’explication la plus fréquente d’un terminal « gelé » sans raison apparente. Quand le tampon du noyau est plein, <code>write(2)</code> bloque, ou échoue avec <code>EAGAIN</code> en entrée-sortie non bloquante.</p>
 <h3 id="le-trajet-dun-ctrl-z-étape-par-étape">Le trajet d’un <code>Ctrl-Z</code>, étape par étape</h3>
 <p>Voici un exemple qui fait travailler ensemble toutes les pièces. Un éditeur plein écran est ouvert, une longue substitution est en cours, et on appuie sur <code>Ctrl-Z</code>.</p>

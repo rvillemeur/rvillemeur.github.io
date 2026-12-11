@@ -30,7 +30,7 @@ grep -A<span class="nb">3</span> -B<span class="nb">3</span> motif fichier      
 grep -C<span class="nb">3</span> motif fichier          <span class="cm"># 3 lignes de contexte des deux côtés</span>
 grep -m<span class="nb">5</span> motif fichier          <span class="cm"># s'arrêter après 5 correspondances</span>
 grep -f motifs<span class="sy">.</span>txt fichier      <span class="cm"># lire les motifs dans un fichier</span></code></pre>
-<p>Quatre de ces options méritent un exemple.</p>
+<p>Certaines de ces options méritent un exemple.</p>
 <p><strong><code>-q</code>, pour tester.</strong> <code>grep -q</code> n’affiche rien et renvoie 0 s’il a trouvé. C’est la bonne façon d’écrire un test dans un script, et il s’arrête à la première correspondance au lieu de lire tout le fichier :</p>
 <pre class="code"><code class="langage-bash"><span class="kw">if</span> grep -q <span class="st">&quot;^PRETS=oui&quot;</span> /etc/application<span class="sy">.</span>conf<span class="sy">;</span> <span class="kw">then</span>
     demarrer_le_service
@@ -316,10 +316,9 @@ awk -F<span class="st">','</span> <span class="st">'BEGIN{OFS=&quot;,&quot;} {$3
 <p><code>awk</code> n’est pas seulement un filtre : c’est un <strong>langage de programmation complet</strong>, spécialisé dans un type de données, les enregistrements découpés en champs. Alfred Aho, Peter Weinberger et Brian Kernighan l’ont écrit en 1977, et son nom vient de leurs initiales. Une refonte en 1985 lui a apporté les fonctions définies par l’utilisateur, les expressions régulières dynamiques et <code>getline</code>, que ce chapitre utilise largement. La dernière évolution notable date de 2023 : la prise en charge d’UTF-8 et du CSV, dans <code>gawk</code> comme dans l’awk de Kernighan.</p>
 <p>Il répond au problème soulevé dans la section <em>Le tube ne transporte que des octets</em> : un flux de texte n’a pas de structure déclarée. <code>awk</code> lui en donne une, à peu de frais, et permet aussitôt de calculer dessus.</p>
 <h3 id="le-modèle">Le modèle</h3>
-<p>Le modèle d’<code>awk</code> repose sur trois idées.</p>
-<p><strong>L’entrée est une suite d’enregistrements.</strong> Par défaut, un enregistrement est une ligne. Le séparateur est la variable <code>RS</code>, qu’on peut changer.</p>
-<p><strong>Chaque enregistrement est découpé en champs.</strong> Les champs sont <code>$1</code>, <code>$2</code>, etc., et <code>$0</code> est l’enregistrement entier. Le séparateur est <code>FS</code>, par défaut « toute suite d’espaces et de tabulations ». <code>NF</code> donne le nombre de champs : <code>$NF</code> désigne le dernier champ et <code>$(NF-1)</code> l’avant-dernier.</p>
-<p><strong>Un programme <code>awk</code> est une liste de règles <code>motif { action }</code>.</strong> Pour chaque enregistrement, <code>awk</code> évalue chaque motif et exécute l’action de ceux qui sont vrais. Un motif sans action signifie « afficher » ; une action sans motif s’applique à tous les enregistrements.</p>
+<p>Pour <code>awk</code>, l’entrée est une suite d’enregistrements. Par défaut, un enregistrement est une ligne. Le séparateur est la variable <code>RS</code>, qu’on peut changer.</p>
+<p>Chaque enregistrement est découpé en champs : les champs sont <code>$1</code>, <code>$2</code>, etc., et <code>$0</code> est l’enregistrement entier. Le séparateur est <code>FS</code>, par défaut « toute suite d’espaces et de tabulations ». <code>NF</code> donne le nombre de champs : <code>$NF</code> désigne le dernier champ et <code>$(NF-1)</code> l’avant-dernier.</p>
+<p>Un programme <code>awk</code> est une liste de règles <code>motif { action }</code>. Pour chaque enregistrement, <code>awk</code> évalue chaque motif et exécute l’action de ceux qui sont vrais. Un motif sans action signifie « afficher » ; une action sans motif s’applique à tous les enregistrements.</p>
 <pre class="code"><code class="langage-bash">awk <span class="st">'motif { action }'</span> fichier
 awk <span class="st">'{ action }'</span> fichier            <span class="cm"># pour chaque ligne</span>
 awk <span class="st">'motif'</span> fichier                 <span class="cm"># afficher les lignes qui correspondent</span>
@@ -660,7 +659,7 @@ awk <span class="st">'NR==FNR {bloque[$1]; next} $1 in bloque'</span> liste<span
 
 <span class="cm"># enrichir un fichier avec un dictionnaire</span>
 awk -F<span class="st">';'</span> <span class="st">'NR==FNR {lib[$1]=$2; next} {print $0 &quot;;&quot; lib[$1]}'</span> codes<span class="sy">.</span>csv data<span class="sy">.</span>csv</code></pre>
-<h3 id="deux-exemples-complets">Deux exemples complets</h3>
+<h3 id="exemples-complets">Exemples complets</h3>
 <p><strong>Analyser un journal web.</strong> Compter les requêtes par code de réponse, avec le volume transféré, en une seule lecture du fichier :</p>
 <pre class="code"><code class="langage-bash">awk <span class="st">'{codes[$9]++; octets[$9] += $10}</span>
 <span class="st">     END {printf &quot;%-6s %8s %12s</span><span class="sp">\n</span><span class="st">&quot;, &quot;CODE&quot;, &quot;NOMBRE&quot;, &quot;OCTETS&quot;</span>
