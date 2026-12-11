@@ -1,0 +1,305 @@
+---
+layout: livre
+title: "Annexe B — Les mécanismes internes de groff"
+permalink: /livre/annexe-b-mecanismes-groff.html
+---
+{% raw %}<link rel="stylesheet" href="livre.css">
+<div class="livre tex2jax_ignore" lang="fr">
+<nav class="livre-nav"><a class="prec" href="annexe-a-emacs.html">← Annexe A — Emacs, un environnement texte à part</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="bibliographie.html">Bibliographie →</a></nav>
+<h1 class="titre-livre page-title">Annexe B — Les mécanismes internes de groff</h1>
+<p>Le chapitre <em>Composer avec groff</em> suffit pour écrire un livre, et le chapitre <em>Groff sous le capot : la machine à mettre en page</em> pour en construire la chaîne de fabrication. Cette annexe s’adresse à qui veut écrire ses propres macros, ou comprendre pourquoi un titre reste seul en bas de page : elle décrit le fonctionnement interne du formateur.</p>
+<p>Prenons un problème concret. Une note de bas de page doit se placer en bas de la page où se trouve son appel. Mais au moment où l’auteur écrit l’appel, on ne sait pas encore sur quelle page il tombera, ni combien de place prendra la note, ni si une autre note la précède, ni si elle débordera. La mise en page ne se fait donc pas ligne à ligne : il faut mesurer, décider, et parfois revenir en arrière.</p>
+<p>groff s’appuie pour cela sur quatre mécanismes.</p>
+<h2 id="b.1-les-environnements-des-piles-détat-typographique">B.1 Les environnements : des piles d’état typographique</h2>
+<p>Un <em>environnement</em> est un ensemble complet d’état typographique : police, corps, interligne, longueur de ligne, retrait, alignement, centrage, mode remplissage, tabulations, <strong>et la ligne en cours de composition</strong>.</p>
+<pre class="code"><code>.ev notes          bascule dans l'environnement « notes »
+.ev                revient au précédent
+.evc source        copie l'état de « source » dans l'environnement courant</code></pre>
+<p>Les environnements forment une pile : <code>.ev nom</code> empile, <code>.ev</code> sans argument dépile. On en crée autant qu’on veut, simplement en utilisant un nom nouveau.</p>
+<p>L’environnement contient tout ce qui sert à fabriquer les lignes. Il ne contient <strong>pas</strong> les registres, les chaînes, les macros, le numéro de page ni la position verticale, qui restent globaux. Cette répartition correspond au besoin : on veut composer une note de bas de page en corps 9 sur une longueur réduite sans perturber le paragraphe en cours, mais on veut que le compteur de notes soit partagé.</p>
+<p><code>-ms</code> déclare plusieurs environnements dont le nom indique l’usage : <code>0</code> pour le corps du texte, <code>h</code> pour les titres, <code>fn</code> pour les notes, <code>k</code> pour les blocs insécables, <code>nf</code> pour le texte non rempli.</p>
+<p>Un piège classique produit un symptôme incompréhensible. La ligne en cours appartient à l’environnement : si on change d’environnement au milieu d’une ligne, elle n’est pas vidée, mais <em>suspendue</em>. Au retour, les mots laissés en suspens reprennent leur place et se mélangent avec ce qui a été écrit entre-temps. C’est pourquoi presque chaque <code>.ev</code> de <code>s.tmac</code> est précédé d’un <code>.br</code> : il faut couper la ligne avant de changer d’environnement.</p>
+<p>Une construction plus avancée de <code>s.tmac</code> surprend la première fois : elle se sert du nom de l’environnement courant comme espace de noms. Le registre <code>\n[.ev]</code> contient ce nom, et on peut construire un nom de registre avec :</p>
+<pre class="code"><code>.nr \n[.ev]:il 0</code></pre>
+<p>Dans l’environnement <code>fn</code>, cela définit le registre <code>fn:il</code> ; dans <code>h</code>, <code>h:il</code>. Le même code gère ainsi un registre distinct par environnement. La requête <code>.aln</code>, qui crée un alias de registre, complète le dispositif : <code>.aln \n[.ev]:PS PS</code> fait que le nom public <code>PS</code> désigne le registre privé de l’environnement courant. On obtient à la main l’équivalent d’une variable locale, ce qui montre bien que le langage n’en a pas.</p>
+<h2 id="b.2-les-diversions-capturer-pour-mesurer">B.2 Les diversions : capturer pour mesurer</h2>
+<p>Une <em>diversion</em> est un tampon nommé qui reçoit du texte <strong>déjà mis en forme</strong>, au lieu de l’envoyer sur la page.</p>
+<pre class="code"><code>.di NOM        détourne la sortie vers NOM, en écrasant
+.da NOM        détourne en ajoutant à la fin
+.di            ferme la diversion courante
+.NOM           rejoue la diversion, comme une macro
+.rm NOM        libère le tampon
+.rn A B        renomme</code></pre>
+<p>Son intérêt tient à ceci : à la fermeture, groff renseigne deux registres :</p>
+<pre class="code"><code>\n[dn]         hauteur de ce qui vient d'être capturé
+\n[dl]         largeur maximale rencontrée</code></pre>
+<p><code>\n[.z]</code> donne le nom de la diversion en cours d’écriture, ou la chaîne vide si l’on écrit sur la page.</p>
+<p>Le principe est toujours le même :</p>
+<pre class="code"><code>capturer  →  mesurer  →  décider  →  rejouer  →  libérer</code></pre>
+<p>Par exemple, pour un bloc qu’on veut garder entier :</p>
+<pre class="code"><code>.de BLOC_INSECABLE
+.br
+.di bloc*div
+..
+.de BLOC_INSECABLE_FIN
+.br
+.di
+.ie \\n[dn]&gt;\\n[.t] \{\
+.  bp
+.  bloc*div
+.\}
+.el .bloc*div
+.rm bloc*div
+..</code></pre>
+<p>Autrement dit : capturer le bloc, mesurer sa hauteur, la comparer à la place restante sur la page, et si le bloc ne tient pas, changer de page avant de le rejouer. Ces quatorze lignes contiennent tout l’algorithme des blocs insécables.</p>
+<p><code>-ms</code> utilise des diversions de trois façons différentes.</p>
+<p><em>La page de titre.</em> <code>.TL</code> et <code>.AU</code> ne composent rien tout de suite : ils capturent le titre dans <code>cov*tl-div</code> et chaque auteur dans <code>cov*au-div!N</code>. Quand le document commence, le paquet connaît la hauteur totale, peut centrer verticalement l’ensemble, puis le rejoue.</p>
+<p><em>Les notes de bas de page.</em> <code>.FS</code> ouvre <code>fn@div</code>, <code>.FE</code> la ferme. Le paquet connaît alors <code>\n[dn]</code>, la hauteur de la note. Il remonte la trappe de bas de page d’autant, et la note se compose dans l’espace ainsi réservé. C’est la réponse au problème posé au début de cette annexe.</p>
+<p><em>Les blocs flottants.</em> <code>.KF</code> capture le bloc dans <code>kp@fdiv</code>, qui est ensuite <em>renommé</em> pour entrer dans une file d’attente : <code>kp@div!0</code>, <code>kp@div!1</code>, avec leurs hauteurs dans <code>kp*ht!N</code> et deux registres, <code>kp@head</code> et <code>kp@tail</code>, pour le début et la fin de la file. À chaque nouvelle page, le paquet regarde si le premier flottant de la file tient, et le place si c’est le cas. groff n’a pas de tableaux, mais une diversion renommée, avec des noms construits, en tient lieu.</p>
+<p>Détail utile : <code>\!</code> en tête de ligne, dans une diversion, rend la ligne <em>transparente</em>. Elle n’est pas interprétée au moment de la capture, mais transmise telle quelle et interprétée au rejeu. C’est ainsi qu’une requête traverse une diversion, ce qui devient nécessaire dès qu’une diversion en contient une autre.</p>
+<h2 id="b.3-les-trappes-la-position-déclenche-le-code">B.3 Les trappes : la position déclenche le code</h2>
+<p>Une <em>trappe</em> associe une macro à une position verticale. Quand la composition atteint cette position, groff appelle la macro.</p>
+<pre class="code"><code>.wh 0 EN_TETE          trappe à 0, c'est-à-dire en haut de page
+.wh -2.5c PIED         trappe à 2,5 cm du bas (valeur négative = depuis le bas)
+.ch PIED -3c           déplace une trappe déjà posée
+.dt 10v MACRO          trappe dans une diversion, à 10 interlignes
+.it 3 MACRO            trappe après 3 lignes d'entrée
+.em MACRO              macro à appeler à la toute fin de l'entrée</code></pre>
+<p>C’est le mécanisme de pagination : rien d’autre ne décide où une page s’arrête. Le registre qui commande toutes les décisions est :</p>
+<pre class="code"><code>\n[.t]         distance d'ici à la prochaine trappe</code></pre>
+<p>Dès qu’une macro doit se demander « est-ce que ça tient ? », la réponse s’obtient en comparant avec <code>\n[.t]</code>. La forme habituelle, déjà vue :</p>
+<pre class="code"><code>.ie \n[.t]&gt;\n[dn] . rejouer_ici
+.el . remettre_a_plus_tard</code></pre>
+<p>Dans <code>-ms</code>, tout repose sur trois trappes :</p>
+<pre class="code"><code>.wh 0            pg@top        en-tête, numéro de page, initialisation
+.wh -\n[FM]u     pg@bottom     fin du corps : notes, pied, saut de page
+.wh -\n[FM]u/2u  pg*footer     centre du pied de page</code></pre>
+<p>Les trois cas particuliers s’y ajoutent en déplaçant des trappes.</p>
+<p>Les notes de bas de page déplacent <code>pg@bottom</code> vers le haut après avoir mesuré leur diversion : <code>.nr fn*page-bottom-pos -\n[dn]</code> puis <code>.ch pg@bottom \n[fn*page-bottom-pos]u</code>.</p>
+<figure class="figure"><img src="figures/note-bas-de-page.svg" alt="Placement d'une note de bas de page : la trappe initiale, la note capturée et mesurée, la trappe remontée de `dn`" style="width:809px"><figcaption>Placement d'une note de bas de page : la trappe initiale, la note capturée et mesurée, la trappe remontée de `dn`</figcaption></figure>
+<p>Le débordement d’une note trop longue est attrapé par une trappe temporaire, qui ouvre <code>fn@overflow-div</code> : le reste de la note est capturé et sera rejoué sur la page suivante.</p>
+<p>La page de titre, elle, ne doit avoir ni en-tête ni pied de page. Une limite du langage apparaît alors : aucune requête ne permet de <em>retirer</em> une trappe de page sans en poser une autre. <code>-ms</code> contourne le problème en déplaçant les trappes gênantes hors d’atteinte, à <code>\n[.p]u*2u</code>, soit deux fois la hauteur de page, puis en les remettant en place. Ce contournement est dans le code depuis des décennies, et il fonctionne.</p>
+<p>Enfin, <code>.em pg@end-text</code> installe la macro de fin d’entrée, qui appelle <code>pg@super-eject</code> : une boucle de <code>.bp</code> tant qu’il reste un flottant dans la file ou une note en attente. Sans elle, le dernier flottant du document serait perdu.</p>
+<h2 id="b.4-les-registres-détat">B.4 Les registres d’état</h2>
+<p>groff expose son état interne en lecture seule. Ce sont ces registres qui permettent aux macros de prendre des décisions. On peut les classer en six familles.</p>
+<p><strong>Position verticale</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Registre</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>\n[nl]</code></td>
+<td>position verticale de la dernière ligne émise</td>
+</tr>
+<tr class="even">
+<td><code>\n[.d]</code></td>
+<td>position courante dans la diversion ou la page</td>
+</tr>
+<tr class="odd">
+<td><code>\n[.h]</code></td>
+<td>position la plus basse atteinte (<em>high-water mark</em>)</td>
+</tr>
+<tr class="even">
+<td><code>\n[.t]</code></td>
+<td>distance jusqu’à la prochaine trappe</td>
+</tr>
+<tr class="odd">
+<td><code>\n[.p]</code></td>
+<td>hauteur de page</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Page</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Registre</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>\n[%]</code></td>
+<td>numéro de page courant</td>
+</tr>
+<tr class="even">
+<td><code>\n[.pe]</code></td>
+<td>vrai pendant un saut de page</td>
+</tr>
+<tr class="odd">
+<td><code>\n[.ne]</code></td>
+<td>espace demandé par le dernier <code>.ne</code></td>
+</tr>
+<tr class="even">
+<td><code>\n[.trunc]</code></td>
+<td>espace tronqué par la dernière trappe</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Géométrie de ligne</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Registre</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>\n[.l]</code></td>
+<td>longueur de ligne</td>
+</tr>
+<tr class="even">
+<td><code>\n[.i]</code></td>
+<td>retrait courant</td>
+</tr>
+<tr class="odd">
+<td><code>\n[.k]</code></td>
+<td>largeur déjà remplie dans la ligne en cours</td>
+</tr>
+<tr class="even">
+<td><code>\n[.n]</code></td>
+<td>largeur de la dernière ligne émise</td>
+</tr>
+<tr class="odd">
+<td><code>\n[.v]</code></td>
+<td>interligne</td>
+</tr>
+<tr class="even">
+<td><code>\n[.j]</code></td>
+<td>mode d’alignement : 0 gauche, 1 justifié, 3 centré, 5 droite</td>
+</tr>
+<tr class="odd">
+<td><code>\n[.u]</code></td>
+<td>1 si le remplissage est actif</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Police</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Registre</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>\n[.f]</code></td>
+<td>numéro de police courante</td>
+</tr>
+<tr class="even">
+<td><code>\n[.fn]</code></td>
+<td>nom de la police courante</td>
+</tr>
+<tr class="odd">
+<td><code>\n[.fam]</code></td>
+<td>famille courante</td>
+</tr>
+<tr class="even">
+<td><code>\n[.s]</code></td>
+<td>corps, en points</td>
+</tr>
+<tr class="odd">
+<td><code>\n[.ps]</code></td>
+<td>corps, en unités du périphérique</td>
+</tr>
+<tr class="even">
+<td><code>\n[.ev]</code></td>
+<td>nom de l’environnement courant</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Diversion et mesure</strong></p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Registre</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>\n[.z]</code></td>
+<td>nom de la diversion en écriture, vide si on est sur la page</td>
+</tr>
+<tr class="even">
+<td><code>\n[dn]</code></td>
+<td>hauteur de la dernière diversion fermée</td>
+</tr>
+<tr class="odd">
+<td><code>\n[dl]</code></td>
+<td>largeur maximale de la dernière diversion fermée</td>
+</tr>
+<tr class="even">
+<td><code>\n[.w]</code></td>
+<td>largeur du dernier caractère composé</td>
+</tr>
+<tr class="odd">
+<td><code>\n[.cht]</code></td>
+<td>hauteur au-dessus de la ligne de base</td>
+</tr>
+<tr class="even">
+<td><code>\n[.cdp]</code></td>
+<td>profondeur sous la ligne de base</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Source et périphérique</strong></p>
+<table>
+<thead>
+<tr class="header">
+<th>Registre</th>
+<th>Contenu</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>\n[.F]</code></td>
+<td>nom du fichier source courant</td>
+</tr>
+<tr class="even">
+<td><code>\n[.c]</code></td>
+<td>numéro de ligne dans ce fichier</td>
+</tr>
+<tr class="odd">
+<td><code>\n[.H]</code></td>
+<td>résolution horizontale du périphérique</td>
+</tr>
+<tr class="even">
+<td><code>\n[.V]</code></td>
+<td>résolution verticale, le quantum vertical</td>
+</tr>
+</tbody>
+</table>
+<p><code>\n[.F]</code> et <code>\n[.c]</code> servent aux messages de diagnostic maison :</p>
+<pre class="code"><code>.de VERIFIE_FIGURE
+.if !r FIG_LARGEUR \{\
+.  tm \\n[.F]:\\n[.c]: ILLUSTRATION sans largeur
+.\}
+..</code></pre>
+<p><code>.tm</code> écrit sur la sortie d’erreur, au format <code>fichier:ligne: message</code>, que les mêmes outils savent lire que pour les erreurs de groff. C’est la principale technique de débogage quand une macro se comporte mal : ajouter des <code>.tm</code>, compiler, lire le journal.</p>
+<h2 id="b.5-vue-densemble">B.5 Vue d’ensemble</h2>
+<p>Les quatre mécanismes s’enchaînent en boucle :</p>
+<blockquote>
+<p>Les <strong>registres d’état</strong> sont lus par des <strong>macros</strong> et des <strong>requêtes</strong>, qui produisent du texte dans des <strong>environnements</strong>, texte qui peut être redirigé dans des <strong>diversions</strong>, dont la position de rejeu déclenche des <strong>trappes</strong>, qui rappellent des <strong>macros</strong>.</p>
+</blockquote>
+<figure class="figure"><img src="figures/boucle-machine.svg" alt="Relations entre registres d'état, macros, environnements, diversions, page et trappes" style="width:723px"><figcaption>Relations entre registres d'état, macros, environnements, diversions, page et trappes</figcaption></figure>
+<p>La figure ci-dessus représente ces relations. Les registres d’état sont lus par les macros et les requêtes, qui composent dans un environnement. Le texte va directement sur la page, ou il est capturé dans une diversion, qui sera rejouée sur la page plus tard. Quand la composition atteint la position d’une trappe, la trappe appelle une macro. À la fermeture d’une diversion, groff range sa hauteur et sa largeur dans <code>dn</code> et <code>dl</code> : c’est ce retour qui permet de mesurer avant de décider.</p>
+<p>La pagination n’est donc pas un calcul fait une fois pour toutes, mais une boucle qui mesure sa propre sortie et s’ajuste. Sans ce retour, un formateur ne saurait pas placer une note de bas de page.</p>
+<p>Cette architecture date de 1973 et n’a pas changé. Comme le montre la section <em>Les limites de groff et les autres outils</em>, elle diffère de celle de TeX sur un point : elle est entièrement <em>locale</em> et <em>impérative</em>. Chaque décision se prend avec l’état du moment, sans vue d’ensemble du document. Elle est donc prévisible et facile à suivre et à déboguer, mais typographiquement moins bonne qu’un algorithme global.</p>
+
+<nav class="livre-nav"><a class="prec" href="annexe-a-emacs.html">← Annexe A — Emacs, un environnement texte à part</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="bibliographie.html">Bibliographie →</a></nav>
+</div>{% endraw %}

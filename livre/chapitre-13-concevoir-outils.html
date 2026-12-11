@@ -1,15 +1,15 @@
 ---
 layout: livre
-title: "Chapitre 14 — Concevoir de nouvelles commandes"
-permalink: /livre/chapitre-14-concevoir-outils.html
+title: "Chapitre 13 — Concevoir de nouvelles commandes"
+permalink: /livre/chapitre-13-concevoir-outils.html
 ---
 {% raw %}<link rel="stylesheet" href="livre.css">
 <div class="livre tex2jax_ignore" lang="fr">
-<nav class="livre-nav"><a class="prec" href="chapitre-13-texte-aujourdhui.html">← Chapitre 13 — L'environnement texte aujourd'hui</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="conclusion.html">Conclusion →</a></nav>
-<h1 class="titre-livre page-title">Chapitre 14 — Concevoir de nouvelles commandes</h1>
+<nav class="livre-nav"><a class="prec" href="chapitre-12-texte-aujourdhui.html">← Chapitre 12 — L'environnement texte aujourd'hui</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="conclusion.html">Conclusion →</a></nav>
+<h1 class="titre-livre page-title">Chapitre 13 — Concevoir de nouvelles commandes</h1>
 <p><code>jq</code> date de 2012, <code>ripgrep</code> de 2016, DuckDB de 2019. Pour adopter ces commandes, il n’a fallu modifier ni le shell ni les commandes déjà installées : on les a simplement ajoutées aux pipelines existants. Si elles s’y insèrent si facilement, c’est qu’elles respectent quelques conventions, rassemblées ici pour qui écrit une nouvelle commande, qu’il s’agisse d’un programme compilé ou d’un script de vingt lignes.</p>
 <p>Aucune de ces conventions n’est nouvelle : la plupart figurent dans les recommandations de syntaxe de POSIX et dans les <em>GNU Coding Standards</em>. Elles comptent davantage depuis que des agents logiciels lancent ces commandes, car ce qui convient à un script convient aussi à un agent.</p>
-<h2 id="lire-lentrée-standard-écrire-sur-la-sortie-standard">14.1 Lire l’entrée standard, écrire sur la sortie standard</h2>
+<h2 id="lire-lentrée-standard-écrire-sur-la-sortie-standard">13.1 Lire l’entrée standard, écrire sur la sortie standard</h2>
 <p>Une commande qui lit des données doit accepter des noms de fichiers en argument, et lire l’entrée standard quand elle n’en reçoit pas, ou quand elle reçoit <code>-</code>. C’est l’une des conventions décrites dans la section <em>Les conventions d’un filtre</em>, et c’est elle qui permet de placer la commande au milieu d’un pipeline. En bash, une ligne suffit :</p>
 <pre class="code"><code class="langage-bash"><span class="cm">#!/usr/bin/env bash</span>
 <span class="cm"># compte-mots : compte les mots des fichiers donnés, ou de l'entrée standard</span>
@@ -18,13 +18,13 @@ cat -- <span class="st">&quot;${@:--}&quot;</span> <span class="sy">|</span> tr 
 <p><code>"${@:--}"</code> vaut la liste des arguments, ou <code>-</code> s’il n’y en a aucun ; <code>cat</code> lit alors l’entrée standard. <code>compte-mots a.txt b.txt</code>, <code>compte-mots &lt; a.txt</code> et <code>grep motif a.txt | compte-mots</code> fonctionnent tous les trois.</p>
 <p>Le résultat va sur la sortie standard. Une commande qui écrit dans un fichier dont elle choisit elle-même le nom ne peut pas être suivie d’un tube. Si un fichier de sortie est utile, une option <code>-o</code> permet de le proposer sans l’imposer.</p>
 <p>Enfin, une commande ne doit pas poser de question quand personne ne peut y répondre. Si l’entrée standard n’est pas un terminal (<code>test -t 0</code> échoue), il n’y a personne au clavier : la commande applique alors une valeur par défaut sans risque, ou s’arrête avec un message qui indique l’option à ajouter, comme <code>--yes</code> ou <code>-f</code>.</p>
-<h2 id="séparer-le-résultat-des-messages">14.2 Séparer le résultat des messages</h2>
+<h2 id="séparer-le-résultat-des-messages">13.2 Séparer le résultat des messages</h2>
 <p>La sortie standard transporte les données, et la sortie d’erreur tout le reste : diagnostics, avertissements, barre de progression. C’est pour cela que <code>curl https://exemple.org/api | jq .</code> fonctionne : la barre de progression de <code>curl</code> va sur le descripteur 2, et <code>jq</code> ne reçoit que le document.</p>
 <p>Les messages suivent un format établi : le nom du programme, l’objet en cause, puis le problème.</p>
 <pre class="code"><code>ls: cannot access 'absent': No such file or directory</code></pre>
 <p>Dans un pipeline de six étages, le préfixe indique quel étage a écrit le message. Quand l’erreur porte sur un fichier de données, le format <code>fichier:ligne:</code> permet à un éditeur, ou à <code>grep</code>, de retrouver l’endroit :</p>
 <pre class="code"><code>importe: clients.csv:12: champ 3 : nombre attendu, « abc » trouvé</code></pre>
-<h2 id="trois-formes-de-sortie">14.3 Trois formes de sortie</h2>
+<h2 id="trois-formes-de-sortie">13.3 Trois formes de sortie</h2>
 <p>Une commande écrit pour trois lecteurs : une personne devant son terminal, un filtre placé derrière elle dans un tube, un programme qui veut des données structurées. Les commandes récentes proposent souvent une forme de sortie pour chacun.</p>
 <p><strong>Le texte brut.</strong> C’est la sortie historique : des lignes, et dans chaque ligne des champs séparés par des espaces ou des tabulations. Une personne la lit, et <code>grep</code>, <code>cut</code> ou <code>awk</code> la découpent. C’est la sortie par défaut, et la seule à produire quand la destination est un tube ou un fichier.</p>
 <p><strong>La sortie mise en forme pour le terminal.</strong> Quand la sortie standard est un terminal, la commande peut ajouter des codes de contrôle : couleur, gras, souligné. Ce sont les séquences SGR décrites dans la section <em>Le répertoire utile</em>. <code>ls --color</code> distingue les répertoires des fichiers, <code>grep --color</code> surligne le motif trouvé, <code>git diff</code> affiche en vert les lignes ajoutées et en rouge les lignes retirées. Ces codes aident l’œil, mais ne changent pas le texte : une fois retirés, il reste le même.</p>
@@ -64,12 +64,12 @@ grep --color<span class="sy">=</span>always motif <span class="sy">*.</span>c <s
 <p>L’ordre compte : la sortie lisible reste celle par défaut. Une commande qui ne sort que du JSON, avec des messages écrits pour un analyseur, devient pénible à utiliser à la main.</p>
 <p>Une sortie structurée engage son auteur. La documentation de <code>git status</code> le dit explicitement : le format <code>--porcelain</code> ne changera pas de façon incompatible d’une version de Git à l’autre, ni selon la configuration de l’utilisateur. Quand ce format a dû évoluer, Git a ajouté <code>--porcelain=v2</code> au lieu de modifier le premier. C’est sur cette garantie que s’appuie <code>magit</code>, comme on l’a vu dans la section <em>magit et le programme git</em>.</p>
 <p>Pour les listes de noms, une option qui sépare les éléments par un octet nul (<code>-0</code>, <code>-z</code>, <code>--null</code>) règle le problème des espaces et des sauts de ligne décrit dans la section <em>La fragilité des pipelines</em>. <code>find -print0</code>, <code>git ls-files -z</code> et <code>xargs -0</code> en sont des exemples.</p>
-<h2 id="des-codes-de-retour-qui-ont-un-sens">14.4 Des codes de retour qui ont un sens</h2>
+<h2 id="des-codes-de-retour-qui-ont-un-sens">13.4 Des codes de retour qui ont un sens</h2>
 <p>0 signifie le succès, toute autre valeur un échec. Beaucoup de commandes distinguent en plus deux sortes d’échec : « rien trouvé » et « erreur ».</p>
 <pre class="code"><code class="langage-bash">grep -q motif fichier<span class="sy">;</span>  echo <span class="va">$?</span>   <span class="cm"># 0 trouvé, 1 absent, 2 erreur</span>
 diff a<span class="sy">.</span>txt b<span class="sy">.</span>txt<span class="sy">;</span>       echo <span class="va">$?</span>   <span class="cm"># 0 identiques, 1 différents, 2 erreur</span></code></pre>
 <p>Un script, ou un agent, choisit l’étape suivante d’après ce code. Si « fichier introuvable » et « motif absent » renvoient la même valeur, il ne peut pas les distinguer. Les codes d’une commande se documentent dans la section <em>EXIT STATUS</em> de sa page de manuel. L’en-tête <code>sysexits.h</code> des BSD propose une liste de valeurs (64 pour une erreur d’usage, par exemple), peu suivie en pratique ; l’essentiel est que les codes soient documentés et ne changent pas.</p>
-<h2 id="des-messages-derreur-qui-disent-quoi-faire">14.5 Des messages d’erreur qui disent quoi faire</h2>
+<h2 id="des-messages-derreur-qui-disent-quoi-faire">13.5 Des messages d’erreur qui disent quoi faire</h2>
 <p>Un bon message d’erreur nomme l’objet en cause et, quand c’est possible, la correction :</p>
 <pre class="code"><code>$ git chekout
 git: 'chekout' is not a git command. See 'git --help'.
@@ -77,18 +77,18 @@ git: 'chekout' is not a git command. See 'git --help'.
 The most similar command is
     checkout</code></pre>
 <p>Ce message dit ce qui ne va pas, où trouver de l’aide, et propose la commande la plus probable. « Erreur : entrée invalide » ne dit rien de tout cela. Un humain devine parfois ce qui manque ; un agent, qui lit le message comme du texte pour choisir sa prochaine commande, a besoin qu’on le lui écrive.</p>
-<h2 id="simuler-avant-dagir-et-pouvoir-recommencer">14.6 Simuler avant d’agir, et pouvoir recommencer</h2>
+<h2 id="simuler-avant-dagir-et-pouvoir-recommencer">13.6 Simuler avant d’agir, et pouvoir recommencer</h2>
 <p>Une commande qui modifie quelque chose devrait proposer une simulation, qui affiche ce qu’elle ferait sans le faire.</p>
 <pre class="code"><code class="langage-bash">make -n          <span class="cm"># les commandes qui seraient lancées</span>
 rsync -an src<span class="sy">/</span> dst<span class="sy">/</span>   <span class="cm"># les fichiers qui seraient copiés</span>
 git clean -n     <span class="cm"># les fichiers qui seraient supprimés</span></code></pre>
 <p>C’est ce qu’on demande d’abord à un agent avant une opération risquée, et ce qu’un utilisateur prudent fait de lui-même.</p>
 <p>Une commande qu’on peut relancer sans dégât, c’est-à-dire idempotente, reprend facilement après une interruption. <code>mkdir -p</code> ne proteste pas si le répertoire existe ; <code>ln -sf</code> remplace le lien au lieu d’échouer. Un script d’installation écrit avec ce genre de commandes peut être relancé autant de fois qu’il le faut.</p>
-<h2 id="documenter-en-texte-publiquement">14.7 Documenter en texte, publiquement</h2>
+<h2 id="documenter-en-texte-publiquement">13.7 Documenter en texte, publiquement</h2>
 <p>Les modèles de langage connaissent <code>awk</code> parce qu’ils ont lu sa page de manuel, des livres et des milliers de réponses sur des forums. Une commande récente n’a pas cet avantage, comme le note la section <em>Un écosystème renforcé par les modèles</em>, et seule sa documentation peut compenser ce retard.</p>
 <p>Une page de manuel, une aide <code>--help</code> complète et des exemples dans un dépôt public servent aux humains comme aux modèles. Ce sont les exemples qui comptent le plus : une commande complète, avec son entrée et sa sortie, s’apprend plus vite qu’une liste d’options.</p>
 <p>L’aide elle-même suit les conventions d’un filtre. <code>--help</code> écrit sur la sortie standard et renvoie 0, pour qu’on puisse taper <code>commande --help | less</code> ou <code>commande --help | grep couleur</code> ; <code>--version</code> affiche la version sur une ligne. Les <em>GNU Coding Standards</em> recommandent les deux, et il suffit de quelques lignes pour les mettre en place.</p>
-<h2 id="récapitulatif">14.8 Récapitulatif</h2>
+<h2 id="récapitulatif">13.8 Récapitulatif</h2>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -193,5 +193,5 @@ git clean -n     <span class="cm"># les fichiers qui seraient supprimés</span><
 <p><strong><code>no-color.org</code>.</strong> La convention <code>NO_COLOR</code> et la liste des outils qui la respectent.</p>
 <p><strong>Eric S. Raymond, <em>The Art of Unix Programming</em> (2003).</strong> Les règles de silence, de réparation et de composition, avec des exemples tirés d’outils réels.</p>
 
-<nav class="livre-nav"><a class="prec" href="chapitre-13-texte-aujourdhui.html">← Chapitre 13 — L'environnement texte aujourd'hui</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="conclusion.html">Conclusion →</a></nav>
+<nav class="livre-nav"><a class="prec" href="chapitre-12-texte-aujourdhui.html">← Chapitre 12 — L'environnement texte aujourd'hui</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="conclusion.html">Conclusion →</a></nav>
 </div>{% endraw %}

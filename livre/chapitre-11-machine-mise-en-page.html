@@ -1,309 +1,16 @@
 ---
 layout: livre
-title: "Chapitre 12 — Groff sous le capot : la machine à mettre en page"
-permalink: /livre/chapitre-12-machine-mise-en-page.html
+title: "Chapitre 11 — Groff sous le capot : la machine à mettre en page"
+permalink: /livre/chapitre-11-machine-mise-en-page.html
 ---
 {% raw %}<link rel="stylesheet" href="livre.css">
 <div class="livre tex2jax_ignore" lang="fr">
-<nav class="livre-nav"><a class="prec" href="chapitre-11-composer-groff.html">← Chapitre 11 — Composer avec groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-5.html">Partie V — Un environnement qui évolue →</a></nav>
-<h1 class="titre-livre page-title">Chapitre 12 — Groff sous le capot : la machine à mettre en page</h1>
-<p>Le chapitre précédent montrait comment se servir de groff. Celui-ci regarde comment il fonctionne : groff est une petite machine, avec des registres, un flux, des tampons nommés, des déclenchements liés à la position sur la page, et des procédures. Nous verrons ensuite les préprocesseurs, qui appliquent à la typographie l’idée des tubes, puis la chaîne d’outils qui produit ce livre, et enfin la place de groff parmi les outils de composition de 2026.</p>
-<h2 id="les-mécanismes-internes-de-groff">12.1 Les mécanismes internes de groff</h2>
-<p>Le chapitre précédent suffit pour écrire un livre. Cette section explique comment cela fonctionne.</p>
-<p>Prenons un problème concret. Une note de bas de page doit se placer en bas de la page où se trouve son appel. Mais au moment où l’auteur écrit l’appel, on ne sait pas encore sur quelle page il tombera, ni combien de place prendra la note, ni si une autre note la précède, ni si elle débordera. La mise en page ne se fait donc pas ligne à ligne : il faut mesurer, décider, et parfois revenir en arrière.</p>
-<p>groff s’appuie pour cela sur quatre mécanismes.</p>
-<h3 id="les-environnements-des-piles-détat-typographique">Les environnements : des piles d’état typographique</h3>
-<p>Un <em>environnement</em> est un ensemble complet d’état typographique : police, corps, interligne, longueur de ligne, retrait, alignement, centrage, mode remplissage, tabulations, <strong>et la ligne en cours de composition</strong>.</p>
-<pre class="code"><code>.ev notes          bascule dans l'environnement « notes »
-.ev                revient au précédent
-.evc source        copie l'état de « source » dans l'environnement courant</code></pre>
-<p>Les environnements forment une pile : <code>.ev nom</code> empile, <code>.ev</code> sans argument dépile. On en crée autant qu’on veut, simplement en utilisant un nom nouveau.</p>
-<p>L’environnement contient tout ce qui sert à fabriquer les lignes. Il ne contient <strong>pas</strong> les registres, les chaînes, les macros, le numéro de page ni la position verticale, qui restent globaux. Cette répartition correspond au besoin : on veut composer une note de bas de page en corps 9 sur une longueur réduite sans perturber le paragraphe en cours, mais on veut que le compteur de notes soit partagé.</p>
-<p><code>-ms</code> déclare plusieurs environnements dont le nom indique l’usage : <code>0</code> pour le corps du texte, <code>h</code> pour les titres, <code>fn</code> pour les notes, <code>k</code> pour les blocs insécables, <code>nf</code> pour le texte non rempli.</p>
-<p>Un piège classique produit un symptôme incompréhensible. La ligne en cours appartient à l’environnement : si on change d’environnement au milieu d’une ligne, elle n’est pas vidée, mais <em>suspendue</em>. Au retour, les mots laissés en suspens reprennent leur place et se mélangent avec ce qui a été écrit entre-temps. C’est pourquoi presque chaque <code>.ev</code> de <code>s.tmac</code> est précédé d’un <code>.br</code> : il faut couper la ligne avant de changer d’environnement.</p>
-<p>Une construction plus avancée de <code>s.tmac</code> surprend la première fois : elle se sert du nom de l’environnement courant comme espace de noms. Le registre <code>\n[.ev]</code> contient ce nom, et on peut construire un nom de registre avec :</p>
-<pre class="code"><code>.nr \n[.ev]:il 0</code></pre>
-<p>Dans l’environnement <code>fn</code>, cela définit le registre <code>fn:il</code> ; dans <code>h</code>, <code>h:il</code>. Le même code gère ainsi un registre distinct par environnement. La requête <code>.aln</code>, qui crée un alias de registre, complète le dispositif : <code>.aln \n[.ev]:PS PS</code> fait que le nom public <code>PS</code> désigne le registre privé de l’environnement courant. On obtient à la main l’équivalent d’une variable locale, ce qui montre bien que le langage n’en a pas.</p>
-<h3 id="les-diversions-capturer-pour-mesurer">Les diversions : capturer pour mesurer</h3>
-<p>Une <em>diversion</em> est un tampon nommé qui reçoit du texte <strong>déjà mis en forme</strong>, au lieu de l’envoyer sur la page.</p>
-<pre class="code"><code>.di NOM        détourne la sortie vers NOM, en écrasant
-.da NOM        détourne en ajoutant à la fin
-.di            ferme la diversion courante
-.NOM           rejoue la diversion, comme une macro
-.rm NOM        libère le tampon
-.rn A B        renomme</code></pre>
-<p>Son intérêt tient à ceci : à la fermeture, groff renseigne deux registres :</p>
-<pre class="code"><code>\n[dn]         hauteur de ce qui vient d'être capturé
-\n[dl]         largeur maximale rencontrée</code></pre>
-<p><code>\n[.z]</code> donne le nom de la diversion en cours d’écriture, ou la chaîne vide si l’on écrit sur la page.</p>
-<p>Le principe est toujours le même :</p>
-<pre class="code"><code>capturer  →  mesurer  →  décider  →  rejouer  →  libérer</code></pre>
-<p>Par exemple, pour un bloc qu’on veut garder entier :</p>
-<pre class="code"><code>.de BLOC_INSECABLE
-.br
-.di bloc*div
-..
-.de BLOC_INSECABLE_FIN
-.br
-.di
-.ie \\n[dn]&gt;\\n[.t] \{\
-.  bp
-.  bloc*div
-.\}
-.el .bloc*div
-.rm bloc*div
-..</code></pre>
-<p>Autrement dit : capturer le bloc, mesurer sa hauteur, la comparer à la place restante sur la page, et si le bloc ne tient pas, changer de page avant de le rejouer. Ces quatorze lignes contiennent tout l’algorithme des blocs insécables.</p>
-<p><code>-ms</code> utilise des diversions de trois façons différentes.</p>
-<p><em>La page de titre.</em> <code>.TL</code> et <code>.AU</code> ne composent rien tout de suite : ils capturent le titre dans <code>cov*tl-div</code> et chaque auteur dans <code>cov*au-div!N</code>. Quand le document commence, le paquet connaît la hauteur totale, peut centrer verticalement l’ensemble, puis le rejoue.</p>
-<p><em>Les notes de bas de page.</em> <code>.FS</code> ouvre <code>fn@div</code>, <code>.FE</code> la ferme. Le paquet connaît alors <code>\n[dn]</code>, la hauteur de la note. Il remonte la trappe de bas de page d’autant, et la note se compose dans l’espace ainsi réservé. C’est la réponse au problème posé au début de la section.</p>
-<p><em>Les blocs flottants.</em> <code>.KF</code> capture le bloc dans <code>kp@fdiv</code>, qui est ensuite <em>renommé</em> pour entrer dans une file d’attente : <code>kp@div!0</code>, <code>kp@div!1</code>, avec leurs hauteurs dans <code>kp*ht!N</code> et deux registres, <code>kp@head</code> et <code>kp@tail</code>, pour le début et la fin de la file. À chaque nouvelle page, le paquet regarde si le premier flottant de la file tient, et le place si c’est le cas. groff n’a pas de tableaux, mais une diversion renommée, avec des noms construits, en tient lieu.</p>
-<p>Détail utile : <code>\!</code> en tête de ligne, dans une diversion, rend la ligne <em>transparente</em>. Elle n’est pas interprétée au moment de la capture, mais transmise telle quelle et interprétée au rejeu. C’est ainsi qu’une requête traverse une diversion, ce qui devient nécessaire dès qu’une diversion en contient une autre.</p>
-<h3 id="les-trappes-la-position-déclenche-le-code">Les trappes : la position déclenche le code</h3>
-<p>Une <em>trappe</em> associe une macro à une position verticale. Quand la composition atteint cette position, groff appelle la macro.</p>
-<pre class="code"><code>.wh 0 EN_TETE          trappe à 0, c'est-à-dire en haut de page
-.wh -2.5c PIED         trappe à 2,5 cm du bas (valeur négative = depuis le bas)
-.ch PIED -3c           déplace une trappe déjà posée
-.dt 10v MACRO          trappe dans une diversion, à 10 interlignes
-.it 3 MACRO            trappe après 3 lignes d'entrée
-.em MACRO              macro à appeler à la toute fin de l'entrée</code></pre>
-<p>C’est le mécanisme de pagination : rien d’autre ne décide où une page s’arrête. Le registre qui commande toutes les décisions est :</p>
-<pre class="code"><code>\n[.t]         distance d'ici à la prochaine trappe</code></pre>
-<p>Dès qu’une macro doit se demander « est-ce que ça tient ? », la réponse s’obtient en comparant avec <code>\n[.t]</code>. La forme habituelle, déjà vue :</p>
-<pre class="code"><code>.ie \n[.t]&gt;\n[dn] . rejouer_ici
-.el . remettre_a_plus_tard</code></pre>
-<p>Dans <code>-ms</code>, tout repose sur trois trappes :</p>
-<pre class="code"><code>.wh 0            pg@top        en-tête, numéro de page, initialisation
-.wh -\n[FM]u     pg@bottom     fin du corps : notes, pied, saut de page
-.wh -\n[FM]u/2u  pg*footer     centre du pied de page</code></pre>
-<p>Les trois cas particuliers s’y ajoutent en déplaçant des trappes.</p>
-<p>Les notes de bas de page déplacent <code>pg@bottom</code> vers le haut après avoir mesuré leur diversion : <code>.nr fn*page-bottom-pos -\n[dn]</code> puis <code>.ch pg@bottom \n[fn*page-bottom-pos]u</code>.</p>
-<figure class="figure"><img src="figures/note-bas-de-page.svg" alt="Placement d'une note de bas de page : la trappe initiale, la note capturée et mesurée, la trappe remontée de `dn`" style="width:809px"><figcaption>Placement d'une note de bas de page : la trappe initiale, la note capturée et mesurée, la trappe remontée de `dn`</figcaption></figure>
-<p>Le débordement d’une note trop longue est attrapé par une trappe temporaire, qui ouvre <code>fn@overflow-div</code> : le reste de la note est capturé et sera rejoué sur la page suivante.</p>
-<p>La page de titre, elle, ne doit avoir ni en-tête ni pied de page. Une limite du langage apparaît alors : aucune requête ne permet de <em>retirer</em> une trappe de page sans en poser une autre. <code>-ms</code> contourne le problème en déplaçant les trappes gênantes hors d’atteinte, à <code>\n[.p]u*2u</code>, soit deux fois la hauteur de page, puis en les remettant en place. Ce contournement est dans le code depuis des décennies, et il fonctionne.</p>
-<p>Enfin, <code>.em pg@end-text</code> installe la macro de fin d’entrée, qui appelle <code>pg@super-eject</code> : une boucle de <code>.bp</code> tant qu’il reste un flottant dans la file ou une note en attente. Sans elle, le dernier flottant du document serait perdu.</p>
-<h3 id="les-registres-détat">Les registres d’état</h3>
-<p>groff expose son état interne en lecture seule. Ce sont ces registres qui permettent aux macros de prendre des décisions. On peut les classer en six familles.</p>
-<p><strong>Position verticale</strong></p>
-<table>
-<thead>
-<tr class="header">
-<th>Registre</th>
-<th>Contenu</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>\n[nl]</code></td>
-<td>position verticale de la dernière ligne émise</td>
-</tr>
-<tr class="even">
-<td><code>\n[.d]</code></td>
-<td>position courante dans la diversion ou la page</td>
-</tr>
-<tr class="odd">
-<td><code>\n[.h]</code></td>
-<td>position la plus basse atteinte (<em>high-water mark</em>)</td>
-</tr>
-<tr class="even">
-<td><code>\n[.t]</code></td>
-<td>distance jusqu’à la prochaine trappe</td>
-</tr>
-<tr class="odd">
-<td><code>\n[.p]</code></td>
-<td>hauteur de page</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Page</strong></p>
-<table>
-<thead>
-<tr class="header">
-<th>Registre</th>
-<th>Contenu</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>\n[%]</code></td>
-<td>numéro de page courant</td>
-</tr>
-<tr class="even">
-<td><code>\n[.pe]</code></td>
-<td>vrai pendant un saut de page</td>
-</tr>
-<tr class="odd">
-<td><code>\n[.ne]</code></td>
-<td>espace demandé par le dernier <code>.ne</code></td>
-</tr>
-<tr class="even">
-<td><code>\n[.trunc]</code></td>
-<td>espace tronqué par la dernière trappe</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Géométrie de ligne</strong></p>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>Registre</th>
-<th>Contenu</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>\n[.l]</code></td>
-<td>longueur de ligne</td>
-</tr>
-<tr class="even">
-<td><code>\n[.i]</code></td>
-<td>retrait courant</td>
-</tr>
-<tr class="odd">
-<td><code>\n[.k]</code></td>
-<td>largeur déjà remplie dans la ligne en cours</td>
-</tr>
-<tr class="even">
-<td><code>\n[.n]</code></td>
-<td>largeur de la dernière ligne émise</td>
-</tr>
-<tr class="odd">
-<td><code>\n[.v]</code></td>
-<td>interligne</td>
-</tr>
-<tr class="even">
-<td><code>\n[.j]</code></td>
-<td>mode d’alignement : 0 gauche, 1 justifié, 3 centré, 5 droite</td>
-</tr>
-<tr class="odd">
-<td><code>\n[.u]</code></td>
-<td>1 si le remplissage est actif</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Police</strong></p>
-<table>
-<thead>
-<tr class="header">
-<th>Registre</th>
-<th>Contenu</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>\n[.f]</code></td>
-<td>numéro de police courante</td>
-</tr>
-<tr class="even">
-<td><code>\n[.fn]</code></td>
-<td>nom de la police courante</td>
-</tr>
-<tr class="odd">
-<td><code>\n[.fam]</code></td>
-<td>famille courante</td>
-</tr>
-<tr class="even">
-<td><code>\n[.s]</code></td>
-<td>corps, en points</td>
-</tr>
-<tr class="odd">
-<td><code>\n[.ps]</code></td>
-<td>corps, en unités du périphérique</td>
-</tr>
-<tr class="even">
-<td><code>\n[.ev]</code></td>
-<td>nom de l’environnement courant</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Diversion et mesure</strong></p>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>Registre</th>
-<th>Contenu</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>\n[.z]</code></td>
-<td>nom de la diversion en écriture, vide si on est sur la page</td>
-</tr>
-<tr class="even">
-<td><code>\n[dn]</code></td>
-<td>hauteur de la dernière diversion fermée</td>
-</tr>
-<tr class="odd">
-<td><code>\n[dl]</code></td>
-<td>largeur maximale de la dernière diversion fermée</td>
-</tr>
-<tr class="even">
-<td><code>\n[.w]</code></td>
-<td>largeur du dernier caractère composé</td>
-</tr>
-<tr class="odd">
-<td><code>\n[.cht]</code></td>
-<td>hauteur au-dessus de la ligne de base</td>
-</tr>
-<tr class="even">
-<td><code>\n[.cdp]</code></td>
-<td>profondeur sous la ligne de base</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Source et périphérique</strong></p>
-<table>
-<thead>
-<tr class="header">
-<th>Registre</th>
-<th>Contenu</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>\n[.F]</code></td>
-<td>nom du fichier source courant</td>
-</tr>
-<tr class="even">
-<td><code>\n[.c]</code></td>
-<td>numéro de ligne dans ce fichier</td>
-</tr>
-<tr class="odd">
-<td><code>\n[.H]</code></td>
-<td>résolution horizontale du périphérique</td>
-</tr>
-<tr class="even">
-<td><code>\n[.V]</code></td>
-<td>résolution verticale, le quantum vertical</td>
-</tr>
-</tbody>
-</table>
-<p><code>\n[.F]</code> et <code>\n[.c]</code> servent aux messages de diagnostic maison :</p>
-<pre class="code"><code>.de VERIFIE_FIGURE
-.if !r FIG_LARGEUR \{\
-.  tm \\n[.F]:\\n[.c]: ILLUSTRATION sans largeur
-.\}
-..</code></pre>
-<p><code>.tm</code> écrit sur la sortie d’erreur, au format <code>fichier:ligne: message</code>, que les mêmes outils savent lire que pour les erreurs de groff. C’est la principale technique de débogage quand une macro se comporte mal : ajouter des <code>.tm</code>, compiler, lire le journal.</p>
-<h3 id="vue-densemble">Vue d’ensemble</h3>
-<p>Les quatre mécanismes s’enchaînent en boucle :</p>
-<blockquote>
-<p>Les <strong>registres d’état</strong> sont lus par des <strong>macros</strong> et des <strong>requêtes</strong>, qui produisent du texte dans des <strong>environnements</strong>, texte qui peut être redirigé dans des <strong>diversions</strong>, dont la position de rejeu déclenche des <strong>trappes</strong>, qui rappellent des <strong>macros</strong>.</p>
-</blockquote>
-<figure class="figure"><img src="figures/boucle-machine.svg" alt="Relations entre registres d'état, macros, environnements, diversions, page et trappes" style="width:723px"><figcaption>Relations entre registres d'état, macros, environnements, diversions, page et trappes</figcaption></figure>
-<p>La figure ci-dessus représente ces relations. Les registres d’état sont lus par les macros et les requêtes, qui composent dans un environnement. Le texte va directement sur la page, ou il est capturé dans une diversion, qui sera rejouée sur la page plus tard. Quand la composition atteint la position d’une trappe, la trappe appelle une macro. À la fermeture d’une diversion, groff range sa hauteur et sa largeur dans <code>dn</code> et <code>dl</code> : c’est ce retour qui permet de mesurer avant de décider.</p>
-<p>La pagination n’est donc pas un calcul fait une fois pour toutes, mais une boucle qui mesure sa propre sortie et s’ajuste. Sans ce retour, un formateur ne saurait pas placer une note de bas de page.</p>
-<p>Cette architecture date de 1973 et n’a pas changé. Comme on le verra dans la section <em>Les limites de groff et les autres outils</em>, elle diffère de celle de TeX sur un point : elle est entièrement <em>locale</em> et <em>impérative</em>. Chaque décision se prend avec l’état du moment, sans vue d’ensemble du document. Elle est donc prévisible et facile à suivre et à déboguer, mais typographiquement moins bonne qu’un algorithme global.</p>
-<h2 id="les-préprocesseurs-et-les-petits-langages">12.2 Les préprocesseurs et les petits langages</h2>
-<p>Revenons à la ligne de commande. Les préprocesseurs de groff appliquent à la typographie l’idée vue dans la première partie : un programme par tâche, reliés par des tubes.</p>
+<nav class="livre-nav"><a class="prec" href="chapitre-10-composer-groff.html">← Chapitre 10 — Composer avec groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-5.html">Partie V — Un environnement qui évolue →</a></nav>
+<h1 class="titre-livre page-title">Chapitre 11 — Groff sous le capot : la machine à mettre en page</h1>
+<p>Le chapitre précédent montrait comment se servir de groff. Celui-ci décrit les outils qui l’accompagnent : les préprocesseurs, qui appliquent à la typographie l’idée des tubes, le dessin, la chaîne d’outils qui produit ce livre, et enfin la place de groff parmi les outils de composition de 2026.</p>
+<p>Le fonctionnement interne du formateur (environnements, diversions, trappes, registres d’état) n’est utile qu’à qui écrit ses propres macros ou cherche pourquoi une macro se comporte mal. Il est décrit à part, dans l’annexe <em>Les mécanismes internes de groff</em>.</p>
+<h2 id="les-préprocesseurs-et-les-petits-langages">11.1 Les préprocesseurs et les petits langages</h2>
+<p>Les préprocesseurs de groff appliquent à la typographie l’idée vue dans la première partie : un programme par tâche, reliés par des tubes.</p>
 <h3 id="la-chaîne">La chaîne</h3>
 <pre class="code"><code class="langage-bash">pic figures<span class="sy">.</span>ms <span class="sy">|</span> tbl <span class="sy">|</span> eqn <span class="sy">|</span> groff -ms -Tpdf <span class="sy">&gt;</span> figures<span class="sy">.</span>pdf</code></pre>
 <p>Chaque programme lit du texte, en traduit une partie et laisse passer le reste sans y toucher. <code>pic</code> ne traite que ce qui se trouve entre <code>.PS</code> et <code>.PE</code>, <code>tbl</code> entre <code>.TS</code> et <code>.TE</code>, <code>eqn</code> entre <code>.EQ</code> et <code>.EN</code>. Aucun ne connaît les autres, et aucun ne sait mettre en page.</p>
@@ -320,7 +27,7 @@ box &quot;\fIgtroff\fP(1)&quot;;
 arrow;
 ellipse &quot;PostScript&quot;
 .PE</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-12-machine-mise-en-page-exemple-1.svg" alt="" style="width:755px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-1.svg" alt="" style="width:755px"></figure>
 <p>Neuf lignes, sans aucune coordonnée. On écrit « une ellipse, puis une flèche, puis une boîte », et <code>pic</code> place les objets les uns après les autres, dimensionne les boîtes selon leur texte et raccorde les flèches.</p>
 <p>Voici sa sortie :</p>
 <pre class="code"><code class="langage-bash">pic pic1<span class="sy">.</span>pic <span class="sy">|</span> grep -E <span class="st">'</span><span class="sp">\\</span><span class="st">D|</span><span class="sp">\\</span><span class="st">h'</span> <span class="sy">|</span> head</code></pre>
@@ -376,25 +83,25 @@ T}
 <pre class="code"><code class="langage-eqn">.EQ
 pi = int from -1 to 1 dx over sqrt {1 - x sup 2}
 .EN</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-12-machine-mise-en-page-exemple-2.svg" alt="" style="width:106px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-2.svg" alt="" style="width:106px"></figure>
 <pre class="code"><code class="langage-eqn">.EQ
 y = sqrt { {sum from i=1 to N (x sub i - x bar ) sup 2} over {N-1} }
 .EN</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-12-machine-mise-en-page-exemple-3.svg" alt="" style="width:156px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-3.svg" alt="" style="width:156px"></figure>
 <p>Le vocabulaire : <code>sup</code> et <code>sub</code> pour les exposants et indices, <code>over</code> pour les fractions, <code>sqrt</code>, <code>sum</code>, <code>int</code>, <code>prod</code>, <code>from</code> et <code>to</code> pour les bornes, <code>bar</code>, <code>hat</code>, <code>tilde</code>, <code>vec</code> pour les accents, les accolades pour grouper. Les lettres grecques s’écrivent par leur nom : <code>alpha</code>, <code>phi</code>, <code>Omega</code>.</p>
 <p>Deux fonctions sont indispensables. <code>define</code> crée une abréviation :</p>
 <pre class="code"><code class="langage-eqn">.EQ
 define disc 'b sup 2 - 4ac'
 x = {-b +- sqrt disc} over 2a
 .EN</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-12-machine-mise-en-page-exemple-4.svg" alt="" style="width:142px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-4.svg" alt="" style="width:142px"></figure>
 <p><code>delim</code> permet d’écrire des formules dans le texte :</p>
 <pre class="code"><code class="langage-eqn">.EQ
 delim $$
 .EN
 .PP
 On a donc $3 alpha + 10 beta = 4p$ dans le corps du texte.</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-12-machine-mise-en-page-exemple-5.svg" alt="" style="width:332px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-5.svg" alt="" style="width:332px"></figure>
 <p><code>eqn</code> et le formateur doivent viser le même périphérique. Appelé seul, <code>eqn</code> ne dit rien ; l’avertissement vient de troff, par un <code>.tm</code> qu’<code>eqn</code> insère dans son flux, et seulement quand les deux périphériques diffèrent :</p>
 <pre class="code"><code class="langage-bash">eqn formules<span class="sy">.</span>tr <span class="sy">|</span> groff -Tutf<span class="nb">8</span>
 <span class="cm"># warning: eqn should have been given a '-Tutf8' option</span></code></pre>
@@ -407,7 +114,7 @@ box &quot;box&quot;; move; line &quot;line&quot; &quot;&quot;; move; arrow &quot
 move; circle &quot;circle&quot;; move; ellipse &quot;ellipse&quot;;
 move; arc; down; move; &quot;arc&quot;
 .PE</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-12-machine-mise-en-page-exemple-6.svg" alt="" style="width:710px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-6.svg" alt="" style="width:710px"></figure>
 <p>Les attributs, qui se cumulent. <code>move to</code> ramène le crayon sous la première boîte pour commencer une nouvelle rangée :</p>
 <pre class="code"><code class="langage-pic">.PS
 box width 3 &quot;un texte trop long pour une boîte par défaut&quot;;
@@ -424,7 +131,7 @@ spline right 1 then down .5 left 1 then right 1;
 move;
 line right 1.2 &quot;texte au-dessus du trait&quot; above;
 .PE</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-12-machine-mise-en-page-exemple-7.svg" alt="" style="width:519px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-7.svg" alt="" style="width:519px"></figure>
 <p>Les directions <code>right</code>, <code>left</code>, <code>up</code> et <code>down</code> orientent la suite du dessin. <code>then</code> enchaîne les segments. <code>at</code>, <code>with</code>, <code>from</code> et <code>to</code> placent un objet par rapport à un objet existant, et les objets ont des points nommés : <code>.n</code>, <code>.s</code>, <code>.e</code>, <code>.w</code>, <code>.nw</code>, <code>.center</code>, ainsi que <code>last box</code>, <code>2nd last []</code>, ou une étiquette posée avec <code>Nom:</code>.</p>
 <p>Ce sont les macros et les boucles qui font de <code>pic</code> un langage, et pas seulement un format. L’exemple suivant dessine un bloc de cavaliers de carte électronique, et vaut d’être lu en entier :</p>
 <pre class="code"><code class="langage-pic">.PS
@@ -458,7 +165,7 @@ for i = 0 to 2 * pi by 0.1 do {
     &quot;:&quot; at (i/2, -1.6 + cos(i)/2);
 };
 .PE</code></pre>
-<figure class="figure rendu"><img src="figures/chapitre-12-machine-mise-en-page-exemple-8.svg" alt="" style="width:792px"></figure>
+<figure class="figure rendu"><img src="figures/chapitre-11-machine-mise-en-page-exemple-8.svg" alt="" style="width:792px"></figure>
 <p>On y trouve une macro paramétrée, une macro qui en appelle une autre six fois, des blocs composites entre crochets avec leur propre espace de noms, un remplissage calculé à partir d’un argument (<code>box fill (!$1)</code>), des accolades pour dessiner sans déplacer le curseur, et une boucle <code>for</code> qui trace deux sinusoïdes avec des caractères. Le tout en 1982.</p>
 <h3 id="les-autres-préprocesseurs">Les autres préprocesseurs</h3>
 <p><code>refer</code> gère les bibliographies à partir d’une base de données texte. Il est livré avec groff mais pas toujours installé.</p>
@@ -471,7 +178,7 @@ for i = 0 to 2 * pi by 0.1 do {
 <span class="cm"># preconv | soelim | refer | pic | tbl | eqn -Tpdf | troff -mom -Tpdf | gropdf</span></code></pre>
 <p>Cette ligne réserve une surprise : <code>preconv</code> passe <strong>avant</strong> <code>soelim</code>. C’est ce qu’indique groff(1) : « A preprocessor unique to GNU roff is preconv(1) […] When used, it is run before any other preprocessors. » Conséquence directe, et pénible à découvrir soi-même : les fichiers inclus par <code>.so</code> ne passent jamais par la conversion d’encodage. C’est pourquoi le Makefile de ce livre appelle lui-même <code>soelim</code> en premier, et ne transmet à <code>preconv</code> qu’un flux déjà aplati.</p>
 <figure class="figure"><img src="figures/chaine-compilation.svg" alt="La chaîne de compilation du livre : `soelim` d'abord, puis `preconv`, les préprocesseurs au besoin, troff et un pilote de sortie" style="width:767px"><figcaption>La chaîne de compilation du livre : `soelim` d'abord, puis `preconv`, les préprocesseurs au besoin, troff et un pilote de sortie</figcaption></figure>
-<h2 id="dessiner-les-escapes-d">12.3 Dessiner : les escapes <code>\D</code></h2>
+<h2 id="dessiner-les-escapes-d">11.2 Dessiner : les escapes <code>\D</code></h2>
 <p>groff sait dessiner, peu, mais directement, et c’est ce que <code>pic</code> utilise.</p>
 <p>Il y a onze commandes, toutes de la forme <code>\D'&lt;lettre&gt; &lt;arguments&gt;'</code> : neuf tracés et deux réglages. Le crayon part de la position courante et y reste à la fin du tracé. Les unités par défaut sont <code>m</code> (cadratin) à l’horizontale et <code>v</code> (interligne) à la verticale, ce qui surprend tant qu’on n’y pense pas : mieux vaut indiquer l’unité explicitement.</p>
 <table>
@@ -557,7 +264,7 @@ for i = 0 to 2 * pi by 0.1 do {
 <pre class="code"><code>.ILLUSTRATION chapitres/04-groff/assets/degrade.pdf &quot;Dégradé calculé&quot; 120</code></pre>
 <p>C’est la meilleure solution, pour trois raisons : elle fonctionne avec <code>-Tpdf</code>, elle ne dépend pas de la position de l’image dans la page, et elle reste dans la logique du chapitre. Quand groff ne sait pas faire quelque chose, un autre programme s’en charge, et le résultat entre dans la chaîne sous forme de fichier.</p>
 <p>Le document n’est donc pas produit par groff seul, mais par une chaîne d’outils dont groff est le dernier maillon.</p>
-<h2 id="tout-piloter-depuis-la-ligne-de-commande">12.4 Tout piloter depuis la ligne de commande</h2>
+<h2 id="tout-piloter-depuis-la-ligne-de-commande">11.3 Tout piloter depuis la ligne de commande</h2>
 <p>Cette section n’apporte aucune nouvelle fonction de groff. Elle montre que produire un livre revient à enchaîner des commandes, comme dans la première partie, en prenant pour exemple la fabrication de ce livre.</p>
 <h3 id="les-outils-de-la-chaîne">Les outils de la chaîne</h3>
 <p>Pour produire le PDF, la chaîne utilise :</p>
@@ -770,7 +477,7 @@ REPETE(decr(<span class="va">$1</span>), [[<span class="va">$2</span>]])]])]])<s
 <h3 id="pas-dapplication-de-publication">Pas d’application de publication</h3>
 <p>Reprenons le tableau du début de la section : douze programmes, dont aucun n’a été écrit pour ce livre ni ne connaît les onze autres, produisent ensemble un ouvrage composé.</p>
 <p>Aucune application de publication ne figure dans cette liste. Il n’y a pas de projet, pas de base de données de document, pas de format de sauvegarde, pas de version de fichier à migrer : seulement des fichiers texte, un <code>Makefile</code> de quatorze lignes, et des programmes qui lisent et écrivent des flux.</p>
-<h2 id="les-limites-de-groff-et-les-autres-outils">12.5 Les limites de groff et les autres outils</h2>
+<h2 id="les-limites-de-groff-et-les-autres-outils">11.4 Les limites de groff et les autres outils</h2>
 <p>groff a des limites, et d’autres outils les traitent mieux.</p>
 <h3 id="groff-et-tex">groff et TeX</h3>
 <p>On compare souvent les deux, mais la comparaison est souvent mal posée : il ne s’agit pas de deux mises en œuvre d’une même idée, mais de deux idées différentes.</p>
@@ -891,11 +598,11 @@ REPETE(decr(<span class="va">$1</span>), [[<span class="va">$2</span>]])]])]])<s
 <p>groff convient si le document doit se composer avec les outils déjà présents sur n’importe quel Unix ; s’il s’agit d’une page de manuel, où il n’a pas d’équivalent ; si la chaîne doit rester lisible et déboguable de bout en bout ; si la source doit rester exploitable dans trente ans ; ou si l’on veut comprendre comment fonctionne un formateur, car celui-ci est petit et son code se lit.</p>
 <p>Un autre outil conviendra mieux si le document contient beaucoup de mathématiques, s’il doit être soumis à une revue, s’il est rédigé à plusieurs par des personnes qui n’écriront pas de macros, si la qualité du paragraphe passe avant tout, ou si l’aperçu instantané est indispensable.</p>
 <p>Pour ce livre, une raison de plus a compté : il parle de l’environnement texte sous Linux, et il aurait été étrange de le composer avec autre chose.</p>
-<h2 id="ce-que-groff-nous-apprend">12.6 Ce que groff nous apprend</h2>
+<h2 id="ce-que-groff-nous-apprend">11.5 Ce que groff nous apprend</h2>
 <p>La première partie présentait bash comme un langage pour enchaîner des commandes, et la partie <em>Le terminal</em> le terminal comme un empilement de couches qui s’ignorent. groff complète cette série, et il en ressort cinq observations.</p>
 <p><strong>Le texte brut se conserve.</strong> Les sources de ce livre sont des fichiers que n’importe quel éditeur ouvre, que <code>diff</code> compare, que <code>git</code> versionne, que <code>grep</code> fouille et qu’on lit sans outil. Elles seront encore lisibles dans trente ans, puisqu’il n’y a rien à décoder. Ce n’est pas le cas des formats de traitement de texte des années quatre-vingt-dix, et une partie des documents écrits avec eux est déjà perdue.</p>
 <p><strong>Séparer le contenu du rendu demande un effort au départ</strong> : nommer ses intentions, écrire un fichier de style, s’abstenir de mettre un <code>\f[B]</code> dans le texte. Cet effort est récompensé à chaque changement de maquette, à chaque nouveau format de sortie, et chaque fois qu’on reprend le document après six mois.</p>
-<p><strong>Une architecture claire survit à son matériel.</strong> La boucle registres, environnements, diversions, trappes a été conçue pour une photocomposeuse de 1973 qui n’existe plus, et elle fonctionne toujours. Chacun des quatre mécanismes répond à une question précise et indépendante des autres : mesurer avant de décider, isoler l’état typographique, déclencher du code à une position donnée, exposer l’état interne en lecture.</p>
+<p><strong>Une architecture claire survit à son matériel.</strong> La boucle registres, environnements, diversions, trappes, décrite dans l’annexe <em>Les mécanismes internes de groff</em>, a été conçue pour une photocomposeuse de 1973 qui n’existe plus, et elle fonctionne toujours. Chacun des quatre mécanismes répond à une question précise et indépendante des autres : mesurer avant de décider, isoler l’état typographique, déclencher du code à une position donnée, exposer l’état interne en lecture.</p>
 <p><strong>L’assemblage de petits outils s’étend facilement.</strong> On peut ajouter à groff un domaine entier, formules, tableaux, schémas, graphes ou molécules, sans toucher une ligne du formateur : il suffit d’écrire un programme qui produit son langage. La chaîne <code>grap | pic | tbl | eqn | groff</code> compte quatre étages de traduction, dont aucun ne connaît les autres, exactement comme les tubes de la première partie.</p>
 <p><strong>groff répond à sa propre question.</strong> Ce n’est pas un TeX de moindre qualité, mais la réponse à une autre question, posée cinq ans plus tôt : comment organiser un flux de texte en pages, sur une machine lente, avec une sortie interchangeable, tout en restant combinable avec le reste du système ? Pour cette question, il reste la meilleure réponse, et elle tient en quelques mégaoctets, installés partout.</p>
 <h2 id="pour-aller-plus-loin">Pour aller plus loin</h2>
@@ -945,5 +652,5 @@ ls   /usr/share/doc/groff/examples<span class="sy">/</span>     <span class="cm"
 <p><em>The Unix Programming Environment</em>, de Brian Kernighan et Rob Pike (Prentice Hall, 1984), le complète. Son chapitre 9 compose un document complet avec troff, <code>tbl</code> et <code>eqn</code>, en partant du principe qui guide toute cette partie : le formateur est un programme de plus dans un tube, et la mise en page se fait en combinant de petits langages. Ses huit premiers chapitres sont la référence de la première partie de ce livre. On le trouve encore.</p>
 <pre class="code"><code class="langage-bash">pic -Tpdf figure<span class="sy">.</span>pic <span class="sy">|</span> groff -Tpdf <span class="sy">&gt;</span> chapitres<span class="sy">/</span><span class="nb">04</span>-groff/assets/figure<span class="sy">.</span>pdf</code></pre>
 
-<nav class="livre-nav"><a class="prec" href="chapitre-11-composer-groff.html">← Chapitre 11 — Composer avec groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-5.html">Partie V — Un environnement qui évolue →</a></nav>
+<nav class="livre-nav"><a class="prec" href="chapitre-10-composer-groff.html">← Chapitre 10 — Composer avec groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-5.html">Partie V — Un environnement qui évolue →</a></nav>
 </div>{% endraw %}

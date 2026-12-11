@@ -1,15 +1,15 @@
 ---
 layout: livre
-title: "Chapitre 11 — Composer avec groff"
-permalink: /livre/chapitre-11-composer-groff.html
+title: "Chapitre 10 — Composer avec groff"
+permalink: /livre/chapitre-10-composer-groff.html
 ---
 {% raw %}<link rel="stylesheet" href="livre.css">
 <div class="livre tex2jax_ignore" lang="fr">
-<nav class="livre-nav"><a class="prec" href="partie-4.html">← Partie IV — groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-12-machine-mise-en-page.html">Chapitre 12 — Groff sous le capot : la machine à mettre en page →</a></nav>
-<h1 class="titre-livre page-title">Chapitre 11 — Composer avec groff</h1>
+<nav class="livre-nav"><a class="prec" href="partie-4.html">← Partie IV — groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-11-machine-mise-en-page.html">Chapitre 11 — Groff sous le capot : la machine à mettre en page →</a></nav>
+<h1 class="titre-livre page-title">Chapitre 10 — Composer avec groff</h1>
 <p>Quand on tape <code>man ls</code>, un programme met la page en forme avant de l’afficher : c’est groff, la version GNU de troff, le formateur de texte écrit aux Bell Labs dans les premières années d’Unix. On le connaît peu en dehors de ce rôle, et pourtant il sait faire bien plus que des pages de manuel. À partir de simples fichiers texte, il compose des rapports, des articles et des livres, pour l’impression comme pour le terminal. C’est avec lui qu’est composé ce livre.</p>
 <p>Ce chapitre montre ce que groff sait produire et d’où il vient, puis comment s’en servir : les commandes de base, les trois niveaux de syntaxe de son langage, les paquets de macros, et l’écriture de ses propres macros.</p>
-<h2 id="ce-que-groff-sait-produire">11.1 Ce que groff sait produire</h2>
+<h2 id="ce-que-groff-sait-produire">10.1 Ce que groff sait produire</h2>
 <h3 id="les-fonctions-disponibles">Les fonctions disponibles</h3>
 <p>Avec groff et les paquets livrés avec lui, en n’écrivant que du texte brut, on obtient :</p>
 <ul>
@@ -46,7 +46,7 @@ chapitres/99-conclusion/       ← conclusion, hors partie</code></pre>
 <p>groff a aussi des manques, qu’il vaut mieux connaître dès le départ.</p>
 <p>Il ne fait pas de dégradés, ni de courbes de Bézier cubiques exactes. Il n’a pas d’aperçu interactif ni de réglage à la souris. Son algorithme de justification travaille ligne par ligne et non sur le paragraphe entier, ce qui le place derrière TeX sur les paragraphes difficiles. Ses messages d’erreur sont laconiques, l’installation d’une police demande un script, et sa documentation, très complète, suppose qu’on connaisse déjà le vocabulaire.</p>
 <p>La section <em>Les limites de groff et les autres outils</em> revient sur chacun de ces points. groff n’est pas le meilleur outil de composition de 2026. Mais il montre que du texte brut, transformé par quelques programmes, suffit pour produire un livre, et il le fait depuis cinquante ans.</p>
-<h2 id="généalogie-de-runoff-à-groff-1.23">11.2 Généalogie : de RUNOFF à groff 1.23</h2>
+<h2 id="généalogie-de-runoff-à-groff-1.23">10.2 Généalogie : de RUNOFF à groff 1.23</h2>
 <p>Comme le télétype pour le terminal dans la partie <em>Le terminal</em>, l’histoire de groff explique sa forme. Elle montre aussi ce que ces outils ont fait avant les autres, à condition de préciser, à chaque étape, ce qui n’existait pas encore ailleurs.</p>
 <figure class="figure"><img src="figures/genealogie-groff.svg" alt="La généalogie de groff : les formateurs au-dessus de l'axe, les préprocesseurs en dessous" style="width:749px"><figcaption>La généalogie de groff : les formateurs au-dessus de l'axe, les préprocesseurs en dessous</figcaption></figure>
 <h3 id="runoff-et-les-commandes-dans-le-texte">1964 : RUNOFF et les commandes dans le texte</h3>
@@ -157,7 +157,7 @@ position 4 : BI</code></pre>
 <p><strong>Un langage de macros programmable.</strong> Variables, conditionnelles, boucles, procédures à arguments. L’auteur peut construire ses propres abstractions.</p>
 <p><strong>La description par contraintes.</strong> Avec <code>pic</code>, on écrit « une flèche depuis la droite de cette boîte vers le haut de ce cercle », et non deux paires de coordonnées. Le programme résout la géométrie.</p>
 <p>Aucun de ces six principes n’allait de soi à l’époque. Tous sont devenus des évidences, et chacun a été réinventé au moins une fois sous un autre nom. C’est en ce sens précis que ces outils étaient en avance : pas seulement anciens et respectables, mais justes avant les autres, et pour de bonnes raisons.</p>
-<h2 id="les-commandes-de-base">11.3 Les commandes de base</h2>
+<h2 id="les-commandes-de-base">10.3 Les commandes de base</h2>
 <p>Passons à la pratique.</p>
 <h3 id="vérifier-linstallation">Vérifier l’installation</h3>
 <p>La plupart des distributions installent un groff minimal, parce que les pages de manuel en dépendent, mais ce minimum ne suffit pas pour produire des PDF. Sur Fedora et les distributions de la famille Red Hat :</p>
@@ -336,7 +336,7 @@ make watch
 <span class="cm"># Depuis vim, à l'enregistrement</span>
 au BufWritePost <span class="sy">*.</span>mom <span class="sy">!</span>make</code></pre>
 <p>Avec un lecteur de PDF qui recharge le fichier quand il change, comme <code>zathura</code> ou <code>evince</code>, on obtient un aperçu mis à jour au fil de l’écriture, sans aucun composant graphique dans la chaîne.</p>
-<h2 id="trois-niveaux-de-syntaxe">11.4 Trois niveaux de syntaxe</h2>
+<h2 id="trois-niveaux-de-syntaxe">10.4 Trois niveaux de syntaxe</h2>
 <p>Ce qui gêne le plus pour lire une source groff, ce n’est pas le nombre de commandes, mais le fait qu’il en existe trois sortes, qui se ressemblent sans être du même niveau. Une fois qu’on sait les distinguer, on ne se contente plus de recopier des exemples : on lit la source.</p>
 <h3 id="niveau-1-les-requêtes">Niveau 1 : les requêtes</h3>
 <p>Une <em>requête</em> est une instruction native de troff. Elle s’écrit en minuscules, historiquement sur deux caractères, en colonne 1, précédée d’un point.</p>
@@ -421,8 +421,8 @@ Chapitre \n[CHAPITRE].</code></pre>
 .as TITRE &quot; et le terminal sous Linux
 \*[TITRE]</code></pre>
 <p>La requête <code>.af</code> change le format d’affichage d’un registre : <code>.af CHAPITRE i</code> l’affiche en chiffres romains minuscules, <code>A</code> en lettres majuscules. C’est ainsi que les paquets numérotent en romain les pages liminaires.</p>
-<p>groff expose aussi, en lecture seule, des dizaines de registres qui décrivent son propre état : <code>\n[.ll]</code> la longueur de ligne, <code>\n[nl]</code> la position verticale courante, <code>\n[%]</code> le numéro de page. Ce sont eux qui permettent à une macro de prendre des décisions ; la section <em>Les mécanismes internes de groff</em> leur est consacrée.</p>
-<h2 id="les-paquets-de-macros">11.5 Les paquets de macros</h2>
+<p>groff expose aussi, en lecture seule, des dizaines de registres qui décrivent son propre état : <code>\n[.ll]</code> la longueur de ligne, <code>\n[nl]</code> la position verticale courante, <code>\n[%]</code> le numéro de page. Ce sont eux qui permettent à une macro de prendre des décisions ; l’annexe <em>Les mécanismes internes de groff</em> leur est consacrée.</p>
+<h2 id="les-paquets-de-macros">10.5 Les paquets de macros</h2>
 <p>Personne n’écrit un livre avec des requêtes. On travaille au niveau 2 : un <em>paquet de macros</em> fournit le vocabulaire du document (titre, paragraphe, liste, note, figure) et se charge de la mise en page.</p>
 <p>Un paquet de macros est un simple fichier de code groff, nommé <code>nom.tmac</code> et rangé dans <code>/usr/share/groff/&lt;version&gt;/tmac/</code>. L’option <code>-mnom</code> le charge. Il n’y a aucune différence de nature entre un paquet livré avec groff et celui que vous écrirez à la section <em>Écrire ses propres macros</em>.</p>
 <h3 id="les-cinq-paquets-courants">Les cinq paquets courants</h3>
@@ -509,7 +509,7 @@ less /usr/share/groff<span class="sy">/</span><span class="nb">1.23</span><span 
 less /usr/share/groff<span class="sy">/</span><span class="nb">1.23</span><span class="sy">.</span><span class="nb">0</span>/tmac/om<span class="sy">.</span>tmac      <span class="cm"># -mom, 24 571 lignes</span></code></pre>
 <p>Attention au nom : <code>mom.tmac</code> n’est qu’un fichier de trois lignes, qui charge <code>om.tmac</code> avec <code>.do mso</code>. C’est ce dernier, 24 571 lignes, qui contient le paquet. <code>s.tmac</code> fait 2 177 lignes de groff lisible et bien commenté, et c’est le meilleur cours de programmation groff disponible. On y découvre les conventions de nommage internes du paquet : le préfixe <code>@</code> pour les macros privées (<code>@NH</code>, <code>@AU</code>, <code>@error</code>), et des espaces de noms en suffixe pour les registres : <code>nh*hl</code> pour le niveau de titre courant, <code>pg@bottom</code> pour la trappe de bas de page, <code>fn@div</code> pour la diversion des notes, <code>kp@div!0</code> pour la file des flottants.</p>
 <p>Ces conventions ont une raison : en groff, il n’y a pas de portée locale.</p>
-<h2 id="écrire-ses-propres-macros">11.6 Écrire ses propres macros</h2>
+<h2 id="écrire-ses-propres-macros">10.6 Écrire ses propres macros</h2>
 <p>Le principe est simple, mais demande de la rigueur : <strong>on n’écrit pas de mise en page dans le texte</strong>. On écrit des macros qui nomment des intentions, on les rassemble dans un fichier de style, et le texte n’appelle plus que ces noms.</p>
 <h3 id="définir-une-macro">Définir une macro</h3>
 <pre class="code"><code>.de NOM
@@ -711,5 +711,5 @@ aplatit les inclusions.</code></pre>
 <p><strong>Préfixer tout ce qui est privé.</strong> <code>mom*illus*w</code> ne risque pas d’entrer en conflit avec un registre de <code>-mom</code> ni avec un autre des nôtres.</p>
 <p>Les paquets livrés avec groff appliquent ces quatre règles à une autre échelle : <code>s.tmac</code> est fait comme <code>style.mom</code>, en plus long.</p>
 
-<nav class="livre-nav"><a class="prec" href="partie-4.html">← Partie IV — groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-12-machine-mise-en-page.html">Chapitre 12 — Groff sous le capot : la machine à mettre en page →</a></nav>
+<nav class="livre-nav"><a class="prec" href="partie-4.html">← Partie IV — groff</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-11-machine-mise-en-page.html">Chapitre 11 — Groff sous le capot : la machine à mettre en page →</a></nav>
 </div>{% endraw %}
