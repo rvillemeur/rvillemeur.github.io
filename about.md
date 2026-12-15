@@ -44,13 +44,15 @@ de ce blog en parlent, en particulier de sa pile graphique.
 
 ## Conférences
 
-J'ai commencé à donner des conférences sur la cybersécurité : gouvernance,
-IA générative, et une sécurité qui accompagne la création au lieu de la
-freiner.
+J'ai commencé à donner des conférences sur la cybersécurité, pour partager
+ce que le métier m'apprend avec un public plus large que celui des
+spécialistes.
 
-<!-- À compléter : liste des conférences (titre, événement, date, liens vers
-     les diapositives ou la vidéo). -->
-*La liste des conférences arrive bientôt.*
+- **Arnaques en ligne : les nouvelles formes de fraude**, conférence publique
+  en bibliothèque, 13 novembre 2026. Arnaques sentimentales, faux
+  investissements, arnaque aux grands-parents, faux conseiller bancaire :
+  comment l'IA a changé la fraude, et les réflexes simples pour s'en protéger.
+- Prochaine conférence prévue au printemps 2027.
 
 ## Me joindre
 
