@@ -1,30 +1,60 @@
 ---
 layout: page
-title: About
+title: À propos
 permalink: /about/
 ---
 
-<p class="message">
-  Hey there! This page is included as an example. Feel free to customize it for your own use upon downloading. Carry on!
-</p>
+Directeur cybersécurité (CISM) à Montréal, j'ai passé plus de 20 ans entre
+le code, les risques et la gouvernance. Je n'écris plus de code pour vivre,
+mais je n'ai jamais cessé de vouloir comprendre comment les choses marchent.
 
-In the novel, *The Strange Case of Dr. Jeykll and Mr. Hyde*, Mr. Poole is Dr. Jekyll's virtuous and loyal butler. Similarly, Poole is an upstanding and effective butler that helps you build Jekyll themes. It's made by [@mdo](https://twitter.com/mdo).
+## Pourquoi ce blog
 
-There are currently two themes built on Poole:
+En sécurité, on protège bien ce qu'on comprend. Ce blog est l'endroit où je
+garde les mains dans la technique : je lis du code, je démonte des outils, je
+teste des idées, et je note ce que j'en retiens. Je cuisine avec les
+ingrédients de l'informatique, d'où le nom de « computer cook ».
 
-* [Hyde](http://hyde.getpoole.com)
-* [Lanyon](http://lanyon.getpoole.com)
+Je ne suis pas développeur de métier. J'écris ici en curieux qui aime aller
+voir sous le capot, et qui pense qu'un responsable de la sécurité gagne
+beaucoup à savoir de quoi sont faits les systèmes qu'il doit protéger.
 
-Learn more and contribute on [GitHub](https://github.com/poole).
+## Mon parcours, en bref
 
-## Setup
+J'ai commencé du côté des applications, dans le secteur bancaire, où j'ai
+dirigé des équipes de développement et accompagné l'arrivée du DevSecOps.
+Je suis ensuite passé au conseil en gestion des risques technologiques, avant
+de prendre la direction de la cybersécurité d'un studio de jeux vidéo. Le fil
+conducteur reste le même : rendre la sécurité utile et pragmatique, sans
+étouffer la créativité de ceux qui construisent.
 
-Some fun facts about the setup of this project include:
+## Le livre
 
-* Built for [Jekyll](https://jekyllrb.com)
-* Developed on GitHub and hosted for free on [GitHub Pages](https://pages.github.com)
-* Coded with [Atom](https://atom.io)
+J'ai écrit [*L'environnement texte sous Linux*]({{ '/livre/' | relative_url }}),
+un livre sur le shell, les outils en ligne de commande, le terminal et groff.
+Plus de cinquante ans après leur naissance, ces outils restent d'actualité, y
+compris à l'heure de l'IA. Le livre est lisible en ligne sur ce site.
 
-Have questions or suggestions? Feel free to [open an issue on GitHub](https://github.com/poole/issues/new) or [ask me on Twitter](https://twitter.com/mdo).
+## Pharo
 
-Thanks for reading!
+J'aime jouer avec [Pharo](https://pharo.org), un environnement Smalltalk
+assez restreint pour être compris, et assez large pour couvrir toutes les
+facettes de l'informatique et du développement. Une bonne partie des billets
+de ce blog en parlent, en particulier de sa pile graphique.
+
+## Conférences
+
+J'ai commencé à donner des conférences sur la cybersécurité : gouvernance,
+IA générative, et une sécurité qui accompagne la création au lieu de la
+freiner.
+
+<!-- À compléter : liste des conférences (titre, événement, date, liens vers
+     les diapositives ou la vidéo). -->
+*La liste des conférences arrive bientôt.*
+
+## Me joindre
+
+- GitHub : [rvillemeur](https://github.com/rvillemeur)
+- LinkedIn : [Renaud de Villemeur](https://www.linkedin.com/in/renauddevillemeur/)
+- Pour réagir à un billet, les commentaires passent par les
+  [issues GitHub du blog](https://github.com/rvillemeur/rvillemeur.github.io/issues).
