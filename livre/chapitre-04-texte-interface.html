@@ -30,7 +30,7 @@ cat fichier<span class="sy">.</span>txt <span class="sy">|</span> wc -l    <span
 <p>Les trois formes donnent le même nombre ; avec un argument, <code>wc</code> affiche en plus le nom du fichier.</p>
 <p>Quelques outils s’écartent de ces conventions, et ce sont justement ceux qui posent problème dans un pipeline. <code>tr</code> ne lit que l’entrée standard et refuse les noms de fichiers en argument. <code>xargs</code> traite son entrée comme des arguments et non comme des données. <code>find</code> ne lit rien et produit un flux. Une bonne partie des pipelines qui ne fonctionnent pas viennent de ces exceptions.</p>
 <h3 id="les-outils-disponibles">Les outils disponibles</h3>
-<p>Une distribution Linux ordinaire fournit les outils suivants. La plupart sont déjà installés : <code>coreutils</code>, <code>findutils</code>, <code>grep</code>, <code>sed</code> et <code>gawk</code> couvrent le tableau, à deux exceptions près. <code>patch</code> vient d’un paquet séparé, généralement présent mais pas toujours, et <code>hunspell</code> demande en plus un dictionnaire (<code>hunspell-fr</code> pour le français), qui n’est jamais installé par défaut.</p>
+<p>Une distribution Linux ordinaire fournit les outils suivants. La plupart sont déjà installés. Ils viennent de quelques paquets : <code>coreutils</code>, <code>findutils</code>, <code>diffutils</code>, <code>grep</code>, <code>sed</code>, <code>gawk</code>, <code>util-linux</code> et <code>less</code> pour l’essentiel, <code>binutils</code> pour <code>strings</code> et <code>vim</code> pour <code>xxd</code>. <code>patch</code> vient d’un paquet séparé, généralement présent mais pas toujours, et <code>hunspell</code> demande en plus un dictionnaire (<code>hunspell-fr</code> pour le français), qui n’est jamais installé par défaut.</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -422,7 +422,7 @@ iconv -l                                            <span class="cm"># lister le
 <tr class="odd">
 <td><strong>PCRE</strong> (à la Perl)</td>
 <td><code>grep -P</code>, <code>pcregrep</code></td>
-<td><code>\d</code>, <code>\b</code>, groupes non capturants, lookahead</td>
+<td><code>\d</code>, <code>\b</code>, groupes non capturants, assertions de contexte</td>
 </tr>
 </tbody>
 </table>
@@ -551,7 +551,7 @@ echo <span class="st">'&lt;b&gt;gras&lt;/b&gt; et &lt;i&gt;italique&lt;/i&gt;'</
 <pre class="code"><code class="langage-bash">jq <span class="st">'.items[].nom'</span> donnees<span class="sy">.</span>json        <span class="cm"># JSON : un vrai analyseur</span>
 xmlstarlet sel -t -v <span class="st">'//titre'</span> f<span class="sy">.</span>xml  <span class="cm"># XML</span>
 python3 -c <span class="st">'import csv,sys; …'</span>        <span class="cm"># CSV avec guillemets et virgules</span></code></pre>
-<p>Le CSV est un piège fréquent : un CSV dont les champs contiennent des guillemets et des virgules <strong>ne peut pas être découpé</strong> par <code>cut -d,</code> ni par <code>awk -F,</code>. Le format ressemble à du texte simple, mais il a une grammaire, et cette grammaire n’est pas régulière. Pour du CSV réel, il faut un analyseur : <code>csvtool</code>, <code>mlr</code>, <code>xsv</code>, ou le module <code>csv</code> de Python.</p>
+<p>Le CSV est un piège fréquent : un CSV dont les champs contiennent des guillemets et des virgules <strong>ne peut pas être découpé</strong> par <code>cut -d,</code> ni par <code>awk -F,</code>. Le format ressemble à du texte simple, mais il a une grammaire, et cette grammaire n’est pas régulière. Pour du CSV réel, il faut un analyseur : <code>csvtool</code>, <code>mlr</code>, <code>xsv</code>, <code>gawk --csv</code> (voir le chapitre <em><code>grep</code>, <code>sed</code> et <code>awk</code></em>), ou le module <code>csv</code> de Python.</p>
 <p>Enfin, certains motifs peuvent être extrêmement lents. Les moteurs à retour arrière, comme PCRE, peuvent prendre un temps exponentiel sur des motifs à quantificateurs imbriqués. Les moteurs de <code>grep</code> et d’<code>awk</code>, eux, construisent un automate déterministe et restent linéaires, au prix de l’absence d’assertions. C’est pourquoi <code>grep</code> sans <code>-P</code> est à la fois plus limité et plus robuste.</p>
 <p>Ces expressions régulières descendent de celles que Ken Thompson a écrites pour l’éditeur <code>ed</code>, à la fin des années soixante. On écrit encore les mêmes motifs aujourd’hui, dans les éditeurs de code, les langages de programmation et les fichiers de configuration. Le chapitre suivant les met au travail dans les trois outils qui s’en servent le plus.</p>
 

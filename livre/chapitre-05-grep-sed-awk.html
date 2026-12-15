@@ -237,18 +237,19 @@ Carol;35;38000;Paris</code></pre>
 <pre class="code"><code class="langage-bash">sed -i <span class="st">'s/ancien/nouveau/g'</span> fichier<span class="sy">.</span>txt        <span class="cm"># modifier le fichier</span>
 sed -i<span class="sy">.</span>bak <span class="st">'s/http:/https:/g'</span> config<span class="sy">.</span>txt       <span class="cm"># avec une sauvegarde .bak</span>
 sed -i <span class="st">'s/a/b/g'</span> <span class="sy">*.</span>conf                        <span class="cm"># plusieurs fichiers</span></code></pre>
-<p><code>-i</code> ne fait pas partie de POSIX. GNU sed écrit un fichier temporaire, puis le renomme à la place de l’original, ce qui a trois conséquences :</p>
+<p><code>-i</code> ne fait pas partie de POSIX. GNU sed écrit un fichier temporaire, puis le renomme à la place de l’original, avec les conséquences suivantes :</p>
 <ul>
 <li>le fichier change d’inode, donc les liens physiques sont rompus ;</li>
 <li>les permissions et le propriétaire sont normalement préservés, mais pas les attributs étendus ni le contexte SELinux dans tous les cas ;</li>
 <li><strong><code>-i</code> sans sauvegarde est irréversible</strong>, et un motif mal écrit détruit le fichier sans avertissement.</li>
 </ul>
 <p>La bonne façon de faire est d’essayer d’abord sans <code>-i</code>, de regarder le résultat, puis seulement d’ajouter <code>-i</code>. On peut aussi écrire <code>-i.bak</code>, qui garde une copie de l’original.</p>
+<p>Les agents logiciels qui travaillent dans un shell emploient souvent <code>sed -i</code> pour corriger plusieurs fichiers d’un coup. Relire leur commande avant de la laisser tourner demande les mêmes notions : ce que le motif attrape, et sur quels fichiers.</p>
 <blockquote>
 <p><strong>Avertissement.</strong> <code>sed -i</code> sur un lien symbolique remplace le lien par un fichier régulier, sauf avec <code>--follow-symlinks</code>. Sur <code>/etc</code>, où beaucoup de fichiers sont des liens gérés par <code>alternatives</code> ou par <code>systemd</code>, c’est un vrai danger.</p>
 </blockquote>
 <h3 id="travailler-sur-plusieurs-lignes">Travailler sur plusieurs lignes</h3>
-<p>Six commandes permettent de travailler sur plusieurs lignes. C’est la partie difficile de <code>sed</code>, et on s’en sert rarement, mais pour certains traitements aucun autre outil n’est aussi direct.</p>
+<p>Les commandes du tableau suivant permettent de travailler sur plusieurs lignes. C’est la partie difficile de <code>sed</code>, et on s’en sert rarement, mais pour certains traitements aucun autre outil n’est aussi direct.</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -313,7 +314,7 @@ sed -E <span class="st">'s/^(([^,]*,){2})[^,]*/</span><span class="sp">\1</span>
 awk -F<span class="st">','</span> <span class="st">'BEGIN{OFS=&quot;,&quot;} {$3=&quot;NOUVEAU&quot;; print}'</span> fichier<span class="sy">.</span>csv</code></pre>
 <p>La différence tient en une phrase : <code>sed</code> voit du <strong>texte</strong>, <code>awk</code> voit des <strong>enregistrements découpés en champs</strong>. Dès que la position d’une donnée compte, <code>awk</code> l’exprime directement, alors que <code>sed</code> doit la reconstruire avec des groupes de capture.</p>
 <h2 id="traiter-des-champs-awk">5.3 Traiter des champs : <code>awk</code></h2>
-<p><code>awk</code> n’est pas seulement un filtre : c’est un <strong>langage de programmation complet</strong>, spécialisé dans un type de données, les enregistrements découpés en champs. Alfred Aho, Peter Weinberger et Brian Kernighan l’ont écrit en 1977, et son nom vient de leurs initiales. Une refonte en 1985 lui a apporté les fonctions définies par l’utilisateur, les expressions régulières dynamiques et <code>getline</code>, que ce chapitre utilise largement. La dernière évolution notable date de 2023 : la prise en charge d’UTF-8 et du CSV, dans <code>gawk</code> comme dans l’awk de Kernighan.</p>
+<p><code>awk</code> n’est pas seulement un filtre : c’est un <strong>langage de programmation complet</strong>, spécialisé dans un type de données, les enregistrements découpés en champs. Alfred Aho, Peter Weinberger et Brian Kernighan l’ont écrit en 1977, et son nom vient de leurs initiales. Une refonte en 1985 lui a apporté les fonctions définies par l’utilisateur, les expressions régulières dynamiques et <code>getline</code>, que ce chapitre présente plus loin. La dernière évolution notable date de 2023 : la prise en charge d’UTF-8 et du CSV, dans <code>gawk</code> comme dans l’awk de Kernighan.</p>
 <p>Il répond au problème soulevé dans la section <em>Le tube ne transporte que des octets</em> : un flux de texte n’a pas de structure déclarée. <code>awk</code> lui en donne une, à peu de frais, et permet aussitôt de calculer dessus.</p>
 <h3 id="le-modèle">Le modèle</h3>
 <p>Pour <code>awk</code>, l’entrée est une suite d’enregistrements. Par défaut, un enregistrement est une ligne. Le séparateur est la variable <code>RS</code>, qu’on peut changer.</p>
@@ -706,15 +707,15 @@ awk -F<span class="st">';'</span> <span class="st">'NR==FNR {lib[$1]=$2; next} {
 </tr>
 </tbody>
 </table>
-<p>Sur Fedora, <code>awk</code> est <code>gawk</code>, en version 5.3 au moment où ces lignes sont écrites. Certaines fonctions qu’on utilise sans y penser n’existent que dans gawk : <code>gensub</code>, <code>PROCINFO["sorted_in"]</code>, <code>nextfile</code>, <code>--lint</code>, les vrais tableaux à plusieurs dimensions et les grands nombres avec <code>-M</code>. Un script destiné à plusieurs systèmes se vérifie avec <code>gawk --posix</code> ou avec <code>mawk</code>.</p>
+<p>Sur beaucoup de distributions, <code>awk</code> est <code>gawk</code>. Certaines fonctions qu’on utilise sans y penser n’existent que dans gawk : <code>gensub</code>, <code>PROCINFO["sorted_in"]</code>, <code>nextfile</code>, <code>--lint</code>, les vrais tableaux à plusieurs dimensions et les grands nombres avec <code>-M</code>. Un script destiné à plusieurs systèmes se vérifie avec <code>gawk --posix</code> ou avec <code>mawk</code>.</p>
 <h3 id="quand-passer-à-un-autre-langage">Quand passer à un autre langage</h3>
-<p>Comme <code>awk</code> est un langage complet, on peut être tenté d’y écrire n’importe quoi. Trois signes indiquent qu’il vaut mieux changer d’outil :</p>
+<p>Comme <code>awk</code> est un langage complet, on peut être tenté d’y écrire n’importe quoi. Il vaut mieux changer d’outil dans les cas suivants :</p>
 <ul>
 <li>le programme dépasse une cinquantaine de lignes et gagnerait à être découpé en plusieurs fichiers ;</li>
 <li>il faut des structures de données plus riches qu’un tableau associatif plat ;</li>
 <li>il faut lire un format comme JSON, XML ou YAML, qui demande un analyseur et non un simple découpage. Le CSV avec guillemets fait exception depuis que <code>gawk --csv</code> sait le lire.</li>
 </ul>
-<p>Dans ces trois cas, Python ou Perl sont plus lisibles et plus faciles à maintenir. Mais le seuil est plus haut qu’on ne le croit : bien des scripts Python d’une centaine de lignes pourraient s’écrire en dix lignes d’<code>awk</code>.</p>
+<p>Dans ces cas, Python ou Perl sont plus lisibles et plus faciles à maintenir. Mais le seuil est plus haut qu’on ne le croit : bien des scripts Python d’une centaine de lignes pourraient s’écrire en dix lignes d’<code>awk</code>.</p>
 <p><code>grep</code>, <code>sed</code> et <code>awk</code> datent tous trois des années soixante-dix, et ils évoluent encore : <code>sed -E</code> est entré dans POSIX en 2024, <code>awk</code> lit le CSV et l’UTF-8 depuis 2023, et <code>ripgrep</code> a repris l’idée de <code>grep</code> pour les arborescences de code. Le chapitre suivant quitte les lignes de texte pour les fichiers eux-mêmes, et pour les formats qui demandent un vrai analyseur.</p>
 
 <nav class="livre-nav"><a class="prec" href="chapitre-04-texte-interface.html">← Chapitre 4 — Le texte, les filtres et les motifs</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-06-fichiers-formats.html">Chapitre 6 — Fichiers et formats →</a></nav>

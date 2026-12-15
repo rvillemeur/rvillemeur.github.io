@@ -95,7 +95,7 @@ B</code></pre>
 <pre class="code"><code class="langage-bash">tar -cf - repertoire<span class="sy">/</span> <span class="sy">|</span> ssh distant <span class="st">'tar -xf - -C /destination'</span></code></pre>
 <p>Ou pour sauvegarder en comprimant et en chiffrant au passage :</p>
 <pre class="code"><code class="langage-bash">tar -cf - /home/alice <span class="sy">|</span> zstd -<span class="nb">19</span> <span class="sy">|</span> gpg -c <span class="sy">&gt;</span> sauvegarde<span class="sy">.</span>tar<span class="sy">.</span>zst<span class="sy">.</span>gpg</code></pre>
-<p>Aucun de ces programmes ne connaît les autres. C’est le principe vu dans la première partie, appliqué à des octets qui ne sont plus du texte.</p>
+<p>C’est le principe vu dans la première partie, appliqué à des octets qui ne sont plus du texte.</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -146,7 +146,7 @@ od -An -c fichier            <span class="cm"># sans les adresses</span></code><
 <pre class="code"><code>$ printf '\x89PNG' | xxd
 00000000: 8950 4e47                                .PNG</code></pre>
 <pre class="code"><code class="langage-bash">xxd -l <span class="nb">64</span> fichier<span class="sy">.</span>bin        <span class="cm"># les 64 premiers octets</span>
-xxd -s <span class="nb">256</span> fichier<span class="sy">.</span>bin       <span class="cm"># à partir de l'offset 256</span>
+xxd -s <span class="nb">256</span> fichier<span class="sy">.</span>bin       <span class="cm"># à partir de l'octet 256</span>
 xxd -p fichier<span class="sy">.</span>bin           <span class="cm"># hexadécimal brut</span>
 xxd fichier <span class="sy">&gt;</span> dump<span class="sy">.</span>hex       <span class="cm"># extraire</span>
 xxd -r dump<span class="sy">.</span>hex <span class="sy">&gt;</span> fichier    <span class="cm"># reconstruire après édition</span></code></pre>
@@ -171,7 +171,7 @@ lsof -p <span class="va">$$</span>                       <span class="cm"># fich
 <p>L’option <code>-c</code> de <code>stat</code> prend un format, comme <code>find -printf</code>. Beaucoup d’outils offrent ainsi un moyen de mettre en forme leur sortie, parce que leurs auteurs savaient qu’elle serait lue par d’autres programmes.</p>
 <h2 id="lire-les-formats-structurés">6.2 Lire les formats structurés</h2>
 <p>Un flux de texte ne porte ni types ni noms de champs : <code>sort</code> ne sait pas qu’une colonne contient des nombres, et <code>$11</code> ne désigne l’adresse IP que tant que le format du journal ne change pas. La section <em>Texte ou objets typés : bash et PowerShell</em> compare ce coût à celui d’un pipeline d’objets. Depuis une quinzaine d’années, des outils ont ajouté des formats structurés au pipeline Unix, un format après l’autre, sans rien changer au tube.</p>
-<p><strong><code>jq</code> pour JSON.</strong> Il est devenu indispensable, parce que beaucoup de commandes récentes produisent du JSON.</p>
+<p>Pour JSON, <code>jq</code> est devenu indispensable, parce que beaucoup de commandes récentes produisent ce format.</p>
 <pre class="code"><code>$ lsblk -J -o NAME,SIZE | jq -r '.blockdevices[] | &quot;\(.name) \(.size)&quot;'
 zram0 8G
 nvme0n1 476.9G</code></pre>
@@ -180,14 +180,14 @@ nvme0n1 476.9G</code></pre>
   <span class="sy">|</span> sort -k<span class="nb">2</span>
 echo <span class="st">'[{&quot;a&quot;:1,&quot;b&quot;:&quot;x&quot;},{&quot;a&quot;:2,&quot;b&quot;:&quot;y&quot;}]'</span> <span class="sy">|</span> jq -r <span class="st">'.[] | [.a,.b] | @csv'</span></code></pre>
 <p><code>jq</code> analyse vraiment le JSON, sans expression régulière, en extrait des champs typés, puis <strong>revient au texte</strong> avec <code>@tsv</code> ou <code>@csv</code> pour passer la main à <code>sort</code>, <code>awk</code> et <code>column</code>. Le pipeline n’est typé que là où c’est nécessaire.</p>
-<p><strong><code>mlr</code> (Miller) pour CSV, TSV et JSON.</strong> Miller reprend <code>awk</code>, <code>cut</code>, <code>sort</code> et <code>join</code> pour des enregistrements dont les champs ont un nom :</p>
+<p>Pour CSV, TSV et JSON, Miller (<code>mlr</code>) reprend <code>awk</code>, <code>cut</code>, <code>sort</code> et <code>join</code> pour des enregistrements dont les champs ont un nom :</p>
 <pre class="code"><code class="langage-bash">mlr --icsv --opprint cat donnees<span class="sy">.</span>csv
 mlr --icsv --ojson put <span class="st">'$total = $prix * $quantite'</span> ventes<span class="sy">.</span>csv
 mlr --icsv stats1 -a mean<span class="sy">,</span>max -f salaire -g ville employes<span class="sy">.</span>csv
 mlr --icsv join -j id -f clients<span class="sy">.</span>csv commandes<span class="sy">.</span>csv</code></pre>
 <p>Les champs sont désignés par leur <strong>nom</strong>, les guillemets du CSV sont gérés correctement, et la jointure ne demande pas de tri. On ne dépend plus de la position d’une colonne.</p>
-<p><strong><code>yq</code> pour YAML</strong>, avec la syntaxe de <code>jq</code> ; <strong><code>xmlstarlet</code></strong> pour XML ; <strong><code>xsv</code></strong> et <strong><code>csvkit</code></strong> pour les gros CSV ; <strong><code>dasel</code></strong> pour plusieurs formats à la fois.</p>
-<p><strong><code>nushell</code> pour aller plus loin.</strong> Nushell est un shell dont le pipeline transporte des tables typées : l’approche de PowerShell, appliquée à Unix.</p>
+<p>D’autres outils suivent le même modèle : <code>yq</code> pour YAML, avec la syntaxe de <code>jq</code>, <code>xmlstarlet</code> pour XML, <code>xsv</code> et <code>csvkit</code> pour les gros CSV, <code>dasel</code> pour plusieurs formats à la fois.</p>
+<p>Nushell va plus loin : c’est un shell dont le pipeline transporte des tables typées : l’approche de PowerShell, appliquée à Unix.</p>
 <pre class="code"><code class="langage-nu">ls | where size &gt; 1mb | sort-by modified | first 5
 open donnees.csv | group-by ville | transpose ville lignes
 sys | get host.name</code></pre>

@@ -81,7 +81,7 @@ commande <span class="sy">&gt;</span> /dev/null     <span class="cm"># jeter la 
 <p>Le <code>2&gt;</code> porte sur le <code>done</code>, pas sur le <code>rm</code>. Bash ouvre <code>erreurs</code> et y branche <code>stderr</code> avant le début de la boucle, le referme à la fin, et chaque commande exécutée dans la boucle hérite du descripteur déjà ouvert : le fichier n’est ouvert qu’une fois.</p>
 <p><code>/dev/null</code> est un périphérique virtuel toujours vide, quoi qu’on y écrive. Y rediriger une sortie la fait disparaître.</p>
 <blockquote>
-<p><strong>Note.</strong> Rediriger vers <code>/dev/null</code> ne coûte rien : le noyau court-circuite l’écriture dès qu’il reconnaît ce périphérique.</p>
+<p><strong>Note.</strong> Rediriger vers <code>/dev/null</code> ne coûte presque rien : l’écriture a bien lieu, mais le pilote de ce périphérique jette les octets sans les copier nulle part.</p>
 </blockquote>
 <h2 id="dupliquer-un-descripteur-lordre-des-redirections">2.3 Dupliquer un descripteur : l’ordre des redirections</h2>
 <p>Comment faire taire complètement une commande, sortie <strong>et</strong> erreurs ? La réponse naïve est fausse :</p>
@@ -173,7 +173,7 @@ FIN</code></pre>
 <span class="invite">$ </span><span class="kw">printf</span> <span class="st">'%s</span><span class="sp">\n</span><span class="st">'</span> rat vache cerf ours serpent <span class="sy">&gt;</span> montube
 <span class="sortie">ours</span></code></pre>
 <p><code>mkfifo</code> crée un fichier spécial de type FIFO (<em>First In, First Out</em>). Ce n’est pas un fichier ordinaire : il ne contient jamais vraiment de données. Une lecture sur un FIFO <strong>bloque</strong> jusqu’à ce qu’un autre processus y écrive, et une écriture bloque jusqu’à ce qu’un autre processus y lise. D’où le <code>&amp;</code> dans l’exemple : <code>grep</code> attend, en arrière-plan, et nous pouvons continuer à taper.</p>
-<p>Ces fichiers spéciaux sont pourtant peu pratiques : il faut un répertoire où écrire, penser à nettoyer, et s’assurer que les deux extrémités sont présentes, sous peine de blocage. Le <strong>tube</strong> fait la même chose sans fichier :</p>
+<p>Ces fichiers spéciaux sont pourtant peu pratiques : il faut un répertoire où écrire, penser à nettoyer, et s’assurer que les deux extrémités sont présentes, sous peine de blocage. Le <strong>tube</strong> (<em>pipe</em> en anglais, et souvent aussi à l’oral) fait la même chose sans fichier :</p>
 <pre class="code"><code class="langage-bash"><span class="invite">$ </span><span class="kw">printf</span> <span class="st">'%s</span><span class="sp">\n</span><span class="st">'</span> rat vache cerf ours serpent <span class="sy">|</span> grep ours
 <span class="sortie">ours</span></code></pre>
 <p>L’opérateur <code>|</code> connecte la sortie standard de la commande de gauche à l’entrée standard de celle de droite. L’ensemble des commandes ainsi reliées s’appelle un <strong>pipeline</strong>. Les FIFO sont d’ailleurs appelés <em>tubes nommés</em> : même mécanisme, accessible par un nom de fichier.</p>
@@ -230,7 +230,7 @@ echo <span class="st">&quot;${PIPESTATUS[@]}&quot;</span>      <span class="cm">
 <p><code>PIPESTATUS</code> est écrasé par la commande suivante, <code>echo</code> compris. Pour l’examiner plusieurs fois, il faut d’abord le copier : <code>codes=("${PIPESTATUS[@]}")</code>.</p>
 <h4 id="la-fragilité-des-pipelines">La fragilité des pipelines</h4>
 <p>Le code de retour n’est qu’une des faiblesses d’un pipeline. Elles sont réunies ici, même si plusieurs reviennent dans d’autres chapitres.</p>
-<p><strong>Le séparateur fait partie des données.</strong> Un nom de fichier qui contient un espace, un saut de ligne ou un guillemet casse un pipeline naïf : c’est le découpage décrit dans la section <em>Le découpage en mots et <code>IFS</code></em>. La solution, <code>find -print0 | xargs -0</code>, présentée dans la section <em>Fichiers, archives et binaires</em>, ne fonctionne que si les deux extrémités la connaissent. Le CSV, avec ses champs entre guillemets, pose le même problème aux expressions régulières.</p>
+<p><strong>Le séparateur fait partie des données.</strong> Un nom de fichier qui contient une espace, un saut de ligne ou un guillemet casse un pipeline naïf : c’est le découpage décrit dans la section <em>Le découpage en mots et <code>IFS</code></em>. La solution, <code>find -print0 | xargs -0</code>, présentée dans la section <em>Fichiers, archives et binaires</em>, ne fonctionne que si les deux extrémités la connaissent. Le CSV, avec ses champs entre guillemets, pose le même problème aux expressions régulières.</p>
 <p><strong>Une erreur en amont peut produire un résultat plausible.</strong></p>
 <pre class="code"><code class="langage-bash"><span class="cm"># sans précaution</span>
 grep motif fichier<span class="sy">.</span>gz <span class="sy">|</span> awk <span class="st">'{s+=$2} END{print s}'</span></code></pre>
@@ -255,11 +255,12 @@ diff -y <span class="sy">&lt;(</span>head -n <span class="nb">1</span> dictionna
 <pre class="code"><code>$ echo &lt;(cat /dev/null)
 /var/tmp//sh-np-605454726</code></pre>
 <p>La forme <code>&gt;(commande)</code> fait l’inverse : elle fournit un nom de fichier où <em>écrire</em>, et ce qui y est écrit alimente l’entrée standard de la commande. Elle sert moins souvent, par exemple pour envoyer la même sortie vers deux traitements :</p>
-<pre class="code"><code class="langage-bash"><span class="cm"># Journaliser la sortie et la compresser en un seul passage</span>
+<pre class="code"><code class="langage-bash"><span class="cm"># Journaliser la sortie et les erreurs, chacune dans son fichier</span>
 commande <span class="sy">&gt;</span> <span class="sy">&gt;(</span>tee journal<span class="sy">.</span>txt<span class="sy">)</span> <span class="nb">2</span><span class="sy">&gt;</span> <span class="sy">&gt;(</span>tee erreurs<span class="sy">.</span>txt <span class="sy">&gt;&amp;</span><span class="nb">2</span><span class="sy">)</span>
+<span class="cm"># Compresser une copie du flux sans interrompre l'analyse</span>
 producteur <span class="sy">|</span> tee <span class="sy">&gt;(</span>gzip <span class="sy">&gt;</span> archive<span class="sy">.</span>gz<span class="sy">)</span> <span class="sy">|</span> analyse</code></pre>
 <blockquote>
-<p><strong>Note.</strong> La substitution de processus crée en fait des tubes nommés automatiquement. Elle est moins souple qu’un FIFO créé à la main, mais suffit pour les commandes comme <code>diff</code>, qui attendent des noms de fichiers.</p>
+<p><strong>Note.</strong> La substitution de processus crée en fait un tube anonyme et le désigne par un nom de la forme <code>/dev/fd/63</code> (ou un FIFO temporaire, sur les systèmes qui n’ont pas <code>/dev/fd</code>). Elle est moins souple qu’un FIFO créé à la main, mais suffit pour les commandes comme <code>diff</code>, qui attendent des noms de fichiers.</p>
 </blockquote>
 <h2 id="le-cat-inutile">2.8 Le <code>cat</code> inutile</h2>
 <p>Beaucoup d’exemples qui circulent commencent par <code>cat fichier |</code>. Or <code>cat</code> sert à <strong>concaténer</strong> plusieurs fichiers, ou à jeter un œil rapide à un contenu depuis l’invite, pas à alimenter une commande.</p>

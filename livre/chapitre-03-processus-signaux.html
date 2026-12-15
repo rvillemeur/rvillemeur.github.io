@@ -91,7 +91,7 @@ pgrep -a nginx                    <span class="cm"># lister avant de tuer</span>
 <span class="kw">done</span>
 <span class="kw">wait</span></code></pre>
 <h3 id="après-la-fermeture-du-terminal">Après la fermeture du terminal</h3>
-<p>Quand un terminal se ferme, le noyau envoie <code>SIGHUP</code> (<em>hang up</em>, un héritage direct des modems) à tout le groupe de processus, et les tâches en arrière-plan meurent avec lui. Trois commandes permettent d’y échapper :</p>
+<p>Quand un terminal se ferme, le noyau envoie <code>SIGHUP</code> (<em>hang up</em>, un héritage direct des modems) au shell qui dirige la session et au groupe de premier plan. Le shell relaie ensuite le signal à chacune de ses tâches, et les tâches en arrière-plan meurent avec lui. Trois commandes permettent d’y échapper :</p>
 <pre class="code"><code class="langage-bash">nohup commande_longue <span class="sy">&amp;</span>          <span class="cm"># ignore SIGHUP, journalise dans nohup.out</span>
 commande_longue <span class="sy">&amp;</span> <span class="kw">disown</span>         <span class="cm"># retire la tâche de la table du shell</span>
 <span class="kw">disown</span> -h <span class="sy">%</span><span class="nb">1</span>                     <span class="cm"># la garde listée mais la protège de SIGHUP</span>
@@ -117,7 +117,7 @@ echo <span class="st">&quot;$pi&quot;</span>                     <span class="cm
 <pre class="code"><code class="langage-bash">commande1 <span class="sy">&amp;&amp;</span> commande2       <span class="cm"># commande2 seulement si commande1 réussit</span>
 commande1 <span class="sy">||</span> commande2       <span class="cm"># commande2 seulement si commande1 échoue</span>
 <span class="sy">!</span> commande                   <span class="cm"># inverse le code de retour</span></code></pre>
-<p><strong>Idiomes courants.</strong></p>
+<p>Quelques idiomes courants :</p>
 <pre class="code"><code class="langage-bash"><span class="sy">[[</span> -f config<span class="sy">.</span>ini <span class="sy">]]</span> <span class="sy">||</span> { echo <span class="st">&quot;config absente&quot;</span> <span class="sy">&gt;&amp;</span><span class="nb">2</span><span class="sy">;</span> <span class="kw">exit</span> <span class="nb">1</span><span class="sy">;</span> }
 mkdir -p <span class="st">&quot;$rep&quot;</span> <span class="sy">&amp;&amp;</span> cd <span class="st">&quot;$rep&quot;</span>
 grep -q motif fichier <span class="sy">||</span> echo <span class="st">&quot;absent&quot;</span></code></pre>
@@ -387,7 +387,6 @@ grep -q <span class="st">&quot;motif&quot;</span> fichier
 <span class="cm"># Formes correctes</span>
 <span class="kw">if</span> grep -q <span class="st">&quot;motif&quot;</span> fichier<span class="sy">;</span> <span class="kw">then</span> echo <span class="st">&quot;trouvé&quot;</span><span class="sy">;</span> <span class="kw">fi</span>
 grep -q <span class="st">&quot;motif&quot;</span> fichier <span class="sy">||</span> <span class="kw">true</span>
-grep -q <span class="st">&quot;motif&quot;</span> fichier <span class="sy">&amp;&amp;</span> traiter <span class="sy">||</span> vrai_echec
 
 <span class="cm"># Une affectation depuis une substitution masque l'échec avec local/declare</span>
 <span class="kw">local</span> <span class="va">v</span><span class="sy">=</span><span class="va">$(commande_qui_echoue)</span>     <span class="cm"># le code de retour est celui de « local » !</span>
@@ -552,7 +551,7 @@ grep -q <span class="st">&quot;motif&quot;</span> fichier <span class="sy">&amp;
 <p><strong>Rendre le nettoyage idempotent.</strong> Il peut être appelé plus d’une fois, par exemple une fois pour <code>INT</code> et une fois pour <code>EXIT</code>. <code>rm -f</code> et <code>rm -rf</code> ne protestent pas sur un fichier absent ; une suppression plus élaborée doit vérifier.</p>
 <p><strong>Ne pas supposer que les variables sont définies.</strong> Une interruption précoce peut déclencher <code>EXIT</code> avant que <code>tmpdir</code> n’ait une valeur. Avec <code>set -u</code>, le gestionnaire échoue alors lui-même. On écrit donc <code>rm -rf "${tmpdir:-}"</code>, ou on installe le <code>trap</code> après l’affectation.</p>
 <p><strong>Terminer avec le bon code.</strong> Un processus tué par le signal N doit sortir avec 128 + N (130 pour <code>SIGINT</code>). Les outils qui appellent le script comptent sur cette convention pour distinguer une interruption d’un échec.</p>
-<p>Enfin, un <code>trap</code> ne s’exécute pas au milieu d’une commande externe bloquante : bash attend la fin de la commande en cours avant de traiter le signal. Un script en plein <code>sleep 300</code> ne réagit pas immédiatement à <kbd>Ctrl-C</kbd>. Quand la réactivité compte, on lance la commande longue en arrière-plan et on l’attend avec <code>wait</code>, qui est, lui, interrompu par un signal.</p>
+<p>Enfin, un <code>trap</code> ne s’exécute pas au milieu d’une commande externe bloquante : bash attend la fin de la commande en cours avant de traiter le signal. Un script en plein <code>sleep 300</code> ne réagit pas immédiatement à un <code>kill</code> qui lui est adressé. Quand la réactivité compte, on lance la commande longue en arrière-plan et on l’attend avec <code>wait</code>, qui est, lui, interrompu par un signal.</p>
 <h2 id="récapitulatif-des-bonnes-pratiques">3.4 Récapitulatif des bonnes pratiques</h2>
 <p>Cette section réunit les recommandations des trois chapitres consacrés à bash.</p>
 <h3 id="en-tête">En-tête</h3>
@@ -608,8 +607,8 @@ cp <span class="st">&quot;$src&quot;</span> <span class="st">&quot;$dst&quot;</s
 <span class="va">config</span><span class="sy">=</span><span class="st">&quot;$SCRIPT_DIR/config.ini&quot;</span>
 
 <span class="cm"># Fichiers dont le nom commence par un tiret</span>
-rm <span class="st">&quot;$fichier&quot;</span>      <span class="cm"># si fichier vaut &quot;-rf /&quot;, catastrophe</span>
-rm -- <span class="st">&quot;$fichier&quot;</span>   <span class="cm"># « -- » marque la fin des options</span></code></pre>
+rm <span class="sy">*</span>               <span class="cm"># un fichier nommé « -rf » devient une option</span>
+rm -- <span class="sy">*</span>            <span class="cm"># « -- » marque la fin des options</span></code></pre>
 <h3 id="sécurité">Sécurité</h3>
 <pre class="code"><code class="langage-bash"><span class="cm"># Ne jamais eval des données externes</span>
 <span class="kw">eval</span> <span class="st">&quot;commande=$entree&quot;</span>      <span class="cm"># si entree contient $(rm -rf ~), c'est exécuté</span>
@@ -651,7 +650,7 @@ commande_suspecte
 <p>Bash sert d’abord à assembler des programmes spécialisés. Un enchaînement comme :</p>
 <pre class="code"><code class="langage-bash">grep ERREUR journal <span class="sy">|</span> cut -d<span class="st">' '</span> -f<span class="nb">4</span> <span class="sy">|</span> sort <span class="sy">|</span> uniq -c <span class="sy">|</span> sort -rn</code></pre>
 <p>tient en une ligne, là où Python demanderait une vingtaine de lignes. Bash n’y fait aucun calcul : il relie des outils qui font le travail.</p>
-<p>Il a aussi trois avantages :</p>
+<p>Il a aussi d’autres avantages :</p>
 <ul>
 <li><strong>L’interactivité.</strong> Le shell sert lui-même de boucle d’évaluation interactive (REPL). On construit le pipeline commande par commande, on voit le résultat de chaque étape, puis la ligne devient un script sans traduction ni cycle éditer-compiler-exécuter.</li>
 <li><strong>La disponibilité.</strong> Bash est présent presque partout, sans environnement d’exécution ni bibliothèque à installer. Pour l’amorçage d’un système, l’administration, les conteneurs ou l’intégration continue, cela compte beaucoup.</li>
@@ -662,7 +661,7 @@ commande_suspecte
 <ul>
 <li><strong>Des types et des structures de données minimaux.</strong> Tout est chaîne. Les tableaux existent, et les tableaux associatifs depuis bash 4, mais ils ne s’imbriquent pas : impossible de représenter directement des données structurées. Pour du JSON, il faut <code>jq</code>.</li>
 <li><strong>Une arithmétique limitée.</strong> <code>$(( ))</code> ne connaît que les entiers ; pour les nombres à virgule, il faut <code>bc</code> ou <code>awk</code>.</li>
-<li><strong>Le <em>quoting</em> et le découpage en mots.</strong> C’est la première source de bugs : entre <code>rm $fichier</code> et <code>rm "$fichier"</code>, il suffit d’une espace dans un nom ou d’un motif mal protégé pour que le comportement change sans avertissement.</li>
+<li><strong>Les guillemets et le découpage en mots.</strong> C’est la première source de bugs : entre <code>rm $fichier</code> et <code>rm "$fichier"</code>, il suffit d’une espace dans un nom ou d’un motif mal protégé pour que le comportement change sans avertissement.</li>
 <li><strong>Une gestion d’erreurs sommaire.</strong> Codes de retour, <code>set -e</code> et ses exceptions, <code>trap</code> : ni exceptions au sens des langages généralistes, ni pile d’appels, et un débogage laborieux.</li>
 <li><strong>Un mauvais passage à l’échelle.</strong> Au-delà de cent à deux cents lignes, un script devient difficile à lire, à tester et à maintenir : pas de modules, pas de véritables espaces de noms, des fonctions qui ne « retournent » que par la sortie standard ou un code, peu d’outils de test.</li>
 <li><strong>La lenteur du calcul.</strong> Chaque appel de commande coûte un <code>fork()</code>. Une boucle qui lance un sous-processus à chaque itération est plus lente de plusieurs ordres de grandeur qu’un langage compilé, et même que Python.</li>
@@ -706,7 +705,7 @@ commande_suspecte
 </tr>
 <tr class="odd">
 <td><code>declare</code></td>
-<td>oui (<code>local</code> existe en pratique dans <code>sh</code>)</td>
+<td>oui</td>
 </tr>
 <tr class="even">
 <td><code>local</code></td>

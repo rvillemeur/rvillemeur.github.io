@@ -69,12 +69,12 @@ permalink: /livre/chapitre-01-shell-session.html
 </ol>
 <p>Un outil peut donc être écrit dans n’importe quel langage : il lui suffit de lire son entrée standard et d’écrire sur sa sortie standard. Un programme <code>awk</code> peut traiter la sortie d’un programme en C, et passer son résultat à un programme en Rust, sans qu’aucun des trois ne connaisse les autres. C’est une forme minimale de communication entre processus, mais elle permet de combiner chaque nouvelle commande avec toutes celles qui existent déjà.</p>
 <p>D’autres systèmes ont cherché à faire collaborer des programmes écrits dans des langages différents : Microsoft COM, la JVM, .NET. Ils en demandaient beaucoup plus : des types cohérents d’un langage à l’autre, des règles communes d’allocation et de libération de la mémoire, l’enregistrement des composants dans la base de registre, plusieurs modèles de <em>threading</em>. Il fallait porter chaque langage sur la plate-forme (Jython, IronPython) ou écrire un module de liaison (PyWin32). DCOM, qui étendait COM au réseau, a été abandonné au profit des API web. La convention Unix tient en trois descripteurs de fichiers et un format, le texte, et elle sert depuis plus de cinquante ans.</p>
-<h2 id="les-huit-responsabilités-de-bash">1.2 Les huit responsabilités de bash</h2>
+<h2 id="les-huit-étapes-du-travail-de-bash">1.2 Les huit étapes du travail de bash</h2>
 <p>Les manuels présentent en général bash dans l’ordre de son implémentation : la syntaxe, puis les expansions, puis les redirections. On ne le découvre pas dans cet ordre.</p>
 <p>Nous suivons plutôt l’ordre dans lequel un utilisateur <em>rencontre</em> ses responsabilités : ce que bash prépare avant la première frappe, puis ce que nous lui demandons au clavier, enfin ce qu’il exécute seul dans un script.</p>
 <p>Le schéma qui suit regroupe les huit étapes en cinq phases. Les étapes 3, 4 et 5 ne sont pas trois moments distincts : un seul appui sur <kbd>Entrée</kbd> les déclenche toutes, toujours dans le même ordre. Cet ordre explique la plupart des comportements de bash qui semblent inexplicables, comme une variable vide qui fait disparaître un argument, ou un <code>*</code> transmis tel quel à la commande.</p>
-<p>Le mode d’exécution, interactif ou batch, change aussi ce qui est accessible. En mode interactif, devant un clavier, bash offre l’historique, la complétion et le contrôle des tâches ; un script n’en dispose pas. À l’inverse, l’orchestration et les <code>trap</code> ne prennent leur sens que dans un script. Les étapes 3 à 5 servent dans les deux modes. Un script qui fonctionnait à l’invite et échoue en production a presque toujours buté sur l’une de ces différences : un alias ou une variable définis dans <code>.bashrc</code>, par exemple, que bash ne lit pas quand il exécute un script.</p>
-<figure class="figure"><img src="figures/responsabilites-bash.svg" alt="Les responsabilités de bash, dans l'ordre où l'utilisateur les rencontre" style="width:697px"><figcaption>Les responsabilités de bash, dans l'ordre où l'utilisateur les rencontre</figcaption></figure>
+<p>Le mode d’exécution, interactif ou non, change aussi ce qui est accessible. En mode interactif, devant un clavier, bash offre l’historique, la complétion et le contrôle des tâches ; un script n’en dispose pas. À l’inverse, l’orchestration et les <code>trap</code> ne prennent leur sens que dans un script. Les étapes 3 à 5 servent dans les deux modes. Un script qui fonctionnait à l’invite et échoue en production a presque toujours buté sur l’une de ces différences : un alias ou une variable définis dans <code>.bashrc</code>, par exemple, que bash ne lit pas quand il exécute un script.</p>
+<figure class="figure"><img src="figures/responsabilites-bash.svg" alt="Les huit étapes du travail de bash, dans l'ordre où l'utilisateur les rencontre" style="width:697px"><figcaption>Les huit étapes du travail de bash, dans l'ordre où l'utilisateur les rencontre</figcaption></figure>
 <h2 id="étape-1-lenvironnement-et-la-session">1.3 Étape 1 : l’environnement et la session</h2>
 <p>Avant notre première frappe, bash a déjà lu des fichiers de configuration, construit un environnement, fixé un répertoire courant, et activé ou désactivé une vingtaine d’options. Rien de cela n’apparaît à l’écran, et c’est pourquoi les problèmes qui en viennent sont difficiles à diagnostiquer : un alias absent, un <code>PATH</code> différent, une locale inattendue.</p>
 <h3 id="un-processus-hérite-de-son-parent">Un processus hérite de son parent</h3>
@@ -94,11 +94,11 @@ bash -c <span class="st">'echo &quot;[$nom]&quot;'</span>        <span class="cm
 <span class="kw">declare</span> -x <span class="va">nom</span><span class="sy">=</span><span class="st">&quot;Alice&quot;</span>         <span class="cm"># même effet, syntaxe declare</span></code></pre>
 <p>Un environnement se modifie aussi <strong>pour une seule commande</strong>, en préfixant l’appel par des affectations :</p>
 <pre class="code"><code class="langage-bash"><span class="invite">$ </span>ls /tpm
-<span class="sortie">ls: impossible d'accéder à '/tpm': Aucun fichier ou dossier de ce type</span>
+<span class="sortie">ls: impossible d'accéder à '/tpm': Aucun fichier ou dossier de ce nom</span>
 <span class="invite">$ </span><span class="va">LANG</span><span class="sy">=</span>C ls /tpm
 <span class="sortie">ls: cannot access '/tpm': No such file or directory</span></code></pre>
 <p>Le <code>LANG=C</code> ne change la locale que pour la durée de cette commande. Cette forme sert souvent : elle modifie le comportement d’une seule commande sans toucher à la session.</p>
-<p>Un script dont le travail principal consiste à modifier l’environnement puis à lancer un autre programme s’appelle un <em>wrapper</em>.</p>
+<p>Un script dont le travail principal consiste à modifier l’environnement puis à lancer un autre programme s’appelle un script d’enveloppe (<em>wrapper</em>).</p>
 <blockquote>
 <p><strong>Note.</strong> Par convention, les noms tout en majuscules sont réservés à l’environnement (<code>PATH</code>, <code>HOME</code>) et aux variables spéciales de bash (<code>PIPESTATUS</code>, <code>IFS</code>). Une variable interne dont le nom contient au moins une minuscule ne risque pas d’écraser l’une d’elles par accident.</p>
 </blockquote>
@@ -214,7 +214,7 @@ cd -              <span class="cm"># retour au répertoire précédent ($OLDPWD)
 </ol>
 <p><strong>Shell interactif sans connexion</strong>, par exemple dans un nouvel onglet de terminal :</p>
 <ol type="1">
-<li><code>/etc/bash.bashrc</code> (Debian) ou <code>/etc/bashrc</code> (Fedora)</li>
+<li><code>/etc/bash.bashrc</code> ou <code>/etc/bashrc</code>, selon la distribution</li>
 <li>puis <code>~/.bashrc</code></li>
 </ol>
 <p><strong>Shell non interactif</strong>, qui exécute un script :</p>
@@ -256,6 +256,8 @@ cd -              <span class="cm"># retour au répertoire précédent ($OLDPWD)
 <p>Un <code>export PATH=…</code> placé dans <code>~/.bashrc</code> fonctionne, mais il s’exécute à chaque sous-shell et allonge <code>PATH</code> un peu plus à chaque fois. Un alias placé dans <code>~/.bash_profile</code> ne fonctionne que dans le premier terminal.</p>
 <blockquote>
 <p><strong>Note.</strong> Un cas particulier : quand bash est lancé par <code>sshd</code> pour exécuter une commande distante (<code>ssh machine 'commande'</code>), il n’est pas interactif, et il lit pourtant <code>~/.bashrc</code>. Il le fait quand <code>SSH_CLIENT</code> ou <code>SSH2_CLIENT</code> figure dans son environnement, et seulement s’il a été compilé avec <code>SSH_SOURCE_BASHRC</code>, ce qui est le cas des paquets de la plupart des distributions, mais pas de toutes. C’est pourquoi beaucoup de <code>~/.bashrc</code> fournis par les distributions commencent par sortir immédiatement si le shell n’est pas interactif :</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># en tête de ~/.bashrc : rien à faire pour un shell non interactif</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">[[</span> <span class="va">$-</span> <span class="ot">==</span> <span class="pp">*</span>i<span class="pp">*</span> <span class="kw">]]</span> <span class="kw">||</span> <span class="cf">return</span></span></code></pre></div>
 </blockquote>
 <h3 id="les-options-de-comportement-set-et-shopt">Les options de comportement : <code>set</code> et <code>shopt</code></h3>
 <p>Bash expose deux jeux d’options. <code>set</code> gère celles héritées de <code>sh</code> ; <code>shopt</code> celles propres à bash.</p>
@@ -460,7 +462,7 @@ sudo <span class="sy">!!</span>              <span class="cm"># idiome : relance
 <pre class="code"><code class="langage-bash"><span class="cm"># ~/.bashrc</span>
 <span class="va">HISTSIZE</span><span class="sy">=</span><span class="nb">10000</span>            <span class="cm"># lignes gardées en mémoire</span>
 <span class="va">HISTFILESIZE</span><span class="sy">=</span><span class="nb">20000</span>        <span class="cm"># lignes gardées dans ~/.bash_history</span>
-<span class="va">HISTCONTROL</span><span class="sy">=</span>ignoreboth    <span class="cm"># ignorer doublons consécutifs et lignes commençant par un espace</span>
+<span class="va">HISTCONTROL</span><span class="sy">=</span>ignoreboth    <span class="cm"># ignorer doublons consécutifs et lignes commençant par une espace</span>
 <span class="va">HISTIGNORE</span><span class="sy">=</span><span class="st">'ls:cd:pwd:exit:history'</span>
 <span class="va">HISTTIMEFORMAT</span><span class="sy">=</span><span class="st">'%F %T '</span>   <span class="cm"># horodater chaque entrée</span>
 <span class="kw">shopt</span> -s histappend       <span class="cm"># ajouter, ne pas écraser : indispensable avec plusieurs terminaux</span>
@@ -536,7 +538,7 @@ sudo <span class="sy">!!</span>              <span class="cm"># idiome : relance
 <p>Il existe pour chaque niveau un moyen de court-circuiter les précédents :</p>
 <pre class="code"><code class="langage-bash">ls            <span class="cm"># passe par l'alias, s'il existe</span>
 <span class="sy">\</span>ls           <span class="cm"># échappe le premier caractère : ignore l'alias</span>
-<span class="st">'ls'</span>          <span class="cm"># idem, par le quoting</span>
+<span class="st">'ls'</span>          <span class="cm"># idem, par les guillemets</span>
 <span class="kw">command</span> ls    <span class="cm"># ignore alias et fonctions ; garde builtins et PATH</span>
 <span class="kw">builtin</span> echo  <span class="cm"># force la commande interne</span>
 <span class="kw">enable</span> -n echo  <span class="cm"># désactive le builtin : /usr/bin/echo reprend la main</span>
@@ -637,7 +639,7 @@ pwd                  <span class="cm"># → /tmp  (attention !)</span></code></p
 </ol>
 <p>puis la <strong>suppression des guillemets</strong> (<em>quote removal</em>).</p>
 <p>Les étapes 3, 4 et 5 se font en une seule passe, de gauche à droite. Les étapes <strong>7 et 8 causent la plupart des bugs de shell</strong>, et les guillemets doubles les désactivent toutes les deux. La règle « mettez vos variables entre guillemets » vient directement de cet ordre : <code>"$fichier"</code> reste un seul mot, même si le nom contient une espace ou un <code>*</code>.</p>
-<p>Cet ordre a des conséquences qui surprennent :</p>
+<p>Cet ordre a des conséquences pratiques :</p>
 <pre class="code"><code class="langage-bash"><span class="cm"># Le résultat d'une expansion n'est pas re-développé comme du code</span>
 <span class="va">cmd</span><span class="sy">=</span><span class="st">'ls -l'</span>
 <span class="va">$cmd</span>                 <span class="cm"># fonctionne : découpage en mots → ls, -l</span>
@@ -688,7 +690,7 @@ echo <span class="st">&quot;${chemin#*/}&quot;</span>      <span class="cm"># us
 echo <span class="st">&quot;${chemin%/*}&quot;</span>      <span class="cm"># /usr/local/bin — plus courte à la fin</span>
 echo <span class="st">&quot;${chemin%%.*}&quot;</span>     <span class="cm"># /usr/local/bin/outil — plus longue à la fin</span>
 
-<span class="cm"># Mnémotechnique : sur un clavier, # est à gauche de $, % est à droite.</span>
+<span class="cm"># Mnémotechnique : sur un clavier américain, # est à gauche de $, % à droite.</span>
 <span class="cm"># # coupe au début, % coupe à la fin. Doublé = glouton.</span>
 
 echo <span class="st">&quot;${chemin:0:4}&quot;</span>     <span class="cm"># /usr — sous-chaîne (position, longueur)</span>
@@ -719,7 +721,7 @@ echo <span class="st">&quot;${!BASH_@}&quot;</span>        <span class="cm"># to
 echo <span class="va">$(</span><span class="sy">(</span>x <span class="sy">+</span> <span class="nb">1</span><span class="sy">))</span>   <span class="cm"># 43 — ici, bash interprète la chaîne comme un entier</span>
 echo <span class="va">${#x}</span>        <span class="cm"># 2  — ici, c'est la longueur de la chaîne « 42 »</span></code></pre>
 <p><code>declare -i x</code> force l’interprétation entière à chaque affectation, mais c’est rare en pratique ; l’arithmétique explicite est plus lisible.</p>
-<h3 id="les-guillemets-quatre-mécanismes">Les guillemets : quatre mécanismes</h3>
+<h3 id="les-guillemets-et-la-contre-oblique">Les guillemets et la contre-oblique</h3>
 <p>Les guillemets servent à choisir quelles étapes d’expansion s’appliquent.</p>
 <p><strong>Sans guillemets</strong> (toutes les expansions) :</p>
 <pre class="code"><code class="langage-bash">echo <span class="va">$HOME</span>          <span class="cm"># expansion de variable</span>
@@ -838,7 +840,7 @@ echo <span class="st">&quot;${#lignes[@]}&quot;</span></code></pre>
 }</code></pre>
 <pre class="code"><code class="langage-bash"><span class="cm"># Mauvais : des chemins dans une chaîne</span>
 <span class="va">fichiers</span><span class="sy">=</span><span class="st">&quot;/etc/hosts /etc/passwd&quot;</span>
-<span class="kw">for</span> f <span class="kw">in</span> <span class="va">$fichiers</span><span class="sy">;</span> <span class="kw">do</span> … <span class="kw">done</span>       <span class="cm"># cassé si un chemin contient un espace</span>
+<span class="kw">for</span> f <span class="kw">in</span> <span class="va">$fichiers</span><span class="sy">;</span> <span class="kw">do</span> … <span class="kw">done</span>       <span class="cm"># cassé si un chemin contient une espace</span>
 
 <span class="cm"># Bon : un tableau</span>
 <span class="va">fichiers</span><span class="sy">=(</span><span class="st">&quot;/etc/hosts&quot;</span> <span class="st">&quot;/etc/passwd&quot;</span><span class="sy">)</span>

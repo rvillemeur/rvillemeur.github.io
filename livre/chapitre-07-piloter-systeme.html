@@ -8,10 +8,10 @@ permalink: /livre/chapitre-07-piloter-systeme.html
 <nav class="livre-nav"><a class="prec" href="chapitre-06-fichiers-formats.html">← Chapitre 6 — Fichiers et formats</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-3.html">Partie III — Le terminal →</a></nav>
 <h1 class="titre-livre page-title">Chapitre 7 — Piloter le système</h1>
 <p>Les chapitres précédents ont montré que le texte, malgré son dénuement, suffit à extraire et à transformer de l’information. Ce chapitre va plus loin : <strong>tout ce qu’une machine Linux sait faire est accessible depuis la ligne de commande</strong>, des périphériques au réseau, du son au bureau graphique, jusqu’à la création d’environnements isolés.</p>
-<p>Cela tient à l’architecture du système, pour deux raisons.</p>
-<p>La première est que le noyau n’expose pas d’interface graphique : il expose des fichiers. <code>/proc</code>, <code>/sys</code>, <code>/dev</code> et les appels système sont la seule porte d’entrée, et tout ce qui est graphique est bâti <strong>au-dessus</strong>. Un outil en ligne de commande n’est donc jamais en train de contourner l’interface normale ; il est au contraire plus proche d’elle que l’application graphique qui l’appelle.</p>
-<p>La seconde est que les services de l’espace utilisateur (le son, le réseau, le bureau) exposent leur interface sur D-Bus ou par un socket, et qu’un client en ligne de commande est un client comme un autre. Quand on clique sur une icône de volume, un programme envoie un message ; <code>wpctl</code> envoie le même message.</p>
+<p>Cela tient à l’architecture du système. D’abord, le noyau n’expose pas d’interface graphique : il expose des fichiers. <code>/proc</code>, <code>/sys</code>, <code>/dev</code> et les appels système sont la seule porte d’entrée, et tout ce qui est graphique est bâti <strong>au-dessus</strong>. Un outil en ligne de commande n’est donc jamais en train de contourner l’interface normale ; il est au contraire plus proche d’elle que l’application graphique qui l’appelle.</p>
+<p>Ensuite, les services de l’espace utilisateur (le son, le réseau, le bureau) exposent leur interface sur D-Bus ou par une socket, et un client en ligne de commande y est un client comme un autre. Quand on clique sur une icône de volume, un programme envoie un message ; <code>wpctl</code> envoie le même message.</p>
 <p>En pratique, <strong>si une application graphique sait le faire, il existe un moyen de le faire en ligne de commande</strong>, puisque l’application graphique elle-même passe par ce moyen. C’est vrai sans réserve pour le noyau et les services système ; pour les applications de bureau, il y a des exceptions, décrites dans la section <em>Ce que le bureau n’expose pas</em>.</p>
+<p>C’est aussi ce qui rend une machine Linux pilotable par un programme, et pas seulement par une personne. Un script, ou un agent logiciel qui n’a qu’un shell à sa disposition, atteint les mêmes réglages que le panneau de configuration, avec des commandes dont la sortie se lit comme du texte.</p>
 <h2 id="les-outils-par-domaine">7.1 Les outils par domaine</h2>
 <p>Chaque domaine du système a son outil de référence en ligne de commande :</p>
 <table>
@@ -48,7 +48,7 @@ permalink: /livre/chapitre-07-piloter-systeme.html
 </tr>
 <tr class="even">
 <td>Réseau</td>
-<td><code>ip</code>, <code>ss</code>, <code>nmcli</code>, <code>dig</code>, <code>curl</code>, <code>ssh</code>, <code>tcpdump</code>, <code>nftables</code></td>
+<td><code>ip</code>, <code>ss</code>, <code>nmcli</code>, <code>dig</code>, <code>curl</code>, <code>ssh</code>, <code>tcpdump</code>, <code>nft</code></td>
 </tr>
 <tr class="odd">
 <td>Son</td>
@@ -84,7 +84,7 @@ permalink: /livre/chapitre-07-piloter-systeme.html
 </tr>
 </tbody>
 </table>
-<p>Aucune de ces quelque quatre-vingts commandes n’a besoin d’un serveur graphique. Les paquets, le réseau, le son et les périphériques, D-Bus et les conteneurs sont détaillés ici, parce qu’ils montrent le mieux comment ce pilotage fonctionne.</p>
+<p>À part celles qui pilotent justement les fenêtres, comme <code>xdotool</code> ou <code>wmctrl</code>, aucune de ces quelque quatre-vingts commandes n’a besoin d’un serveur graphique. Les paquets, le réseau, le son et les périphériques, D-Bus et les conteneurs sont détaillés ici, parce qu’ils montrent le mieux comment ce pilotage fonctionne.</p>
 <h3 id="les-deux-systèmes-de-fichiers-qui-ne-sont-pas-des-fichiers">Les deux systèmes de fichiers qui ne sont pas des fichiers</h3>
 <p><code>/proc</code> et <code>/sys</code> rendent tous ces domaines accessibles. Ils ne contiennent aucun fichier sur aucun disque : ce sont des vues du noyau, présentées sous la forme d’une arborescence de fichiers texte. Lire l’un de ces fichiers appelle une fonction du noyau qui formate une réponse.</p>
 <pre class="code"><code>$ cat /proc/loadavg
@@ -215,7 +215,7 @@ apt-file search bin/awk           <span class="cm"># équivaut à dnf provides</
 pacman -Qo /usr/bin/awk           <span class="cm"># équivaut à rpm -qf</span>
 pacman -Ql gawk                   <span class="cm"># équivaut à rpm -ql</span></code></pre>
 <h3 id="la-gestion-de-versions">La gestion de versions</h3>
-<p>Le même raisonnement s’applique au suivi des sources. <code>diff</code> et <code>patch</code>, décrits à la section <em>Fichiers, archives et binaires</em>, ont suffi pendant dix ans : on s’échangeait des correctifs par courriel. <code>SCCS</code> (1972) puis <code>RCS</code> (1982) ont ajouté l’historique, fichier par fichier. <code>CVS</code> (1990) a ajouté le projet entier et le travail à plusieurs. <code>Subversion</code> (2000) a corrigé les défauts de CVS (commits atomiques, renommages). <code>Git</code> (2005) a changé le modèle : chaque copie de travail contient l’histoire complète.</p>
+<p>Le même raisonnement s’applique au suivi des sources. <code>SCCS</code> (1972) puis <code>RCS</code> (1982) ont conservé l’historique, fichier par fichier. En parallèle, <code>diff</code> (1974) et <code>patch</code> (1985), décrits à la section <em>Fichiers, archives et binaires</em>, servaient à s’échanger des correctifs par courriel. <code>CVS</code> (1990) a ajouté le projet entier et le travail à plusieurs. <code>Subversion</code> (2000) a corrigé les défauts de CVS (commits atomiques, renommages). <code>Git</code> (2005) a changé le modèle : chaque copie de travail contient l’histoire complète.</p>
 <p>En cinquante ans, l’unité d’échange n’a pas changé : c’est toujours un <strong>diff textuel</strong>, au format unifié de 1990. Git stocke des objets compressés, mais il affiche et accepte des diffs, et c’est pourquoi <code>git format-patch</code> et <code>git am</code> permettent encore aujourd’hui de développer le noyau Linux par courriel.</p>
 <p>Git n’est pas décrit ici : c’est le sujet d’un livre entier, et il en existe de bons (<em>Pro Git</em>, de Scott Chacon, est libre et complet). Retenons seulement que l’outil le plus utilisé du développement actuel échange des fichiers texte lisibles avec <code>less</code>.</p>
 <h2 id="réseau">7.3 Réseau</h2>
@@ -297,26 +297,6 @@ nmap -sn <span class="nb">198.51</span><span class="sy">.</span><span class="nb"
     curl -w <span class="st">'%{time_connect} %{time_total}</span><span class="sp">\n</span><span class="st">'</span> -o /dev/null -s https<span class="sy">:</span>//exemple<span class="sy">.</span>org
 <span class="kw">done</span> <span class="sy">|</span> awk <span class="st">'{c+=$1; t+=$2} END {printf &quot;connect %.3f total %.3f</span><span class="sp">\n</span><span class="st">&quot;, c/NR, t/NR}'</span></code></pre>
 <p>Dix mesures et deux moyennes en deux commandes : c’est le pipeline de la section <em>Le texte comme interface commune</em>, appliqué à la mesure des performances du réseau.</p>
-<h3 id="un-exemple-complet-découper-un-réseau-local">Un exemple complet : découper un réseau local</h3>
-<p>Prenons un cas réel de planification, entièrement traitable en ligne de commande. Un réseau <code>198.51.100.0/24</code> doit être coupé en deux moitiés, les postes de travail d’un côté et les équipements de l’autre, pour pouvoir filtrer le trafic entre les deux. Le découpage en deux <code>/25</code> donne <code>198.51.100.0/25</code> (adresses <code>.1</code> à <code>.126</code>) et <code>198.51.100.128/25</code> (adresses <code>.129</code> à <code>.254</code>).</p>
-<pre class="code"><code class="langage-bash">ipcalc <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.0</span><span class="sy">/</span><span class="nb">25</span>          <span class="cm"># vérifier le calcul</span>
-sipcalc <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.0</span><span class="sy">/</span><span class="nb">24</span> -s <span class="nb">25</span>   <span class="cm"># découper automatiquement</span></code></pre>
-<p>Reste à placer les plages dynamiques. Si le serveur DHCP distribue <code>.100</code> à <code>.199</code> sur le <code>/24</code> d’origine, ce choix devient invalide après le découpage, parce que la plage chevauche la limite entre les deux sous-réseaux. Il faut deux plages, une par moitié : par exemple <code>.50</code> à <code>.120</code> d’un côté, <code>.180</code> à <code>.250</code> de l’autre, en laissant les adresses basses aux équipements fixes (passerelle, serveur DNS, imprimante).</p>
-<pre class="code"><code>198.51.100.0/25     postes de travail
-  .1                passerelle
-  .2 – .49          réservé, adresses fixes
-  .50 – .120        plage DHCP
-  .121 – .126       réservé
-
-198.51.100.128/25   équipements
-  .129              interface de la passerelle côté équipements
-  .130 – .179       adresses fixes (DNS en .153, imprimante en .160)
-  .180 – .250       plage DHCP</code></pre>
-<p>La vérification se fait aussi en ligne de commande : balayer la plage pour voir ce qui répond déjà, et comparer à la liste prévue.</p>
-<pre class="code"><code class="langage-bash">nmap -sn <span class="nb">198.51</span><span class="sy">.</span><span class="nb">100.0</span><span class="sy">/</span><span class="nb">24</span> -oG - <span class="sy">\</span>
-  <span class="sy">|</span> awk <span class="st">'/Up$/ {print $2}'</span> <span class="sy">|</span> sort -t<span class="sy">.</span> -k<span class="nb">4</span> -n <span class="sy">&gt;</span> presents<span class="sy">.</span>txt
-comm -<span class="nb">13</span> prevus<span class="sy">.</span>txt presents<span class="sy">.</span>txt      <span class="cm"># ce qui répond sans être prévu</span></code></pre>
-<p>On retrouve ici <code>comm -13</code>, présenté dans la section <em>Fichiers, archives et binaires</em>, appliqué cette fois à un audit réseau.</p>
 <h2 id="son-périphériques-et-bureau">7.4 Son, périphériques et bureau</h2>
 <p>On croit souvent ces trois domaines réservés aux interfaces graphiques.</p>
 <h3 id="le-son">Le son</h3>
@@ -493,7 +473,7 @@ dbus-send --session --print-reply <span class="sy">\</span>
 <p>Les lettres après le nom de la méthode (<code>ss</code>, <code>b</code>) sont la <strong>signature</strong> des arguments : <code>s</code> pour une chaîne, <code>b</code> pour un booléen, <code>i</code> pour un entier, <code>a</code> pour un tableau, <code>v</code> pour une variante. C’est un système de types, et c’est la seule partie de D-Bus qui demande un peu d’attention.</p>
 <p>Quatre clients pour le même bus : <code>busctl</code> vient de systemd, <code>gdbus</code> de GLib, <code>qdbus6</code> de Qt, <code>dbus-send</code> de l’implémentation de référence. Ils font la même chose avec des syntaxes différentes, puisque D-Bus est un protocole et non un programme.</p>
 <h3 id="ce-que-cela-permet">Ce que cela permet</h3>
-<p>L’intérêt pratique est qu’un script shell devient un client de plein droit des services du bureau. Quelques exemples qui marchent :</p>
+<p>L’intérêt pratique est qu’un script shell devient un client de plein droit des services du bureau. Quelques exemples qui fonctionnent :</p>
 <pre class="code"><code class="langage-bash"><span class="cm"># empêcher la mise en veille pendant une tâche longue</span>
 systemd-inhibit --what<span class="sy">=</span>idle<span class="sy">:</span>sleep make -j<span class="nb">8</span>
 
@@ -527,7 +507,7 @@ udisksctl mount -b /dev/sdb<span class="nb">1</span></code></pre>
 <p>Les conteneurs semblent éloignés des outils de texte. Ils reposent pourtant sur des mécanismes du noyau qu’on observe et qu’on manipule avec des fichiers et des commandes ordinaires.</p>
 <h3 id="ce-quest-un-conteneur">Ce qu’est un conteneur</h3>
 <p>Un conteneur est un ensemble de processus que le noyau a placés dans des vues séparées du système. Il n’y a pas de machine émulée, pas de second noyau, pas de matériel virtuel. Les processus du conteneur tournent sur le noyau de l’hôte, visibles dans son <code>ps</code>, ordonnancés par son ordonnanceur. Seulement, ils voient un autre système de fichiers racine, une autre liste de processus, un autre réseau.</p>
-<p>Deux mécanismes du noyau produisent cet effet, et ce sont les seuls.</p>
+<p>Deux mécanismes du noyau produisent l’essentiel de cet effet ; d’autres, comme les capacités et <code>seccomp</code>, restreignent en plus ce qu’un processus a le droit de faire.</p>
 <p>Les <strong>espaces de noms</strong> (<em>namespaces</em>) cloisonnent la vue :</p>
 <table>
 <thead>
@@ -580,138 +560,42 @@ lsns                                <span class="cm"># tous les espaces de noms 
 lsns -t net                         <span class="cm"># seulement les espaces réseau</span>
 systemd-cgls                        <span class="cm"># la hiérarchie des cgroups, en arbre</span>
 systemd-cgtop                       <span class="cm"># la consommation par cgroup, comme top</span></code></pre>
-<p>La conséquence, qui surprend souvent : on peut créer un conteneur à la main, sans aucun logiciel de conteneurisation.</p>
-<pre class="code"><code class="langage-bash">unshare --pid --fork --mount-proc bash     <span class="cm"># un espace de processus</span>
-unshare --net bash                          <span class="cm"># un espace réseau, sans interface</span>
-unshare --uts bash -c <span class="st">'hostname essai; hostname'</span>
-unshare --user --map-root-user bash         <span class="cm"># être root, sans l'être</span></code></pre>
-<p>Dans le shell ouvert par la première commande, <code>ps aux</code> ne montre que deux processus, et <code>bash</code> y porte le numéro 1. Il n’a fallu ni démon, ni image, ni registre : un appel système suffit.</p>
+<p>On peut donc créer un conteneur à la main, sans aucun logiciel de conteneurisation. Les trois premières commandes demandent les droits de root ; la dernière montre comment s’en passer.</p>
+<pre class="code"><code class="langage-bash">sudo unshare --pid --fork --mount-proc bash     <span class="cm"># un espace de processus</span>
+sudo unshare --net bash                          <span class="cm"># un espace réseau, sans interface</span>
+sudo unshare --uts bash -c <span class="st">'hostname essai; hostname'</span>
+unshare --user --map-root-user bash              <span class="cm"># être root, sans l'être</span></code></pre>
+<p>Dans le shell ouvert par la première commande, <code>ps aux</code> ne montre que deux processus, et <code>bash</code> y porte le numéro 1. Il n’a fallu ni démon, ni image, ni registre : un appel système et les droits nécessaires suffisent.</p>
 <blockquote>
-<p><strong>Note.</strong> <code>unshare</code> fait partie de <code>util-linux</code> et est présent partout. Les quotas d’espaces de noms se lisent dans <code>/proc/sys/user/</code> (<code>max_user_namespaces</code>, <code>max_pid_namespaces</code>, <code>max_net_namespaces</code> et leurs voisins), et ils sont larges par défaut sur les distributions récentes. Le <code>kernel.unprivileged_userns_clone</code> qu’on voit souvent cité est un ajout de Debian et d’Ubuntu ; il n’existe ni sur Fedora ni dans le noyau amont.</p>
+<p><strong>Note.</strong> <code>unshare</code> fait partie de <code>util-linux</code> et est présent partout. Les quotas d’espaces de noms se lisent dans <code>/proc/sys/user/</code> (<code>max_user_namespaces</code>, <code>max_pid_namespaces</code>, <code>max_net_namespaces</code> et leurs voisins), et ils sont larges par défaut sur les distributions récentes. Le réglage <code>kernel.unprivileged_userns_clone</code> qu’on voit souvent cité est un ajout de certaines distributions ; il n’existe pas dans le noyau amont.</p>
 <p>Depuis l’intérieur d’un conteneur, en revanche, seul <code>unshare --user</code> passe en général : <code>--pid</code>, <code>--net</code> et <code>--uts</code> sont refusés par la politique du conteneur englobant, avec <code>unshare: unshare failed: Operation not permitted</code>, et le quota du noyau n’y est pour rien.</p>
 </blockquote>
 <h3 id="podman-et-docker"><code>podman</code> et <code>docker</code></h3>
 <p>Les outils de conteneurisation ajoutent à ces deux mécanismes trois choses qui ne sont pas dans le noyau : un format d’image en couches, un registre pour les distribuer, et un langage pour les construire.</p>
-<p><code>docker</code> est le plus connu. <code>podman</code> fait la même chose avec deux différences importantes : il n’a <strong>pas de démon</strong> (chaque conteneur est un processus fils de la commande qui l’a lancé), et il fonctionne <strong>sans privilèges root</strong>, grâce aux espaces de noms d’utilisateurs. Sa ligne de commande est compatible avec celle de Docker, au point que <code>alias docker=podman</code> suffit en général.</p>
-<pre class="code"><code class="langage-bash">podman run -it --rm fedora<span class="sy">:</span>latest bash         <span class="cm"># un conteneur jetable</span>
-podman run -d --name web -p <span class="nb">8080</span><span class="sy">:</span><span class="nb">80</span> nginx      <span class="cm"># en arrière-plan, avec un port</span>
-podman run -v <span class="st">&quot;$PWD:/travail:Z&quot;</span> -w /travail fedora make  <span class="cm"># monter le répertoire courant</span>
+<p><code>docker</code> est le plus connu. <code>podman</code> fait la même chose sans démon (chaque conteneur est un processus fils de la commande qui l’a lancé) et sans privilèges root, grâce aux espaces de noms d’utilisateurs. Sa ligne de commande est compatible avec celle de Docker, au point que <code>alias docker=podman</code> suffit en général.</p>
+<pre class="code"><code class="langage-bash">podman run -it --rm debian<span class="sy">:</span>stable bash        <span class="cm"># un conteneur jetable</span>
+podman run -v <span class="st">&quot;$PWD:/travail:Z&quot;</span> -w /travail debian<span class="sy">:</span>stable make
 podman ps                                      <span class="cm"># les conteneurs en cours</span>
-podman ps -a                                   <span class="cm"># y compris ceux arrêtés</span>
-podman images                                  <span class="cm"># les images locales</span>
 podman <span class="kw">exec</span> -it web bash                       <span class="cm"># entrer dans un conteneur</span>
-podman logs -f web                             <span class="cm"># suivre sa sortie</span>
-podman inspect web                             <span class="cm"># tout savoir, en JSON</span>
-podman stop web <span class="sy">&amp;&amp;</span> podman rm web
-podman system prune -a                         <span class="cm"># nettoyer</span>
-podman generate systemd --new --name web       <span class="cm"># produire une unité systemd</span></code></pre>
-<p>L’option <code>:Z</code> du montage est propre aux systèmes à SELinux : elle réétiquette le répertoire pour que le conteneur y accède. C’est la première chose à essayer quand un montage échoue avec « permission denied » sur Fedora.</p>
-<p><code>podman inspect</code> produit du JSON, que <code>jq</code> sait lire :</p>
-<pre class="code"><code class="langage-bash">podman inspect web <span class="sy">|</span> jq -r <span class="st">'.[0].NetworkSettings.IPAddress'</span>
-podman ps --format json <span class="sy">|</span> jq -r <span class="st">'.[] | &quot;</span><span class="sp">\(</span><span class="st">.Names[0]) </span><span class="sp">\(</span><span class="st">.State)&quot;'</span>
-podman ps --format <span class="st">'{{.Names}} {{.Status}}'</span>     <span class="cm"># ou le format intégré</span></code></pre>
-<p>Les commandes récentes ont presque toutes une option <code>--format json</code> : la sortie lisible par un humain reste la sortie par défaut, et une sortie structurée est disponible pour les programmes, comme le décrit le chapitre <em>Fichiers et formats</em>.</p>
+podman inspect web <span class="sy">|</span> jq -r <span class="st">'.[0].State.Status'</span> <span class="cm"># tout savoir, en JSON</span></code></pre>
+<p>L’option <code>:Z</code> du montage sert aux systèmes à SELinux : elle réétiquette le répertoire pour que le conteneur y accède. Comme beaucoup de commandes récentes, <code>podman</code> produit du JSON sur demande (<code>inspect</code>, <code>ps --format json</code>), que <code>jq</code> sait lire.</p>
 <h3 id="construire-une-image">Construire une image</h3>
 <p>Le fichier de construction s’appelle <code>Containerfile</code>, ou <code>Dockerfile</code> : les deux noms sont reconnus. C’est une suite d’instructions, et chacune produit une couche du système de fichiers de l’image.</p>
-<pre class="code"><code class="langage-dockerfile">FROM fedora:43
-
-RUN dnf install -y gcc make git vim-enhanced \
-    &amp;&amp; dnf clean all
-
-COPY ./scripts/install-outils.sh /tmp/install-outils.sh
-RUN chmod +x /tmp/install-outils.sh \
-    &amp;&amp; /tmp/install-outils.sh \
-    &amp;&amp; rm -f /tmp/install-outils.sh
-
+<pre class="code"><code class="langage-dockerfile">FROM debian:stable
+RUN apt-get update &amp;&amp; apt-get install -y gcc make git vim \
+    &amp;&amp; rm -rf /var/lib/apt/lists/*
 WORKDIR /travail
-ENV LANG=fr_FR.UTF-8
 CMD [&quot;bash&quot;]</code></pre>
-<pre class="code"><code class="langage-bash">podman build -t mon-env<span class="sy">:</span><span class="nb">1</span> <span class="sy">.</span>
-podman build -t mon-env<span class="sy">:</span><span class="nb">1</span> -f Containerfile<span class="sy">.</span>dev <span class="sy">.</span>
-podman <span class="kw">history</span> mon-env<span class="sy">:</span><span class="nb">1</span>          <span class="cm"># les couches, avec leur taille</span></code></pre>
-<p>La construction d’une image a ses pièges.</p>
-<p><strong>Une couche est immuable.</strong> Un fichier supprimé par une instruction <code>RUN</code> ultérieure reste dans la couche où il a été créé : il continue d’occuper de la place dans l’image, et on peut encore l’en extraire. D’où l’enchaînement avec <code>&amp;&amp;</code> ci-dessus : la copie, l’exécution et la suppression doivent tenir dans <strong>la même instruction</strong> <code>RUN</code> pour que le fichier n’existe dans aucune couche finale. C’est aussi pourquoi un secret passé par <code>COPY</code> reste dans l’image pour toujours, même supprimé ensuite.</p>
-<p><strong>L’ordre détermine le cache.</strong> Chaque instruction est mise en cache, et la première qui change invalide toutes les suivantes. On place donc ce qui change rarement, comme l’installation des paquets, avant ce qui change souvent, comme la copie du code source.</p>
-<h3 id="les-environnements-de-développement-en-conteneur">Les environnements de développement en conteneur</h3>
-<p>Cet usage s’est beaucoup répandu ces dernières années, parce qu’il règle un problème concret : séparer les outils de développement de la machine qui les héberge.</p>
-<p>Un projet Python demande une version précise de l’interpréteur ; un autre en demande une incompatible. Un projet Rust a besoin d’une version de la chaîne de compilation ; un autre, d’une plus ancienne. À force de tout installer sur la même machine, on obtient un environnement que personne ne sait reproduire, et le classique « ça marche chez moi ».</p>
-<p>Un conteneur de développement contient la chaîne de compilation et les bibliothèques du projet, et rien d’autre. La machine hôte garde l’éditeur, le terminal et la configuration personnelle. La séparation est nette : <strong>la chaîne de construction est propre au projet, les outils d’édition restent locaux.</strong></p>
-<p>Les prérequis sont modestes : SSH suffit, et il est déjà installé partout. Le code peut être partagé par un montage du répertoire local, ou vivre entièrement dans le conteneur. Dans le premier cas, l’éditeur de l’hôte travaille sur les fichiers normalement ; dans le second, on y accède par SSHFS, ou on édite à distance avec les fonctions intégrées de l’éditeur, comme <code>netrw</code> et <code>:e scp://…</code> pour Vim.</p>
-<p>Il y a deux façons de le mettre en place.</p>
-<p><strong>Avec <code>devcontainer.json</code>.</strong> Microsoft a popularisé un fichier de description que l’éditeur lit pour construire ou rejoindre l’environnement. La spécification est publique, et documentée sur <code>containers.dev</code>. VS Code le gère par une extension ; d’autres éditeurs par un greffon. Le fichier décrit l’image, les montages, les ports, les variables d’environnement, et les extensions à charger dans l’éditeur. Derrière, l’éditeur appelle <code>docker</code> ou <code>podman</code> avec un <code>Containerfile</code>.</p>
-<pre class="code"><code class="langage-json"><span class="sy">{</span>
-  &quot;name&quot;: &quot;<span class="st">projet-rust</span>&quot;<span class="sy">,</span>
-  &quot;build&quot;: <span class="sy">{</span> &quot;dockerfile&quot;: &quot;<span class="st">Containerfile</span>&quot; <span class="sy">},</span>
-  &quot;workspaceFolder&quot;: &quot;<span class="st">/travail</span>&quot;<span class="sy">,</span>
-  &quot;mounts&quot;: <span class="sy">[</span>&quot;source=${localWorkspaceFolder},target=/travail,type=bind,Z&quot;<span class="sy">],</span>
-  &quot;forwardPorts&quot;: <span class="sy">[</span><span class="nb">8080</span><span class="sy">],</span>
-  &quot;postCreateCommand&quot;: &quot;<span class="st">cargo fetch</span>&quot;
-<span class="sy">}</span></code></pre>
-<p><strong>Sans <code>devcontainer.json</code>.</strong> Rien n’oblige à passer par ce fichier. Un <code>Containerfile</code> et une commande suffisent, et le résultat est plus transparent :</p>
-<pre class="code"><code class="langage-bash">podman build -t dev-rust <span class="sy">.</span>
-podman run -it --rm <span class="sy">\</span>
-    -v <span class="st">&quot;$PWD:/travail:Z&quot;</span> -w /travail <span class="sy">\</span>
-    -p <span class="nb">8080</span><span class="sy">:</span><span class="nb">8080</span> <span class="sy">\</span>
-    dev-rust bash</code></pre>
-<p>Dans un environnement entièrement textuel, cette forme est la plus simple : il n’y a rien à installer dans un éditeur, et la commande est lisible. Deux détails de confort sont à prévoir.</p>
-<p>Le premier est la configuration du terminal. Si le conteneur héberge le travail plutôt que de simplement le compiler, il faut y retrouver son <code>.bashrc</code>, son <code>.vimrc</code> et son <code>.tmux.conf</code>. Deux solutions : les inclure dans l’image à la construction, ou les monter depuis l’hôte, ce qui permet de les modifier sans reconstruire.</p>
-<pre class="code"><code class="langage-bash">podman run -it --rm <span class="sy">\</span>
-    -v <span class="st">&quot;$HOME/.vimrc:/root/.vimrc:ro,Z&quot;</span> <span class="sy">\</span>
-    -v <span class="st">&quot;$HOME/.tmux.conf:/root/.tmux.conf:ro,Z&quot;</span> <span class="sy">\</span>
-    -v <span class="st">&quot;$PWD:/travail:Z&quot;</span> -w /travail <span class="sy">\</span>
-    dev-rust bash</code></pre>
-<p>Le second est l’outillage d’édition. Le <code>devcontainer.json</code> sert entre autres à charger dans l’éditeur un serveur de langage, c’est-à-dire un programme qui fournit complétion, navigation et diagnostics selon le protocole LSP. En console, il faut l’installer dans le conteneur et le configurer dans son éditeur. Le site <code>langserver.org</code> recense les serveurs disponibles par langage, et il y en a pour tous les langages courants.</p>
-<p>Le reste est à l’avenant. Le débogueur se connecte par SSH à la cible, la compilation se fait dans le conteneur à la demande de l’hôte, le formatage peut être local ou distant selon ce qui est installé où. Chaque pièce est un programme séparé, reliée aux autres par un protocole texte ou par un socket.</p>
-<h3 id="les-autres-façons-disoler">Les autres façons d’isoler</h3>
-<p>Les conteneurs ne sont pas le seul outil d’isolation, et ils ne sont pas toujours le bon.</p>
-<table>
-<colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
-</colgroup>
-<thead>
-<tr class="header">
-<th>Outil</th>
-<th>Pour quoi</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>podman</code>, <code>docker</code></td>
-<td>applications et environnements complets, images distribuables</td>
-</tr>
-<tr class="even">
-<td><code>systemd-nspawn</code></td>
-<td>un système complet dans un répertoire, sans image</td>
-</tr>
-<tr class="odd">
-<td><code>bwrap</code> (bubblewrap)</td>
-<td>isoler un seul programme, finement ; la base de Flatpak</td>
-</tr>
-<tr class="even">
-<td><code>firejail</code></td>
-<td>isoler une application de bureau, par profils</td>
-</tr>
-<tr class="odd">
-<td><code>chroot</code></td>
-<td>l’ancêtre : changer la racine, sans autre isolation</td>
-</tr>
-<tr class="even">
-<td><code>flatpak</code></td>
-<td>distribuer une application de bureau avec son isolation</td>
-</tr>
-<tr class="odd">
-<td><code>toolbox</code>, <code>distrobox</code></td>
-<td>un conteneur intégré à l’hôte, pour le développement</td>
-</tr>
-<tr class="even">
-<td>machine virtuelle (<code>qemu</code>)</td>
-<td>quand il faut un autre noyau, ou une isolation forte</td>
-</tr>
-</tbody>
-</table>
-<p>Pour l’usage quotidien, <code>distrobox</code> crée un conteneur dont le répertoire personnel est celui de l’hôte et dont les applications graphiques s’affichent normalement. On y installe une autre distribution, par exemple une Debian stable sur une Fedora, et on l’utilise comme un shell de plus.</p>
-<p>Il faut enfin distinguer un conteneur d’une machine virtuelle. Un conteneur partage le noyau de l’hôte : il est léger, il démarre en quelques millisecondes, et son isolation dépend de la correction du noyau. Une machine virtuelle émule le matériel : elle est lourde, elle démarre en quelques secondes, et son isolation est beaucoup plus forte. Pour isoler un environnement de développement, le conteneur suffit. Pour exécuter du code dont on se méfie, la machine virtuelle est le bon outil.</p>
+<p>Une couche est immuable : un fichier supprimé par une instruction <code>RUN</code> ultérieure reste dans la couche où il a été créé, et on peut encore l’en extraire. C’est pourquoi l’installation et le nettoyage tiennent dans la même instruction, et pourquoi un secret copié dans une image y reste, même supprimé ensuite.</p>
+<h3 id="un-environnement-de-développement-en-conteneur">Un environnement de développement en conteneur</h3>
+<p>Cet usage s’est beaucoup répandu, parce qu’il sépare les outils d’un projet de la machine qui les héberge. Un projet demande une version précise d’un interpréteur ou d’un compilateur, un autre une version incompatible ; à force de tout installer sur la même machine, on obtient un environnement que personne ne sait reproduire.</p>
+<p>Le conteneur contient la chaîne de compilation et les bibliothèques du projet, et rien d’autre. La machine hôte garde l’éditeur, le terminal et la configuration personnelle. Un <code>Containerfile</code> et une commande suffisent :</p>
+<pre class="code"><code class="langage-bash">podman build -t dev-projet <span class="sy">.</span>
+podman run -it --rm -v <span class="st">&quot;$PWD:/travail:Z&quot;</span> -w /travail dev-projet bash</code></pre>
+<p>Le code reste dans le répertoire de l’hôte, que l’éditeur ouvre normalement, et la compilation se fait dans le conteneur. Certains éditeurs savent lire un fichier de description, <code>devcontainer.json</code>, qui automatise ces deux commandes ; il n’apporte rien qu’une ligne de shell ne sache faire.</p>
+<h3 id="conteneur-ou-machine-virtuelle">Conteneur ou machine virtuelle</h3>
+<p>D’autres outils isolent plus ou moins finement : <code>chroot</code>, l’ancêtre, qui ne change que la racine ; <code>bwrap</code>, sur lequel repose Flatpak, pour un seul programme ; <code>distrobox</code>, pour utiliser une autre distribution comme un shell de plus, avec le répertoire personnel de l’hôte.</p>
+<p>Reste à distinguer un conteneur d’une machine virtuelle. Un conteneur partage le noyau de l’hôte : il est léger, il démarre en quelques millisecondes, et son isolation dépend de la correction du noyau. Une machine virtuelle émule le matériel : elle est plus lourde, et son isolation est beaucoup plus forte. Pour isoler un environnement de développement, le conteneur suffit. Pour exécuter du code dont on se méfie, la machine virtuelle est le bon outil.</p>
 <h2 id="ce-que-les-outils-nous-apprennent">7.7 Ce que les outils nous apprennent</h2>
 <p>Les outils de cette partie, du traitement du texte au pilotage du système, ont plusieurs points communs.</p>
 <p>Le premier tient à l’interface minimale. Un flux d’octets ne porte ni type, ni schéma, ni nom de champ. C’est un défaut, décrit dans la section <em>Texte ou objets typés : bash et PowerShell</em>, mais c’est aussi ce qui permet à deux commandes écrites à vingt ans d’écart de se brancher l’une derrière l’autre sans que leurs auteurs se soient concertés.</p>
@@ -720,13 +604,13 @@ podman run -it --rm <span class="sy">\</span>
 <p>Enfin, les mécanismes sont souvent plus petits qu’on ne le croit. Un conteneur repose sur deux fonctionnalités du noyau, observables dans <code>/proc</code> et déclenchables par <code>unshare</code>. La gestion de paquets, c’est une base de données locale et un format de requête. La configuration de KDE, ce sont des fichiers <code>.ini</code>. Sous chaque interface, on trouve un mécanisme plus simple, qui se pilote lui aussi.</p>
 <h3 id="la-conséquence-pratique">La conséquence pratique</h3>
 <p>Quand on se demande si une chose est automatisable sous Linux, la réponse est presque toujours oui, et le chemin pour la trouver est toujours le même : identifier le service ou le fichier qui porte l’état, trouver le client en ligne de commande qui lui parle, lui demander une sortie structurée, et laisser les filtres des chapitres précédents faire le reste.</p>
-<p>C’est ce que faisaient le pipeline d’exemple de la section <em>Le texte comme interface commune</em> et le <code>comm -13</code> de l’audit réseau de la section <em>Réseau</em>. Le même <code>awk</code> qui calcule un salaire moyen compte les codes de réponse HTTP, et le même <code>sort</code> trie des noms de paquets par taille : ces outils ne dépendent d’aucun domaine, seulement de la forme de leur entrée.</p>
+<p>C’est ce que faisait le pipeline d’exemple de la section <em>Le texte comme interface commune</em>, et ce que font <code>curl -w</code> et <code>awk</code> dans la section <em>Réseau</em>. Le même <code>awk</code> qui calcule un salaire moyen compte les codes de réponse HTTP, et le même <code>sort</code> trie des noms de paquets par taille : ces outils ne dépendent d’aucun domaine, seulement de la forme de leur entrée.</p>
 <h2 id="pour-aller-plus-loin">Pour aller plus loin</h2>
 <p><strong>Les outils de texte.</strong> <em>The AWK Programming Language</em>, d’Aho, Weinberger et Kernighan, deuxième édition en 2023 : soixante pages pour tout <code>awk</code>, par ses auteurs : un modèle de livre technique court. <em>sed &amp; awk</em> de Dougherty et Robbins, chez O’Reilly, pour le détail de <code>sed</code>. <em>Mastering Regular Expressions</em> de Jeffrey Friedl pour les expressions régulières, y compris les moteurs et leurs performances. Les manuels GNU de <code>grep</code>, <code>sed</code> et <code>gawk</code> sont complets et bien écrits : <code>info gawk</code> en particulier.</p>
 <p><strong>La ligne de commande en général.</strong> <em>The Linux Command Line</em> de William Shotts, libre et régulièrement mis à jour, est la meilleure introduction d’ensemble. <em>Classic Shell Scripting</em> de Robbins et Beebe pour l’écriture de scripts portables. <em>The Art of Unix Programming</em> d’Eric Raymond pour la philosophie, à lire avec un peu de recul critique.</p>
 <p><strong>Les formats structurés.</strong> Le manuel de <code>jq</code> (<code>jqlang.github.io/jq</code>), celui de Miller (<code>miller.readthedocs.io</code>), et le livre de Nushell (<code>nushell.sh/book</code>) pour l’approche par tables typées.</p>
 <p><strong>Le système.</strong> La documentation de <code>systemd</code> sur <code>freedesktop.org/software/systemd</code>, la spécification D-Bus sur <code>dbus.freedesktop.org/doc/dbus-specification.html</code>, et le tutoriel D-Bus sur la même adresse. <code>man 7 namespaces</code> et <code>man 7 cgroups</code> pour les mécanismes d’isolation, qui sont parmi les pages de manuel les mieux écrites du système.</p>
-<p><strong>Les conteneurs.</strong> La documentation de Podman (<code>docs.podman.io/en/stable/Commands.html</code>), celle de Docker (<code>docs.docker.com/reference/cli/docker/</code>) qui éclaire parfois les subtilités des commandes de Podman, la spécification des conteneurs de développement sur <code>containers.dev</code>, et <code>langserver.org</code> pour choisir un serveur de langage.</p>
+<p><strong>Les conteneurs.</strong> La documentation de Podman (<code>docs.podman.io/en/stable/Commands.html</code>), celle de Docker (<code>docs.docker.com/reference/cli/docker/</code>) qui éclaire parfois les subtilités des commandes de Podman, et la spécification des conteneurs de développement sur <code>containers.dev</code>.</p>
 <p><strong>La gestion de versions.</strong> <em>Pro Git</em> de Scott Chacon, libre sur <code>git-scm.com/book/fr</code>, en français.</p>
 
 <nav class="livre-nav"><a class="prec" href="chapitre-06-fichiers-formats.html">← Chapitre 6 — Fichiers et formats</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="partie-3.html">Partie III — Le terminal →</a></nav>
