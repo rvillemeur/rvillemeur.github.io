@@ -37,7 +37,7 @@ permalink:           pretty
 issues_repo: rvillemeur/rvillemeur.github.io
 
 # Address shown under each post as "Réagir par courriel" (leave empty to hide)
-comments_email:
+comments_email: computercook@tuta.io
 # GoatCounter site code (the "xxx" in xxx.goatcounter.com); empty = no statistics
 goatcounter:
 
