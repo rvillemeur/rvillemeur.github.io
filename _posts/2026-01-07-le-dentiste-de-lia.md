@@ -2,7 +2,7 @@
 layout: post
 title: êtes vous un dentiste de l'IA ?
 permalink: blog/dentisteIA
-date: '2025-11-13 21:15:55 -0500'
+date: '2026-01-07 21:15:55 -0500'
 categories: [IA, Cybersécurité]
 tags: [cyber, risques, IA]
 comments_id: 20
