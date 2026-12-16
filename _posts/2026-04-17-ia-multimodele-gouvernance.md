@@ -3,7 +3,8 @@ layout: post
 title: L'IA à plusieurs têtes — multiplicité des modèles et défis de gouvernance
 permalink: blog/ia-multimodele-gouvernance
 date: '2026-04-17 00:00:00 -0500'
-categories: cyber risques IA gouvernance
+categories: [IA, Cybersécurité]
+tags: [cyber, risques, IA, gouvernance]
 comments_id: 11
 draft: false
 ---

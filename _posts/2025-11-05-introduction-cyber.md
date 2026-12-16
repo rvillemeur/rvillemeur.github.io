@@ -2,8 +2,9 @@
 layout: post
 title: Introduction à la cyber
 permalink: blog/introcyber
-date: '2025-11-04 21:15:55 -0500'
-categories: cyber introduction maison
+date: '2025-11-05 12:00:00 -0500'
+categories: [Cybersécurité]
+tags: [cyber, introduction, maison]
 comments_id: 5
 draft: false
 ---

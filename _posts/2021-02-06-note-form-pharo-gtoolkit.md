@@ -3,7 +3,8 @@ layout: post
 title: How form are managed
 permalink: blog/form
 date: '2021-02-06 21:15:55 -0500'
-categories: pharo gtoolkit gui morphic form
+categories: [Pharo]
+tags: [pharo, gtoolkit, gui, morphic, form]
 comments_id: 3
 draft: false
 lang: en
