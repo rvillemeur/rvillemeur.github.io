@@ -103,7 +103,7 @@ grep -rl <span class="st">'ancienne_fonction'</span> src<span class="sy">/</span
 <p>D’abord, <strong>toutes les commandes travaillent sur le même espace de travail.</strong> <code>sed 's/a/b/; s/b/c/'</code> transforme <code>a</code> en <code>c</code>, parce que la deuxième substitution voit le résultat de la première. C’est voulu, mais on s’y laisse prendre quand on écrit deux substitutions à la suite sans y penser.</p>
 <p>Ensuite, <strong><code>sed</code> ne voit qu’une ligne à la fois</strong>, sauf si on utilise <code>N</code>, <code>n</code>, <code>H</code>, <code>G</code> ou <code>x</code>, décrits plus loin.</p>
 <p>Il existe un second tampon, l’<strong>espace de réserve</strong> (<em>hold space</em>), jamais affiché, qui est conservé d’une ligne à l’autre. C’est la seule mémoire de <code>sed</code>.</p>
-<figure class="figure"><img src="figures/cycle-sed.svg" alt="Le cycle de `sed` : espace de travail et espace de réserve" style="width:810px"><figcaption>Le cycle de `sed` : espace de travail et espace de réserve</figcaption></figure>
+<figure class="figure"><img src="figures/cycle-sed.svg" alt="Le cycle de `sed` : espace de travail et espace de réserve" style="width:812px"><figcaption>Le cycle de `sed` : espace de travail et espace de réserve</figcaption></figure>
 <h3 id="la-substitution">La substitution</h3>
 <p>La commande <code>s</code> représente l’essentiel de l’usage de <code>sed</code>.</p>
 <pre class="code"><code class="langage-bash">sed <span class="st">'s/ancien/nouveau/'</span> fichier       <span class="cm"># première occurrence de chaque ligne</span>
@@ -292,13 +292,13 @@ sed -i <span class="st">'s/a/b/g'</span> <span class="sy">*.</span>conf         
 <pre class="code"><code>$ printf '1\n2\n3\n4\n' | sed -n 'N;s/\n/ /p'
 1 2
 3 4</code></pre>
-<p>Ensuite, un exemple classique : inverser l’ordre des lignes d’un fichier, comme le fait <code>tac</code>, avec l’espace de réserve pour seule mémoire :</p>
+<p>Ensuite, un exemple classique, qui inverse l’ordre des lignes d’un fichier comme le fait <code>tac</code>, avec l’espace de réserve pour seule mémoire :</p>
 <pre class="code"><code>$ printf '1\n2\n3\n' | sed -n '1!G;h;$p'
 3
 2
 1</code></pre>
 <p>Le programme se lit ainsi : sauf à la première ligne (<code>1!</code>), ajouter l’espace de réserve à l’espace de travail (<code>G</code>) ; copier le tout dans l’espace de réserve (<code>h</code>) ; à la dernière ligne seulement (<code>$</code>), afficher (<code>p</code>). Le fichier est accumulé à l’envers, puis affiché en une fois.</p>
-<p>Plus utile en pratique : recoller les lignes de continuation d’un fichier de configuration, avec une boucle et une étiquette :</p>
+<p>Plus utile en pratique, une boucle et une étiquette recollent les lignes de continuation d’un fichier de configuration :</p>
 <pre class="code"><code>$ printf 'a\\\nb\nc\n' | sed -e ':a' -e '/\\$/N; s/\\\n//; ta'
 ab
 c</code></pre>
@@ -314,7 +314,7 @@ sed -E <span class="st">'s/^(([^,]*,){2})[^,]*/</span><span class="sp">\1</span>
 awk -F<span class="st">','</span> <span class="st">'BEGIN{OFS=&quot;,&quot;} {$3=&quot;NOUVEAU&quot;; print}'</span> fichier<span class="sy">.</span>csv</code></pre>
 <p>La différence tient en une phrase : <code>sed</code> voit du <strong>texte</strong>, <code>awk</code> voit des <strong>enregistrements découpés en champs</strong>. Dès que la position d’une donnée compte, <code>awk</code> l’exprime directement, alors que <code>sed</code> doit la reconstruire avec des groupes de capture.</p>
 <h2 id="traiter-des-champs-awk">5.3 Traiter des champs : <code>awk</code></h2>
-<p><code>awk</code> n’est pas seulement un filtre : c’est un <strong>langage de programmation complet</strong>, spécialisé dans un type de données, les enregistrements découpés en champs. Alfred Aho, Peter Weinberger et Brian Kernighan l’ont écrit en 1977, et son nom vient de leurs initiales. Une refonte en 1985 lui a apporté les fonctions définies par l’utilisateur, les expressions régulières dynamiques et <code>getline</code>, que ce chapitre présente plus loin. La dernière évolution notable date de 2023 : la prise en charge d’UTF-8 et du CSV, dans <code>gawk</code> comme dans l’awk de Kernighan.</p>
+<p><code>awk</code> n’est pas seulement un filtre : c’est un <strong>langage de programmation complet</strong>, spécialisé dans un type de données, les enregistrements découpés en champs. Alfred Aho, Peter Weinberger et Brian Kernighan l’ont écrit en 1977, et son nom vient de leurs initiales. Une refonte en 1985 lui a apporté les fonctions définies par l’utilisateur, les expressions régulières dynamiques et <code>getline</code>, que ce chapitre présente plus loin. La dernière évolution notable date de 2023 : l’awk de Kernighan prend en charge UTF-8, que <code>gawk</code> gérait déjà, et lit le CSV avec l’option <code>--csv</code>, adoptée aussi par <code>gawk</code>.</p>
 <p>Il répond au problème soulevé dans la section <em>Le tube ne transporte que des octets</em> : un flux de texte n’a pas de structure déclarée. <code>awk</code> lui en donne une, à peu de frais, et permet aussitôt de calculer dessus.</p>
 <h3 id="le-modèle">Le modèle</h3>
 <p>Pour <code>awk</code>, l’entrée est une suite d’enregistrements. Par défaut, un enregistrement est une ligne. Le séparateur est la variable <code>RS</code>, qu’on peut changer.</p>
@@ -611,7 +611,7 @@ Dan 18300</code></pre>
     <span class="kw">for</span> <span class="sy">(</span>i <span class="sy">=</span> <span class="nb">2</span><span class="sy">;</span> i <span class="sy">&lt;=</span> n<span class="sy">;</span> i<span class="sy">++)</span> r <span class="sy">=</span> r sep tab<span class="sy">[</span>i<span class="sy">]</span>
     <span class="kw">return</span> r
 <span class="sy">}</span></code></pre>
-<p>Les espaces avant <code>i, r</code> n’ont aucun effet ; ils signalent au lecteur que ces deux paramètres servent de variables locales. C’est une convention, pas une règle du langage.</p>
+<p>Les espaces avant <code>i, r</code> n’ont aucun effet ; elles signalent au lecteur que ces deux paramètres servent de variables locales. C’est une convention, pas une règle du langage.</p>
 <h3 id="les-structures-de-contrôle">Les structures de contrôle</h3>
 <pre class="code"><code class="langage-awk"><span class="kw">if</span> <span class="sy">(</span>condition<span class="sy">)</span> <span class="sy">{</span> … <span class="sy">}</span> <span class="kw">else</span> <span class="sy">{</span> … <span class="sy">}</span>
 <span class="kw">for</span> <span class="sy">(</span>i <span class="sy">=</span> <span class="nb">1</span><span class="sy">;</span> i <span class="sy">&lt;=</span> NF<span class="sy">;</span> i<span class="sy">++)</span> <span class="sy">{</span> … <span class="sy">}</span>
@@ -703,7 +703,7 @@ awk -F<span class="st">';'</span> <span class="st">'NR==FNR {lib[$1]=$2; next} {
 </tr>
 <tr class="even">
 <td><code>onetrue awk</code>, <code>bwk</code></td>
-<td>l’awk original de Kernighan, maintenu, support UTF-8 depuis 2023</td>
+<td>l’awk original de Kernighan, toujours maintenu</td>
 </tr>
 </tbody>
 </table>
@@ -716,7 +716,7 @@ awk -F<span class="st">';'</span> <span class="st">'NR==FNR {lib[$1]=$2; next} {
 <li>il faut lire un format comme JSON, XML ou YAML, qui demande un analyseur et non un simple découpage. Le CSV avec guillemets fait exception depuis que <code>gawk --csv</code> sait le lire.</li>
 </ul>
 <p>Dans ces cas, Python ou Perl sont plus lisibles et plus faciles à maintenir. Mais le seuil est plus haut qu’on ne le croit : bien des scripts Python d’une centaine de lignes pourraient s’écrire en dix lignes d’<code>awk</code>.</p>
-<p><code>grep</code>, <code>sed</code> et <code>awk</code> datent tous trois des années soixante-dix, et ils évoluent encore : <code>sed -E</code> est entré dans POSIX en 2024, <code>awk</code> lit le CSV et l’UTF-8 depuis 2023, et <code>ripgrep</code> a repris l’idée de <code>grep</code> pour les arborescences de code. Le chapitre suivant quitte les lignes de texte pour les fichiers eux-mêmes, et pour les formats qui demandent un vrai analyseur.</p>
+<p><code>grep</code>, <code>sed</code> et <code>awk</code> datent tous trois des années soixante-dix, et ils évoluent encore : <code>sed -E</code> est entré dans POSIX en 2024, <code>awk</code> a appris à lire le CSV, et <code>ripgrep</code> a repris l’idée de <code>grep</code> pour les arborescences de code. Le chapitre suivant quitte les lignes de texte pour les fichiers eux-mêmes, et pour les formats qui demandent un vrai analyseur.</p>
 
 <nav class="livre-nav"><a class="prec" href="chapitre-04-texte-interface.html">← Chapitre 4 — Le texte, les filtres et les motifs</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="chapitre-06-fichiers-formats.html">Chapitre 6 — Fichiers et formats →</a></nav>
 </div>{% endraw %}

@@ -187,14 +187,14 @@ mlr --icsv stats1 -a mean<span class="sy">,</span>max -f salaire -g ville employ
 mlr --icsv join -j id -f clients<span class="sy">.</span>csv commandes<span class="sy">.</span>csv</code></pre>
 <p>Les champs sont désignés par leur <strong>nom</strong>, les guillemets du CSV sont gérés correctement, et la jointure ne demande pas de tri. On ne dépend plus de la position d’une colonne.</p>
 <p>D’autres outils suivent le même modèle : <code>yq</code> pour YAML, avec la syntaxe de <code>jq</code>, <code>xmlstarlet</code> pour XML, <code>xsv</code> et <code>csvkit</code> pour les gros CSV, <code>dasel</code> pour plusieurs formats à la fois.</p>
-<p>Nushell va plus loin : c’est un shell dont le pipeline transporte des tables typées : l’approche de PowerShell, appliquée à Unix.</p>
+<p>Nushell va plus loin : c’est un shell dont le pipeline transporte des tables typées, soit l’approche de PowerShell appliquée à Unix.</p>
 <pre class="code"><code class="langage-nu">ls | where size &gt; 1mb | sort-by modified | first 5
 open donnees.csv | group-by ville | transpose ville lignes
 sys | get host.name</code></pre>
 <p>Il lit du JSON, du CSV, du TOML, du YAML et du SQLite sous forme de tables, et sait appeler les commandes externes en convertissant leur texte. C’est la tentative la plus aboutie dans cette direction.</p>
 <p>En pratique, on garde le texte pour relier les étages, et on utilise un vrai analyseur dès que le format en a un : du JSON se lit avec <code>jq</code> plutôt qu’avec <code>grep</code>, du CSV à guillemets avec <code>mlr</code> plutôt qu’avec <code>cut</code>, du XML avec <code>xmlstarlet</code> plutôt qu’avec <code>sed</code>. Le texte sert de langue commune entre les étages, sans être forcément le format de travail à l’intérieur de chacun.</p>
 <blockquote>
-<p><strong>Note.</strong> <code>mlr --icsv join …</code> produit du DKVP, et non du CSV : <code>--icsv</code> ne fixe que le format d’entrée. Pour obtenir du CSV en sortie, il faut <code>--c2c</code> ou <code>--ocsv</code>.</p>
+<p><strong>Note.</strong> La commande <code>mlr --icsv join</code> ci-dessus produit du DKVP, et non du CSV : <code>--icsv</code> ne fixe que le format d’entrée. Pour obtenir du CSV en sortie, il faut <code>--c2c</code> ou <code>--ocsv</code>.</p>
 </blockquote>
 <p>Ces outils récents n’ont rien remplacé : <code>jq</code> et Miller lisent l’entrée standard, écrivent sur la sortie standard, et prennent place dans un pipeline à côté de <code>sort</code> et d’<code>awk</code>. Le chapitre suivant montre que cette même ligne de commande suffit pour piloter le reste du système.</p>
 
