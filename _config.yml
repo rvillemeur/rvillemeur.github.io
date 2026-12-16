@@ -91,3 +91,10 @@ exclude:
   - frontmatter.json
   - rvillemeur.github.io.code-workspace
   - assets/README.md
+
+# Google Search Console verification file: publish as-is, keep out of the sitemap
+defaults:
+  - scope:
+      path: "googlee48f13f18169316e.html"
+    values:
+      sitemap: false
