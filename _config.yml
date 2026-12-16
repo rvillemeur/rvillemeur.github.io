@@ -39,7 +39,7 @@ issues_repo: rvillemeur/rvillemeur.github.io
 # Address shown under each post as "Réagir par courriel" (leave empty to hide)
 comments_email: computercook@tuta.io
 # GoatCounter site code (the "xxx" in xxx.goatcounter.com); empty = no statistics
-goatcounter:
+goatcounter: computercook
 
 # Themes shown on the Thèmes page, in this order. Each post lists one or
 # more of them in `categories:`; finer keywords go in `tags:`.
