@@ -575,3 +575,23 @@ a.pagination-item:hover {
 @media (max-width: 30em) {
   .about-portrait { float: none; display: block; margin: 0 auto 1rem; max-width: 70%; }
 }
+
+/* Visible top menu (replaces the hidden sidebar) */
+.site-nav {
+  margin-top: .75rem;
+  font-family: "PT Sans", Helvetica, Arial, sans-serif;
+}
+.site-nav a {
+  display: inline-block;
+  margin-right: 1.25rem;
+  padding: .15rem 0;
+  color: #505050;
+  border-bottom: 2px solid transparent;
+}
+.site-nav a:hover,
+.site-nav a:focus { text-decoration: none; border-bottom-color: #ccc; }
+.site-nav a.active { color: #6a9fb5; border-bottom-color: #6a9fb5; }
+@media (max-width: 48em) {
+  .site-nav { text-align: center; }
+  .site-nav a { margin: 0 .5rem; }
+}
