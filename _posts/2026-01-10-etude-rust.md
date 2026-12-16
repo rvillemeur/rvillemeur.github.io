@@ -6,6 +6,7 @@ date: '2026-01-10 21:15:55 -0500'
 categories: [Programmation]
 tags: [cyber, programmation, langage, rust]
 comments_id: 12
+description: "Mes notes sur ce que Rust apporte par rapport au C : propriété (ownership), durée de vie, traits, enum, modules et gestion des erreurs."
 draft: false
 ---
 
