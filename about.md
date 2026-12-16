@@ -44,18 +44,8 @@ de ce blog en parlent, en particulier de sa pile graphique.
 
 ## Conférences
 
-J'ai commencé à donner des conférences sur la cybersécurité, pour partager
-ce que le métier m'apprend avec un public plus large que celui des
-spécialistes.
-
-- **Arnaques en ligne : les nouvelles formes de fraude**, conférence publique
-  à la bibliothèque de Sainte-Julie, 13 novembre 2026. Arnaques
-  sentimentales, faux investissements, arnaque aux grands-parents, faux
-  conseiller bancaire : comment l'IA a changé la fraude, et les réflexes
-  simples pour s'en protéger.
-  [Diapositives (PDF)]({{ '/assets/conferences/2026-11-13-arnaques-en-ligne.pdf' | relative_url }})
-- Prochaine conférence prévue en avril 2027, sur l'intelligence
-  artificielle. Le thème précis reste à venir.
+Je donne aussi des conférences sur la cybersécurité. La liste et les
+diapositives sont sur la page [Conférences]({{ '/conferences/' | relative_url }}).
 
 ## Me joindre
 

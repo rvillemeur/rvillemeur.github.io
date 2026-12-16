@@ -3,7 +3,8 @@ layout: post
 title: Comment expliquer les fondamentaux en programmation
 permalink: blog/fondamentauxprogrammation
 date: '2026-01-07 21:15:55 -0500'
-categories: programmation langage 
+categories: [Programmation]
+tags: [programmation, langage]
 comments_id: 8
 draft: false
 ---
