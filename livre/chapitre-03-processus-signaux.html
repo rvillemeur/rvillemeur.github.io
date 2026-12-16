@@ -127,7 +127,7 @@ grep -q motif fichier <span class="sy">||</span> echo <span class="st">&quot;abs
 <p><code>test</code> et <code>[</code> sont des <strong>commandes</strong> (internes à bash, mais calquées sur les programmes <code>/bin/test</code> et <code>/bin/[</code>). <code>[[ ]]</code> est une <strong>construction syntaxique</strong> propre à bash, reprise de <code>ksh</code>, et elle apporte plusieurs améliorations qui en font le meilleur choix dans un script bash.</p>
 <p>Comme <code>[[</code> est traité par l’analyseur syntaxique, il échappe au découpage en mots : les chaînes vides et celles qui contiennent des espaces y sont traitées correctement sans guillemets. Avec <code>[</code>, il faut écrire <code>if [ -f "$fichier" ]</code> ; avec <code>[[</code>, <code>if [[ -f $fichier ]]</code> suffit.</p>
 <p>Pour la même raison, <code>[[</code> accepte <code>&amp;&amp;</code> et <code>||</code> pour combiner des tests, et <code>&lt;</code> et <code>&gt;</code> pour comparer des chaînes. <code>[</code> ne le peut pas : c’est une commande ordinaire, et le shell intercepte <code>&amp;&amp;</code>, <code>||</code>, <code>&lt;</code> et <code>&gt;</code> avant de lui transmettre ses arguments.</p>
-<p>Il dispose de l’opérateur <code>=~</code> pour les expressions régulières. Là où <code>[</code> imposait <code>if [ "$reponse" = y -o "$reponse" = yes ]</code>, on écrit :</p>
+<p><code>[[</code> dispose enfin de l’opérateur <code>=~</code> pour les expressions régulières. Là où <code>[</code> imposait <code>if [ "$reponse" = y -o "$reponse" = yes ]</code>, on écrit :</p>
 <pre class="code"><code class="langage-bash"><span class="kw">if</span> <span class="sy">[[</span> <span class="va">$reponse</span> <span class="sy">=~</span> <span class="sy">^</span>y<span class="sy">(</span>es<span class="sy">)?</span>$ <span class="sy">]];</span> <span class="kw">then</span> … <span class="kw">fi</span></code></pre>
 <p>Les groupes capturés sont en outre disponibles dans <code>BASH_REMATCH</code> : <code>${BASH_REMATCH[1]}</code> vaudrait <code>es</code> si l’utilisateur avait tapé <code>yes</code> en entier.</p>
 <p><code>[[</code> accepte aussi les motifs du <em>globbing</em>, par exemple pour reconnaître plusieurs façons de taper « oui » :</p>
@@ -645,7 +645,7 @@ commande_suspecte
 <li><label><input type="checkbox" />testé avec <code>LANG=C</code> si le script manipule du texte non ASCII</label></li>
 </ul>
 <h2 id="les-limites-de-bash">3.5 Les limites de bash</h2>
-<p>Comme le rappelle <em>Le shell et la session</em>, bash est un langage d’<strong>ordonnancement de commandes</strong>, et non un langage généraliste comme Java ou Python. C’est ainsi qu’il faut évaluer ses forces et ses faiblesses : on ne lui demande pas de calculer, mais de faire travailler d’autres programmes.</p>
+<p>Comme le rappelle le chapitre <em>Le shell et la session</em>, bash est un langage d’<strong>ordonnancement de commandes</strong>, et non un langage généraliste comme Java ou Python. C’est ainsi qu’il faut évaluer ses forces et ses faiblesses : on ne lui demande pas de calculer, mais de faire travailler d’autres programmes.</p>
 <h3 id="ce-que-bash-fait-mieux">Ce que bash fait mieux</h3>
 <p>Bash sert d’abord à assembler des programmes spécialisés. Un enchaînement comme :</p>
 <pre class="code"><code class="langage-bash">grep ERREUR journal <span class="sy">|</span> cut -d<span class="st">' '</span> -f<span class="nb">4</span> <span class="sy">|</span> sort <span class="sy">|</span> uniq -c <span class="sy">|</span> sort -rn</code></pre>
@@ -724,12 +724,12 @@ commande_suspecte
 <ul>
 <li>Le manuel GNU Bash : <a href="https://www.gnu.org/software/bash/manual/" class="uri">https://www.gnu.org/software/bash/manual/</a></li>
 <li>La page de manuel : <code>man bash</code>, et <code>help</code> pour les commandes internes</li>
-<li>POSIX, <em>Shell Command Language</em> : <a href="https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html" class="uri">https://pubs.opengroup.org/onlinepubs/9699919799/utilities/V3_chap02.html</a></li>
+<li>POSIX, <em>Shell Command Language</em> : <a href="https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html" class="uri">https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html</a></li>
 </ul>
 <p><strong>Guides de qualité</strong></p>
 <ul>
 <li>Greg’s Wiki, et en particulier <em>BashGuide</em>, <em>BashFAQ</em> et <em>BashPitfalls</em> : <a href="https://mywiki.wooledge.org/" class="uri">https://mywiki.wooledge.org/</a>, la meilleure source sur les pièges du shell</li>
-<li><em>Advanced Bash-Scripting Guide</em> : <a href="https://tldp.org/LDP/abs/html/" class="uri">https://tldp.org/LDP/abs/html/</a>, exhaustif, mais à lire avec prudence : certains exemples sont datés</li>
+<li><em>Advanced Bash-Scripting Guide</em> : <a href="https://tldp.org/LDP/abs/html/" class="uri">https://tldp.org/LDP/abs/html/</a>, exhaustif, mais à lire avec prudence, car certains exemples sont datés</li>
 <li><code>shellcheck</code> : <a href="https://www.shellcheck.net/" class="uri">https://www.shellcheck.net/</a></li>
 </ul>
 <p><strong>Livres</strong></p>

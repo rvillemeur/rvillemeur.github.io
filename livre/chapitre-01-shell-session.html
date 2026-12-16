@@ -24,7 +24,7 @@ permalink: /livre/chapitre-01-shell-session.html
 <h3 id="les-commandes-internes">Les commandes internes</h3>
 <p>Un shell fournit un petit ensemble de <strong>commandes internes</strong> (<em>builtins</em>) qui implémentent des fonctionnalités impossibles ou peu pratiques à obtenir avec des utilitaires séparés. <code>cd</code> est l’exemple classique : un programme externe ne peut pas changer le répertoire courant de son parent, donc <code>cd</code> <em>doit</em> être interne. Même raisonnement pour <code>export</code>, <code>read</code>, <code>exec</code>, <code>set</code> ou <code>trap</code>.</p>
 <h3 id="bash-dans-la-famille-des-shells">Bash dans la famille des shells</h3>
-<p><code>sh</code> désignait à l’origine le shell de Stephen Bourne (1977). Bash (<em>Bourne Again SHell</em>) en est la réécriture GNU, compatible et considérablement étendue. La famille s’est ramifiée :</p>
+<p><code>sh</code> a d’abord été le shell de Ken Thompson (1971) ; depuis Unix V7 (1979), le nom désigne celui de Stephen Bourne (1977). Bash (<em>Bourne Again SHell</em>) en est la réécriture GNU, compatible et considérablement étendue. La famille s’est ramifiée :</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -102,6 +102,30 @@ bash -c <span class="st">'echo &quot;[$nom]&quot;'</span>        <span class="cm
 <blockquote>
 <p><strong>Note.</strong> Par convention, les noms tout en majuscules sont réservés à l’environnement (<code>PATH</code>, <code>HOME</code>) et aux variables spéciales de bash (<code>PIPESTATUS</code>, <code>IFS</code>). Une variable interne dont le nom contient au moins une minuscule ne risque pas d’écraser l’une d’elles par accident.</p>
 </blockquote>
+<h3 id="la-recherche-des-commandes-dans-path">La recherche des commandes dans <code>PATH</code></h3>
+<p><code>PATH</code> est une liste ordonnée de répertoires. Quand nous tapons <code>ls</code>, bash parcourt cette liste de gauche à droite et exécute le premier <code>ls</code> exécutable qu’il trouve.</p>
+<pre class="code"><code class="langage-bash"><span class="invite">$ </span>echo <span class="st">&quot;$PATH&quot;</span>
+<span class="sortie">/home/moi/.local/bin:/usr/local/bin:/usr/bin:/bin</span>
+<span class="sortie"></span>
+<span class="invite">$ </span><span class="kw">type</span> ls
+<span class="sortie">ls is aliased to `ls --color=auto'</span>
+<span class="invite">$ </span><span class="kw">type</span> -a ls          <span class="cm"># toutes les résolutions, dans l'ordre</span>
+<span class="sortie">ls is aliased to `ls --color=auto'</span>
+<span class="sortie">ls is /usr/bin/ls</span>
+<span class="sortie"></span>
+<span class="invite">$ </span><span class="kw">command</span> -v python3
+<span class="sortie">/usr/bin/python3</span></code></pre>
+<p>Les pièges classiques :</p>
+<pre class="code"><code class="langage-bash"><span class="cm"># 1. Ajouter en préservant l'existant, jamais PATH=&quot;/mon/bin&quot; seul</span>
+<span class="kw">export</span> <span class="va">PATH</span><span class="sy">=</span><span class="st">&quot;$HOME/.local/bin:$PATH&quot;</span>
+
+<span class="cm"># 2. Un composant vide équivaut au répertoire courant : faille de sécurité</span>
+<span class="kw">export</span> <span class="va">PATH</span><span class="sy">=</span><span class="st">&quot;$PATH:&quot;</span>       <span class="cm"># à ne pas faire ; idem pour &quot;.&quot; dans PATH</span>
+
+<span class="cm"># 3. bash mémorise les chemins trouvés dans une table de hachage</span>
+<span class="kw">hash</span>              <span class="cm"># affiche la table</span>
+<span class="kw">hash</span> -r           <span class="cm"># la vide, après avoir déplacé ou installé un exécutable</span></code></pre>
+<p>Le troisième point explique un comportement déroutant : on installe une nouvelle version d’un outil dans un répertoire placé plus tôt dans <code>PATH</code>, et bash continue d’exécuter l’ancienne. Il n’a pas refait la recherche : il a gardé l’ancien chemin en mémoire. <code>hash -r</code> vide cette mémoire.</p>
 <h3 id="les-variables-préparées-par-bash">Les variables préparées par bash</h3>
 <table>
 <colgroup>
@@ -169,30 +193,6 @@ bash -c <span class="st">'echo &quot;[$nom]&quot;'</span>        <span class="cm
 </tr>
 </tbody>
 </table>
-<h3 id="la-recherche-des-commandes-dans-path">La recherche des commandes dans <code>PATH</code></h3>
-<p><code>PATH</code> est une liste ordonnée de répertoires. Quand nous tapons <code>ls</code>, bash parcourt cette liste de gauche à droite et exécute le premier <code>ls</code> exécutable qu’il trouve.</p>
-<pre class="code"><code class="langage-bash"><span class="invite">$ </span>echo <span class="st">&quot;$PATH&quot;</span>
-<span class="sortie">/home/moi/.local/bin:/usr/local/bin:/usr/bin:/bin</span>
-<span class="sortie"></span>
-<span class="invite">$ </span><span class="kw">type</span> ls
-<span class="sortie">ls is aliased to `ls --color=auto'</span>
-<span class="invite">$ </span><span class="kw">type</span> -a ls          <span class="cm"># toutes les résolutions, dans l'ordre</span>
-<span class="sortie">ls is aliased to `ls --color=auto'</span>
-<span class="sortie">ls is /usr/bin/ls</span>
-<span class="sortie"></span>
-<span class="invite">$ </span><span class="kw">command</span> -v python3
-<span class="sortie">/usr/bin/python3</span></code></pre>
-<p>Les pièges classiques :</p>
-<pre class="code"><code class="langage-bash"><span class="cm"># 1. Ajouter en préservant l'existant, jamais PATH=&quot;/mon/bin&quot; seul</span>
-<span class="kw">export</span> <span class="va">PATH</span><span class="sy">=</span><span class="st">&quot;$HOME/.local/bin:$PATH&quot;</span>
-
-<span class="cm"># 2. Un composant vide équivaut au répertoire courant : faille de sécurité</span>
-<span class="kw">export</span> <span class="va">PATH</span><span class="sy">=</span><span class="st">&quot;$PATH:&quot;</span>       <span class="cm"># à ne pas faire ; idem pour &quot;.&quot; dans PATH</span>
-
-<span class="cm"># 3. bash mémorise les chemins trouvés dans une table de hachage</span>
-<span class="kw">hash</span>              <span class="cm"># affiche la table</span>
-<span class="kw">hash</span> -r           <span class="cm"># la vide, après avoir déplacé ou installé un exécutable</span></code></pre>
-<p>Le troisième point explique un comportement déroutant : on installe une nouvelle version d’un outil dans un répertoire placé plus tôt dans <code>PATH</code>, et bash continue d’exécuter l’ancienne. Il n’a pas refait la recherche : il a gardé l’ancien chemin en mémoire. <code>hash -r</code> vide cette mémoire.</p>
 <h3 id="le-répertoire-courant">Le répertoire courant</h3>
 <p>Le répertoire courant est un attribut du <strong>processus</strong>, pas une variable. C’est pourquoi <code>cd</code> est une commande interne.</p>
 <pre class="code"><code class="langage-bash">cd /etc           <span class="cm"># chemin absolu</span>
@@ -547,7 +547,7 @@ sudo <span class="sy">!!</span>              <span class="cm"># idiome : relance
 <pre class="code"><code class="langage-bash"><span class="cm"># Une fonction qui enrichit ls sans s'appeler elle-même</span>
 <span class="fn">ls()</span> { <span class="kw">command</span> ls --color<span class="sy">=</span>auto --group-directories-first <span class="st">&quot;$@&quot;</span><span class="sy">;</span> }</code></pre>
 <h3 id="fork-puis-exec"><code>fork()</code> puis <code>exec()</code></h3>
-<p>Pour exécuter un programme externe, bash procède en deux temps, qui sont deux appels système :</p>
+<p>Pour exécuter un programme externe, bash procède en trois temps, chacun porté par un appel système :</p>
 <ol type="1">
 <li><strong><code>fork()</code></strong> duplique le processus bash. L’enfant est une copie : mêmes descripteurs de fichiers ouverts, même environnement, même répertoire courant.</li>
 <li>L’enfant applique les redirections demandées, puis <strong><code>execve()</code></strong> remplace son propre code par celui du programme. Le processus garde son PID et ses descripteurs, mais ce n’est plus bash.</li>
@@ -638,13 +638,13 @@ pwd                  <span class="cm"># → /tmp  (attention !)</span></code></p
 <li><strong>expansion des noms de fichiers</strong> (<em>globbing</em>) : <code>*</code>, <code>?</code>, <code>[…]</code></li>
 </ol>
 <p>puis la <strong>suppression des guillemets</strong> (<em>quote removal</em>).</p>
-<p>Les étapes 3, 4 et 5 se font en une seule passe, de gauche à droite. Les étapes <strong>7 et 8 causent la plupart des bugs de shell</strong>, et les guillemets doubles les désactivent toutes les deux. La règle « mettez vos variables entre guillemets » vient directement de cet ordre : <code>"$fichier"</code> reste un seul mot, même si le nom contient une espace ou un <code>*</code>.</p>
+<p>Les expansions 3, 4 et 5 se font en une seule passe, de gauche à droite. Les expansions <strong>7 et 8 causent la plupart des bugs de shell</strong>, et les guillemets doubles les désactivent toutes les deux. La règle « mettez vos variables entre guillemets » vient directement de cet ordre : <code>"$fichier"</code> reste un seul mot, même si le nom contient une espace ou un <code>*</code>.</p>
 <p>Cet ordre a des conséquences pratiques :</p>
 <pre class="code"><code class="langage-bash"><span class="cm"># Le résultat d'une expansion n'est pas re-développé comme du code</span>
 <span class="va">cmd</span><span class="sy">=</span><span class="st">'ls -l'</span>
 <span class="va">$cmd</span>                 <span class="cm"># fonctionne : découpage en mots → ls, -l</span>
 <span class="va">motif</span><span class="sy">=</span><span class="st">'*.txt'</span>
-echo <span class="va">$motif</span>          <span class="cm"># développe le glob (étape 8 vient après l'étape 3)</span>
+echo <span class="va">$motif</span>          <span class="cm"># développe le glob (expansion 8 après la 3)</span>
 echo <span class="st">&quot;$motif&quot;</span>        <span class="cm"># → *.txt littéral</span>
 
 <span class="cm"># Mais une expansion ne produit jamais un opérateur</span>

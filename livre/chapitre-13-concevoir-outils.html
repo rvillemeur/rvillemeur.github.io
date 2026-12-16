@@ -7,7 +7,7 @@ permalink: /livre/chapitre-13-concevoir-outils.html
 <div class="livre tex2jax_ignore" lang="fr">
 <nav class="livre-nav"><a class="prec" href="chapitre-12-texte-aujourdhui.html">← Chapitre 12 — L'environnement texte aujourd'hui</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="conclusion.html">Conclusion →</a></nav>
 <h1 class="titre-livre page-title">Chapitre 13 — Concevoir de nouvelles commandes</h1>
-<p><code>jq</code> date de 2012, <code>ripgrep</code> de 2016, DuckDB de 2019. Pour adopter ces commandes, il n’a fallu modifier ni le shell ni les commandes déjà installées : on les a simplement ajoutées aux pipelines existants. Si elles s’y insèrent si facilement, c’est qu’elles respectent quelques conventions, rassemblées ici pour qui écrit une nouvelle commande, qu’il s’agisse d’un programme compilé ou d’un script de vingt lignes.</p>
+<p><code>jq</code>, <code>ripgrep</code> et DuckDB sont arrivés après 2010. Pour adopter ces commandes, il n’a fallu modifier ni le shell ni les commandes déjà installées : on les a simplement ajoutées aux pipelines existants. Si elles s’y insèrent si facilement, c’est qu’elles respectent quelques conventions, rassemblées ici pour qui écrit une nouvelle commande, qu’il s’agisse d’un programme compilé ou d’un script de vingt lignes.</p>
 <p>Aucune de ces conventions n’est nouvelle : la plupart figurent dans les recommandations de syntaxe de POSIX et dans les <em>GNU Coding Standards</em>. Elles comptent davantage depuis que des agents logiciels lancent ces commandes, car ce qui convient à un script convient aussi à un agent.</p>
 <h2 id="lire-lentrée-standard-écrire-sur-la-sortie-standard">13.1 Lire l’entrée standard, écrire sur la sortie standard</h2>
 <p>Une commande qui lit des données doit accepter des noms de fichiers en argument, et lire l’entrée standard quand elle n’en reçoit pas, ou quand elle reçoit <code>-</code>. C’est l’une des conventions décrites dans la section <em>Les conventions d’un filtre</em>, et c’est elle qui permet de placer la commande au milieu d’un pipeline. En bash, une ligne suffit :</p>
@@ -56,7 +56,7 @@ ls /usr <span class="sy">|</span> cat    <span class="cm"># un nom par ligne</sp
 <span class="kw">done</span>
 <span class="kw">exit</span> <span class="st">&quot;$code&quot;</span></code></pre>
 <p>Dans un terminal, « présent » s’affiche en vert et « absent » en rouge gras. <code>existe /etc/passwd /nulle/part | cat -v</code> montre deux lignes sans aucun code, que <code>cut -f2</code> ou <code>grep absent</code> traitent sans surprise. La couleur ne porte ici aucune information que le texte ne donne pas déjà : la sortie reste lisible sur un terminal sans couleur, ou pour qui distingue mal le rouge du vert.</p>
-<p>Les commandes plus complètes laissent l’utilisateur décider avec une option <code>--color</code> à trois valeurs : <code>auto</code> (la règle ci-dessus, par défaut), <code>never</code> et <code>always</code>. <code>always</code> sert quand le tube aboutit à un programme qui sait afficher les couleurs :</p>
+<p>Les commandes plus complètes laissent l’utilisateur décider avec une option <code>--color</code> à trois valeurs, <code>auto</code> (la règle ci-dessus, par défaut), <code>never</code> et <code>always</code>. <code>always</code> sert quand le tube aboutit à un programme qui sait afficher les couleurs :</p>
 <pre class="code"><code class="langage-bash">git log --color<span class="sy">=</span>always <span class="sy">|</span> less -R
 grep --color<span class="sy">=</span>always motif <span class="sy">*.</span>c <span class="sy">|</span> less -R</code></pre>
 <h3 id="une-option-pour-les-programmes">Une option pour les programmes</h3>
@@ -217,9 +217,9 @@ git clean -n     <span class="cm"># les fichiers qui seraient supprimés</span><
 <h2 id="pour-aller-plus-loin">Pour aller plus loin</h2>
 <p><strong>Les recommandations de syntaxe de POSIX.</strong> <em>Utility Syntax Guidelines</em>, dans le volume <em>Base Definitions</em> de POSIX.1, chapitre <em>Utility Conventions</em> : options courtes, <code>--</code> pour finir les options, <code>-</code> pour l’entrée standard.</p>
 <p><strong>Les <em>GNU Coding Standards</em>.</strong> La section <em>Program Behavior for All Programs</em>, en particulier <em>Standards for Command Line Interfaces</em>, <code>--help</code> et <code>--version</code>, et le format des messages d’erreur.</p>
-<p><strong>Les <em>Command Line Interface Guidelines</em>.</strong> Sur <code>clig.dev</code> : un guide récent, écrit par des auteurs de commandes, qui reprend ces conventions et y ajoute ce qu’ont appris les commandes des années 2010.</p>
+<p><strong>Les <em>Command Line Interface Guidelines</em>.</strong> Sur <a href="https://clig.dev" class="uri">https://clig.dev</a> : un guide récent, écrit par des auteurs de commandes, qui reprend ces conventions et y ajoute ce qu’ont appris les commandes des années 2010.</p>
 <p><strong>La page <code>git-status(1)</code>.</strong> Pour la promesse de stabilité du format <code>--porcelain</code> et la raison d’être de sa version 2.</p>
-<p><strong><code>no-color.org</code>.</strong> La convention <code>NO_COLOR</code> et la liste des outils qui la respectent.</p>
+<p><strong><a href="https://no-color.org" class="uri">https://no-color.org</a>.</strong> La convention <code>NO_COLOR</code> et la liste des outils qui la respectent.</p>
 <p><strong>Eric S. Raymond, <em>The Art of Unix Programming</em> (2003).</strong> Les règles de silence, de réparation et de composition, avec des exemples tirés d’outils réels.</p>
 
 <nav class="livre-nav"><a class="prec" href="chapitre-12-texte-aujourdhui.html">← Chapitre 12 — L'environnement texte aujourd'hui</a><a class="sommaire" href="./">Sommaire</a><a class="suiv" href="conclusion.html">Conclusion →</a></nav>

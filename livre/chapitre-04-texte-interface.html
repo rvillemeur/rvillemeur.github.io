@@ -23,7 +23,7 @@ permalink: /livre/chapitre-04-texte-interface.html
 <li>il écrit ses diagnostics sur <strong>stderr</strong>, pour ne pas polluer le résultat ;</li>
 <li>il rend un <strong>code de retour</strong> : 0 si tout va bien, autre chose sinon.</li>
 </ol>
-<p>On peut le vérifier : un filtre se comporte de la même façon qu’on lui passe un fichier en argument ou qu’il lise un tube :</p>
+<p>Un filtre se comporte de la même façon qu’on lui passe un fichier en argument ou qu’il lise un tube, comme on peut le vérifier :</p>
 <pre class="code"><code class="langage-bash">wc -l fichier<span class="sy">.</span>txt          <span class="cm"># argument</span>
 wc -l <span class="sy">&lt;</span> fichier<span class="sy">.</span>txt        <span class="cm"># redirection</span>
 cat fichier<span class="sy">.</span>txt <span class="sy">|</span> wc -l    <span class="cm"># tube</span></code></pre>
@@ -295,7 +295,7 @@ $ printf '9\n10\n100\n' | sort -n
 9
 10
 100</code></pre>
-<p><code>-V</code> comprend les numéros de version : c’est le seul outil standard qui sache que <code>v1.10</code> est postérieur à <code>v1.9</code> :</p>
+<p><code>-V</code> comprend les numéros de version. C’est le seul outil standard qui sache que <code>v1.10</code> est postérieur à <code>v1.9</code> :</p>
 <pre class="code"><code>$ printf 'v1.10\nv1.9\nv1.2\n' | sort -V
 v1.2
 v1.9
@@ -529,7 +529,7 @@ grep -E <span class="st">'^(erreur|alerte)'</span> journal<span class="sy">.</sp
 </tbody>
 </table>
 <blockquote>
-<p><strong>Note.</strong> <code>[a-z]</code> n’est pas <code>[[:lower:]]</code>. La plage <code>a-z</code> désigne un intervalle dans l’ordre de tri de la locale courante, et cet ordre décide seul de son contenu. Mesuré avec GNU grep 3.12 : en <code>fr_FR.UTF-8</code>, <code>[a-z]</code> retient <code>é</code>, <code>è</code>, <code>ç</code> et <code>ü</code>, que l’ordre de tri français classe avec leur lettre de base, mais ni <code>A</code> ni <code>É</code> ; en <code>C.utf8</code>, elle se réduit aux vingt-six lettres sans accent alors que <code>[[:lower:]]</code> y garde les accentuées ; en locale <code>C</code>, les deux formes valent les vingt-six lettres. Autrement dit <code>[a-z]</code> ne désigne pas le même ensemble sur deux machines. Pour un texte français, <code>[[:alpha:]]</code> est la seule forme correcte :</p>
+<p><strong>Note.</strong> <code>[a-z]</code> n’est pas <code>[[:lower:]]</code>. La plage <code>a-z</code> désigne un intervalle dans l’ordre de tri de la locale courante, et cet ordre décide seul de son contenu. Avec GNU grep, en <code>fr_FR.UTF-8</code>, <code>[a-z]</code> retient <code>é</code>, <code>è</code>, <code>ç</code> et <code>ü</code>, que l’ordre de tri français classe avec leur lettre de base, mais ni <code>A</code> ni <code>É</code> ; en <code>C.utf8</code>, elle se réduit aux vingt-six lettres sans accent alors que <code>[[:lower:]]</code> y garde les accentuées ; en locale <code>C</code>, les deux formes valent les vingt-six lettres. Autrement dit <code>[a-z]</code> ne désigne pas le même ensemble sur deux machines. Pour un texte français, <code>[[:alpha:]]</code> est la seule forme correcte :</p>
 <pre><code>$ echo &quot;Été 2026&quot; | grep -o &#39;[[:alpha:]]*&#39; | head -1
 Été</code></pre>
 <p>Le résultat ci-dessus a été obtenu en locale <code>C.UTF-8</code>, où les classes POSIX sont déjà conscientes de l’Unicode. En <code>fr_FR.UTF-8</code>, le résultat est le même, <code>Été</code>. C’est en locale <code>C</code> tout court que la ligne se casse : elle affiche <code>t</code>, parce que <code>É</code> n’y est pas une lettre, que la première correspondance est donc vide, et que <code>grep -o</code> saute les correspondances vides jusqu’à trouver la suivante. La locale ne décide pas seulement de l’affichage : elle détermine aussi ce qui compte comme une lettre.</p>
