@@ -59,10 +59,19 @@
 <hr>
 
 <div class="github-comments">
+{% if page.lang == "en" %}
 	<h2>Comments</h2>
 	<ul id="gh-comments-list"></ul>
 	<p id="no-comments-found">No comments found for this article.</p>
 	<p id="leave-a-comment">Join the discussion for this article on <a
-			href="https://github.com/rvillemeur/rvillemeur.github.io/issues/{{ page.comments_id }}">this ticket</a>.
+			href="https://github.com/{{ site.issues_repo }}/issues/{{ page.comments_id }}">this ticket</a>.
 		Comments appear on this page instantly.</p>
+{% else %}
+	<h2>Commentaires</h2>
+	<ul id="gh-comments-list"></ul>
+	<p id="no-comments-found">Pas encore de commentaire sur ce billet.</p>
+	<p id="leave-a-comment">Pour réagir, commentez <a
+			href="https://github.com/{{ site.issues_repo }}/issues/{{ page.comments_id }}">ce ticket GitHub</a>.
+		Les commentaires apparaissent aussitôt sur cette page.</p>
+{% endif %}
 </div>
