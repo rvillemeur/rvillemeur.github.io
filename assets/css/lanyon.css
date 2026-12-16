@@ -556,3 +556,10 @@ a.pagination-item:hover {
 .layout-reverse.sidebar-overlay #sidebar-checkbox:checked ~ .sidebar {
   box-shadow: -.25rem 0 .5rem rgba(0,0,0,.1);
 }
+
+/* Home page: list of posts */
+.post-list { list-style: none; padding-left: 0; }
+.post-list li { margin-bottom: 2rem; }
+.post-list .post-title { margin-bottom: .25rem; }
+.post-list .post-date { margin-bottom: .5rem; }
+.post-list p { margin-bottom: 0; }

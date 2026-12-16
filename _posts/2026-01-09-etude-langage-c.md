@@ -6,6 +6,7 @@ date: '2026-01-09 21:15:55 -0500'
 categories: [Programmation]
 tags: [cyber, programmation, langage, c, assembleur]
 comments_id: 9
+description: "Pourquoi on a appelé le C un assembleur de haut niveau : des instructions de base du processeur à la chaîne de compilation, comment le C a dépassé les limites de l'assembleur."
 draft: false
 ---
 

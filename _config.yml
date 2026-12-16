@@ -33,7 +33,6 @@ url: "https://rvillemeur.github.io" # the base hostname & protocol for your site
 # twitter_username: jekyllrb
 github_username:  rvillemeur
 author: renaud de villemeur
-paginate:            2
 permalink:           pretty
 issues_repo: rvillemeur/rvillemeur.github.io
 
@@ -54,7 +53,6 @@ feed:
 plugins:
   - jekyll-feed
   - jekyll-seo-tag
-  - jekyll-paginate
   - jekyll-sitemap
 
 jekyll_compose:

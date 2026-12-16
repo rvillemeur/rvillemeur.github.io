@@ -8,6 +8,8 @@ tags: [pharo, gtoolkit, gui, morphic, form]
 comments_id: 3
 draft: false
 lang: en
+description: "How Pharo stores bitmap images in a Form, and how color depth sets the number of colors and of pixels stored per word."
+mathjax: true
 ---
 
 ## Note on Form and diplay color

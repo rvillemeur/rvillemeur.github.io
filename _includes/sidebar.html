@@ -9,7 +9,7 @@
   </div>
 
   <nav class="sidebar-nav">
-    <a class="sidebar-nav-item{% if paginator.page %} active{% endif %}" href="{{ '/' | absolute_url }}">Accueil</a>
+    <a class="sidebar-nav-item{% if page.url == '/' %} active{% endif %}" href="{{ '/' | absolute_url }}">Accueil</a>
 
     {% comment %}
       The code below dynamically generates a sidebar nav of pages with
