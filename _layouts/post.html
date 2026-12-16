@@ -9,6 +9,12 @@ layout: default
   {% if page.comments_id %}
     {% include comments.html issue_id=page.comments_id %}
   {% endif %}
+  {% if site.comments_email %}
+  <p class="email-reply">
+    {% if page.lang == "en" %}No GitHub account? <a href="mailto:{{ site.comments_email }}?subject={{ 'Re: ' | append: page.title | uri_escape }}">Reply by email</a>.
+    {% else %}Pas de compte GitHub ? <a href="mailto:{{ site.comments_email }}?subject={{ 'Re : ' | append: page.title | uri_escape }}">Réagir par courriel</a>.{% endif %}
+  </p>
+  {% endif %}
 </div>
 
 
