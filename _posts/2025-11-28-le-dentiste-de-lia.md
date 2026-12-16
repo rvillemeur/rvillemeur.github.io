@@ -5,7 +5,7 @@ permalink: blog/dentisteIA
 date: '2025-11-13 21:15:55 -0500'
 categories: cyber risques IA
 comments_id: 20
-draft: true
+draft: false
 ---
 
 L'IA se retrouve partout.
