@@ -4,6 +4,8 @@ title: À propos
 permalink: /about/
 ---
 
+<img class="about-portrait" src="{{ '/assets/images/computer-cook.svg' | relative_url }}" alt="Dessin au crayon d'un cuisinier en toque qui tient une souris et un clavier dans ses bras, titré Computer Cook" width="220">
+
 Directeur cybersécurité (CISM) à Montréal, j'ai passé plus de 20 ans entre
 le code, les risques et la gouvernance. Je n'écris plus de code pour vivre,
 mais je n'ai jamais cessé de vouloir comprendre comment les choses marchent.

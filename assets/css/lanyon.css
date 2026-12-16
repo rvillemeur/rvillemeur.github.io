@@ -563,3 +563,15 @@ a.pagination-item:hover {
 .post-list .post-title { margin-bottom: .25rem; }
 .post-list .post-date { margin-bottom: .5rem; }
 .post-list p { margin-bottom: 0; }
+
+/* About page: Computer Cook drawing */
+.about-portrait {
+  float: right;
+  width: 220px;
+  max-width: 40%;
+  height: auto;
+  margin: 0 0 1rem 1.5rem;
+}
+@media (max-width: 30em) {
+  .about-portrait { float: none; display: block; margin: 0 auto 1rem; max-width: 70%; }
+}
