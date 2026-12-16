@@ -90,8 +90,13 @@ exclude:
   - rvillemeur.github.io.code-workspace
   - assets/README.md
 
-# Google Search Console verification file: publish as-is, keep out of the sitemap
 defaults:
+  # Default preview image (LinkedIn, etc.) for every page; a post can set its own `image:`
+  - scope:
+      path: ""
+    values:
+      image: /assets/images/og-image.png
+  # Google Search Console verification file: publish as-is, keep out of the sitemap
   - scope:
       path: "googlee48f13f18169316e.html"
     values:
