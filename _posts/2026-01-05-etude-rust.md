@@ -4,7 +4,7 @@ title: Étude de haut niveau sur le langage de programmation Rust
 permalink: blog/rustlanguage
 date: '2026-01-10 21:15:55 -0500'
 categories: cyber programmation langage rust
-comments_id: 10
+comments_id: 12
 draft: true
 ---
 
