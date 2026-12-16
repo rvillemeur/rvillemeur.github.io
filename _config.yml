@@ -21,9 +21,9 @@
 title: computer cook blog
 # email: computercook@tuta.io
 description: >- # this means to ignore newlines until "lang:"
-    Blog de Renaud de Villemeur, directeur cybersécurité à Montréal.
-    Cybersécurité, IA, programmation et outils Linux, vus par un praticien
-    qui aime regarder sous le capot.
+    Blog de Renaud de Villemeur, aka Computer Cook. Cybersécurité, IA,
+    programmation et outils Linux, vus par un praticien qui aime regarder
+    sous le capot.
 lang: fr
 locale: fr_FR
 baseurl: "" # the subpath of your site, e.g. /blog
