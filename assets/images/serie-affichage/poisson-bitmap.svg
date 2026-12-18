@@ -1,0 +1,992 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 739 615" font-family="Helvetica, Arial, sans-serif">
+<rect width="100%" height="100%" fill="#fff"/>
+<text x="83" y="38" text-anchor="end" font-size="13" font-weight="bold">adresse</text>
+<text x="199" y="38" text-anchor="middle" font-size="13" fill="#555">octet 1</text>
+<text x="407" y="38" text-anchor="middle" font-size="13" fill="#555">octet 2</text>
+<text x="615" y="38" text-anchor="middle" font-size="13" fill="#555">octet 3</text>
+<text x="83" y="68.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">0000</text>
+<rect x="95" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="147" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="173" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="199" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="225" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="277" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="303" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="329" y="50" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="355" y="50" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="50" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="433" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="459" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="485" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="511" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="537" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="563" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="589" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="615" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="641" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="667" y="50" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="50" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="68.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="94.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">0003</text>
+<rect x="95" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="147" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="173" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="199" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="225" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="277" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="303" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="329" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="355" y="76" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="76" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="76" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="459" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="485" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="511" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="537" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="563" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="589" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="615" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="641" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="667" y="76" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="76" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="94.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="120.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">0006</text>
+<rect x="95" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="147" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="173" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="199" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="225" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="277" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="303" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="329" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="355" y="102" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="102" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="102" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="102" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="485" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="511" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="537" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="563" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="589" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="615" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="641" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="667" y="102" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="102" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="120.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="146.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">0009</text>
+<rect x="95" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="147" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="173" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="199" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="225" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="277" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="303" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="329" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="355" y="128" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="128" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="128" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="128" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="128" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="485" y="128" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="511" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="537" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="563" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="589" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="615" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="641" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="667" y="128" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="128" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="146.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="172.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">000C</text>
+<rect x="95" y="154" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="154" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="147" y="154" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="173" y="154" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="199" y="154" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="225" y="154" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="154" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="277" y="154" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="303" y="154" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="329" y="154" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="355" y="154" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="154" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="154" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="154" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="154" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="485" y="154" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="511" y="154" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="537" y="154" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="563" y="154" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="589" y="154" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="615" y="154" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="641" y="154" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="667" y="154" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="154" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="172.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="198.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">000F</text>
+<rect x="95" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="121" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="147" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="173" y="180" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="199" y="180" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="225" y="180" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="180" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="277" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="303" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="329" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="355" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="485" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="511" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="537" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="563" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="589" y="180" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="615" y="180" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="641" y="180" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="667" y="180" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="180" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="198.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="224.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">0012</text>
+<rect x="95" y="206" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="147" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="173" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="199" y="206" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="225" y="206" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="277" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="303" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="329" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="355" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="485" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="511" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="537" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="563" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="589" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="615" y="206" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="641" y="206" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="667" y="206" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="206" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="224.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="250.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">0015</text>
+<rect x="95" y="232" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="147" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="173" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="199" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="225" y="232" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="277" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="303" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="329" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="355" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="485" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="511" y="232" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="537" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="563" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="589" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="615" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="641" y="232" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="667" y="232" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="232" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="250.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="276.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">0018</text>
+<rect x="95" y="258" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="258" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="147" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="173" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="199" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="225" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="251" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="277" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="303" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="329" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="355" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="485" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="511" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="537" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="563" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="589" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="615" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="641" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="667" y="258" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="693" y="258" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="276.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="302.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">001B</text>
+<rect x="95" y="284" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="284" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="147" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="173" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="199" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="225" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="251" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="277" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="303" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="329" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="355" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="485" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="511" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="537" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="563" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="589" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="615" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="641" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="667" y="284" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="693" y="284" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="302.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="328.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">001E</text>
+<rect x="95" y="310" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="310" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="147" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="173" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="199" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="225" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="251" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="277" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="303" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="329" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="355" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="485" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="511" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="537" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="563" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="589" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="615" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="641" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="667" y="310" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="693" y="310" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="328.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="354.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">0021</text>
+<rect x="95" y="336" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="336" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="147" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="173" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="199" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="225" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="251" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="277" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="303" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="329" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="355" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="485" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="511" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="537" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="563" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="589" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="615" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="641" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="667" y="336" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="693" y="336" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="354.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="380.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">0024</text>
+<rect x="95" y="362" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="147" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="173" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="199" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="225" y="362" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="277" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="303" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="329" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="355" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="485" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="511" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="537" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="563" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="589" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="615" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="641" y="362" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="667" y="362" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="362" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="380.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="406.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">0027</text>
+<rect x="95" y="388" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="147" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="173" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="199" y="388" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="225" y="388" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="388" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="277" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="303" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="329" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="355" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="485" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="511" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="537" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="563" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="589" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="615" y="388" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="641" y="388" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="667" y="388" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="388" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="406.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="432.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">002A</text>
+<rect x="95" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="121" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="147" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="173" y="414" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="199" y="414" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="225" y="414" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="414" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="277" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="303" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="329" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="355" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="485" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="511" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="537" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="563" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="589" y="414" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="615" y="414" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="641" y="414" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="667" y="414" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="414" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="432.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="458.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">002D</text>
+<rect x="95" y="440" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="440" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="147" y="440" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="173" y="440" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="199" y="440" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="225" y="440" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="440" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="277" y="440" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="303" y="440" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="329" y="440" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="355" y="440" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="440" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="440" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="440" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="440" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="485" y="440" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="511" y="440" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="537" y="440" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="563" y="440" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="589" y="440" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="615" y="440" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="641" y="440" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="667" y="440" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="440" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="458.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="484.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">0030</text>
+<rect x="95" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="147" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="173" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="199" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="225" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="277" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="303" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="329" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="355" y="466" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="381" y="466" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="466" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="466" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="466" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="485" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="511" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="537" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="563" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="589" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="615" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="641" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="667" y="466" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="466" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="484.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="510.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">0033</text>
+<rect x="95" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="147" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="173" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="199" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="225" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="277" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="303" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="329" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="355" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="381" y="492" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="492" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="492" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="459" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="485" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="511" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="537" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="563" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="589" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="615" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="641" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="667" y="492" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="492" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="510.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="536.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">0036</text>
+<rect x="95" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="147" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="173" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="199" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="225" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="277" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="303" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="329" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="355" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="381" y="518" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="518" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="433" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="459" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="485" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="511" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="537" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="563" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="589" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="615" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="641" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="667" y="518" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="518" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="536.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<text x="83" y="562.0" text-anchor="end" font-family="Courier New, monospace" font-size="14">0039</text>
+<rect x="95" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="108.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="121" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="134.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="147" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="160.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="173" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="186.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="199" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="212.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="225" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="238.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="251" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="264.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="277" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="290.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="303" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="316.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="329" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="342.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="355" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="368.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="381" y="544" width="26" height="26" fill="#0099ff" stroke="#333" stroke-width="1"/>
+<text x="394.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#fff">1</text>
+<rect x="407" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="420.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="433" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="446.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="459" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="472.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="485" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="498.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="511" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="524.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="537" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="550.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="563" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="576.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="589" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="602.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="615" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="628.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="641" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="654.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="667" y="544" width="26" height="26" fill="#fff" stroke="#333" stroke-width="1"/>
+<text x="680.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<rect x="693" y="544" width="26" height="26" fill="#f2f2f2" stroke="#333" stroke-width="1"/>
+<text x="706.0" y="562.0" text-anchor="middle" font-family="Courier New, monospace" font-size="13" fill="#bbb">0</text>
+<line x1="95" y1="50" x2="95" y2="570" stroke="#000080" stroke-width="3"/>
+<line x1="303" y1="50" x2="303" y2="570" stroke="#000080" stroke-width="3"/>
+<line x1="511" y1="50" x2="511" y2="570" stroke="#000080" stroke-width="3"/>
+<line x1="719" y1="50" x2="719" y2="570" stroke="#000080" stroke-width="3"/>
+<text x="95" y="598" font-size="13" fill="#555">1 bit par pixel : 1 = allumé, 0 = éteint. 23 pixels par ligne tiennent dans 3 octets.</text>
+</svg>

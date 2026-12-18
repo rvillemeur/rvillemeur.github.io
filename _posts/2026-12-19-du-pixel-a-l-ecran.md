@@ -14,6 +14,10 @@ C'est ce que je veux faire dans cette série. Mon modèle est le livre *CODE* de
 
 Tout ce qu'on voit sur un écran aujourd'hui, du texte de ce billet à la vidéo d'un jeu, est une image bitmap : une grille de petits points, les pixels, chacun d'une seule couleur. Vue de près, une lettre ou une courbe n'est qu'un escalier de carrés. Et cette grille peut se lire comme une grille d'adresses mémoire : à chaque pixel correspond une case de mémoire, et le nombre rangé dans cette case dit de quelle couleur l'allumer.
 
+Dans l'image la plus simple, un seul bit suffit par pixel : 1 pour allumé, 0 pour éteint. Le poisson ci-dessous fait 23 pixels de large, chaque ligne tient donc dans trois octets, et l'image entière se lit en mémoire comme une suite de lignes, chacune à son adresse.
+
+![Un poisson dessiné en pixels, avec l'adresse mémoire de chaque ligne et la valeur de chaque bit](/assets/images/serie-affichage/poisson-bitmap.svg)
+
 Sous DOS, cette correspondance était à portée de main. En mode VGA 13h, celui de beaucoup de jeux de l'époque, l'écran faisait 320 pixels sur 200, chaque pixel occupait un octet, et la mémoire vidéo commençait à l'adresse A0000 en hexadécimal. L'image entière tenait en 64 000 octets, rangés ligne par ligne : les 320 premiers pour la ligne du haut, les 320 suivants pour la deuxième, et ainsi de suite. Pour allumer le pixel de la colonne x et de la ligne y, il suffisait de calculer son adresse et d'y écrire une valeur.
 
 ![Correspondance entre les adresses mémoire et les pixels de l'écran](/assets/images/serie-affichage/memoire-ecran.svg)
