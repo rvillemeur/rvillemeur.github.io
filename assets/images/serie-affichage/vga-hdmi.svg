@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <rect width="760" height="360" fill="#fff"/>
+  <text x="20" y="28" font-weight="bold">VGA : une tension par couleur (analogique)</text>
+  <text x="20" y="62">Rouge</text><path d="M90,70 L150,70 L150,48 L210,48 L210,60 L270,60 L270,44 L330,44 L330,70 L390,70" fill="none" stroke="#d9534f" stroke-width="2.5"/>
+  <text x="20" y="102">Vert</text><path d="M90,110 L150,110 L150,96 L210,96 L210,84 L270,84 L270,110 L390,110" fill="none" stroke="#3a9a3a" stroke-width="2.5"/>
+  <text x="20" y="142">Bleu</text><path d="M90,150 L210,150 L210,126 L330,126 L330,140 L390,140" fill="none" stroke="#3a6fd9" stroke-width="2.5"/>
+  <text x="20" y="178" font-size="13">Synchro H et V</text><path d="M120,182 L360,182 L360,170 L380,170 L380,182 L390,182" fill="none" stroke="#333" stroke-width="2"/>
+  <text x="420" y="70">0 à 0,7 volt sur chaque fil :</text>
+  <text x="420" y="92">plus la tension monte,</text>
+  <text x="420" y="114">plus la couleur est intense.</text>
+  <text x="420" y="150" fill="#555">L'écran plat doit deviner où</text>
+  <text x="420" y="172" fill="#555">commence chaque pixel.</text>
+  <line x1="20" y1="200" x2="740" y2="200" stroke="#ccc"/>
+  <text x="20" y="232" font-weight="bold">HDMI : des nombres transmis en bits (numérique)</text>
+  <text x="20" y="266">Données 1</text><text x="20" y="292">Données 2</text><text x="20" y="318">Données 3</text><text x="20" y="344">Horloge</text>
+  <g font-family="Courier New, monospace" font-size="15">
+    <text x="120" y="266">1 0 1 1 0 0 1 0 1 1 0 1 0 0 1 0</text>
+    <text x="120" y="292">0 1 1 0 1 0 0 1 1 0 1 1 0 1 0 0</text>
+    <text x="120" y="318">1 1 0 0 1 0 1 0 0 1 0 1 1 0 0 1</text>
+  </g>
+  <path d="M120,348 l10,0 l0,-12 l10,0 l0,12 l10,0 l0,-12 l10,0 l0,12 l10,0 l0,-12 l10,0 l0,12 l10,0 l0,-12 l10,0 l0,12 l10,0 l0,-12 l10,0 l0,12 l10,0 l0,-12 l10,0 l0,12 l10,0 l0,-12 l10,0 l0,12 l10,0 l0,-12 l10,0 l0,12 l10,0 l0,-12 l10,0 l0,12 l10,0 l0,-12 l10,0 l0,12 l10,0 l0,-12 l10,0 l0,12" fill="none" stroke="#333" stroke-width="2"/>
+  <text x="470" y="270">Chaque pixel arrive avec sa valeur</text>
+  <text x="470" y="292">exacte, plus le son et d'autres</text>
+  <text x="470" y="314">informations dans les temps morts.</text>
+</svg>

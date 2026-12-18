@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 295" font-family="Helvetica, Arial, sans-serif" font-size="15">
+  <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker></defs>
+  <rect width="760" height="295" fill="#fff"/>
+  <text x="20" y="30" font-weight="bold">DOS, années 1990</text>
+  <rect x="20" y="50" width="120" height="60" rx="6" fill="#e8eef7" stroke="#333"/><text x="80" y="85" text-anchor="middle">Programme</text>
+  <rect x="300" y="50" width="160" height="60" rx="6" fill="#fdf1d8" stroke="#333"/><text x="380" y="77" text-anchor="middle">Mémoire vidéo</text><text x="380" y="97" text-anchor="middle" font-size="13">adresse A0000</text>
+  <rect x="520" y="50" width="100" height="60" rx="6" fill="#eee" stroke="#333"/><text x="570" y="77" text-anchor="middle">Carte</text><text x="570" y="97" text-anchor="middle">VGA</text>
+  <rect x="660" y="50" width="80" height="60" rx="6" fill="#fff" stroke="#333"/><text x="700" y="85" text-anchor="middle">Écran</text>
+  <line x1="140" y1="80" x2="298" y2="80" stroke="#333" stroke-width="2" marker-end="url(#f)"/><text x="220" y="70" text-anchor="middle" font-size="13">écrit directement</text>
+  <line x1="460" y1="80" x2="518" y2="80" stroke="#333" stroke-width="2" marker-end="url(#f)"/>
+  <line x1="620" y1="80" x2="658" y2="80" stroke="#333" stroke-width="2" marker-end="url(#f)"/>
+  <text x="20" y="170" font-weight="bold">Aujourd'hui</text>
+  <rect x="20" y="190" width="120" height="60" rx="6" fill="#e8eef7" stroke="#333"/><text x="80" y="225" text-anchor="middle">Application</text>
+  <rect x="160" y="190" width="120" height="60" rx="6" fill="#e3f2e3" stroke="#333"/><text x="220" y="217" text-anchor="middle">Système et</text><text x="220" y="237" text-anchor="middle">API graphique</text>
+  <rect x="300" y="190" width="160" height="60" rx="6" fill="#fdf1d8" stroke="#333"/><text x="380" y="217" text-anchor="middle">Compositeur et</text><text x="380" y="237" text-anchor="middle">mémoire d'image</text>
+  <rect x="520" y="190" width="100" height="60" rx="6" fill="#eee" stroke="#333"/><text x="570" y="217" text-anchor="middle">Contrôleur</text><text x="570" y="237" text-anchor="middle">d'affichage</text>
+  <rect x="660" y="190" width="80" height="60" rx="6" fill="#fff" stroke="#333"/><text x="700" y="225" text-anchor="middle">Écran</text>
+  <line x1="140" y1="220" x2="158" y2="220" stroke="#333" stroke-width="2" marker-end="url(#f)"/>
+  <line x1="280" y1="220" x2="298" y2="220" stroke="#333" stroke-width="2" marker-end="url(#f)"/>
+  <line x1="460" y1="220" x2="518" y2="220" stroke="#333" stroke-width="2" marker-end="url(#f)"/>
+  <line x1="620" y1="220" x2="658" y2="220" stroke="#333" stroke-width="2" marker-end="url(#f)"/>
+  <text x="490" y="285" text-anchor="middle" font-size="13" fill="#555">relue ligne par ligne, 60 fois par seconde ou plus</text>
+</svg>
